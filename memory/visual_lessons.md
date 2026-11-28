@@ -338,3 +338,9 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** a 1.25 m camera from az -.75 sat inside the hay rack post (frame luma 53, a brown wall). **Fix:** check that the camera position is clear of every prop box; shoot the rack beat from az .2 at 1.5 m.
 - Works: cheek window reads clearly as a pink lining in the head; farmer staff follows the palm; every other still luma 100-141 with under 5 % above 205.
 - Source: runs/sheep_thorns/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## Basil tomato (preview 2026-11-28, plans/basil_tomato.mjs)
+- **Mistake:** an InstancedMesh created with `Math.max(1, n)` instances and n = 0 (basil without flowers, aphids without wings) kept its default identity matrix: a 1 m white sphere / disc at the plant origin filled close frames as white slabs (luma 222-229, 74-82 % above 205). **Fix:** set every instance to a zero-scale matrix at creation; never leave an unset instance in a clamped-count mesh.
+- **Mistake:** scent wisps 2 cm wide at 0.5 opacity read as wide grass ribbons at 1 m. **Fix:** 0.4-1 cm wide, opacity .42, close camera 1.3 m.
+- Works: probe-tuned basilPick / basilDrop poses (palm error < 6 mm), basil leaves 0.50 m clear of the tomato stems.
+- Source: runs/basil_tomato/sheet_preview.jpg (first pass) plus a per-frame luma count. Fixes applied after the one preview, not re-checked by eye.

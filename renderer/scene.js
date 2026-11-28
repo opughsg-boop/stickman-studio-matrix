@@ -8802,6 +8802,7 @@ function basilPlant(p = {}) { const g = new THREE.Group(), body = new THREE.Grou
   const mk = (geo, mat, n) => { const im = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); im.frustumCulled = false; im.castShadow = true; im.receiveShadow = true; body.add(im); return im; };
   const stemM = new THREE.MeshStandardMaterial({ color: col('#5c9a34'), roughness: .55 }), segIM = mk(new THREE.CylinderGeometry(1, 1, 1, 4), stemM, segs.length + leaves.length + spikes.length);
   const leafIM = mk(basilLeafGeo(), basilLeafMat(), leaves.length), flIM = mk(new THREE.SphereGeometry(1, 6, 4), new THREE.MeshStandardMaterial({ color: col('#f6f4ee'), roughness: .5, emissive: col('#3a3a36'), emissiveIntensity: .25 }), Math.max(1, nFl));
+  flIM.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0));
   leaves.forEach((lf, i) => leafIM.setColorAt(i, col(lf.tip ? '#d9ffb8' : lf.len < .035 ? '#eaffd6' : ['#ffffff', '#f2fbe8', '#e6f2da'][i % 3])));
   let plug = null; if (p.plantIn) { plug = new THREE.Mesh(new THREE.CylinderGeometry(.024, .019, .04, 10), new THREE.MeshStandardMaterial({ color: col('#4a3424'), roughness: 1 })); plug.position.y = -.02; body.add(plug); }
   const sh = contactShadow(H * .5, H * .5, .35); sh.position.y = .006; g.add(sh);
@@ -8845,14 +8846,14 @@ function basilScent(p = {}) { const g = new THREE.Group(), R = rng(p.seed || 9),
       pts.push(V3(Math.cos(a0) * rr + Math.cos(an) * ax + dr[0] * s * s, .02 + s * hk, Math.sin(a0) * rr + Math.sin(an) * ax + dr[1] * s * s)); }
     const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 1, 6, false), P = geo.attributes.position, UV = geo.attributes.uv, cl = new Float32Array(P.count * 4);
     // taper the tube (thick in the middle, fine ends) and fade both ends by vertex alpha
-    const curve = new THREE.CatmullRomCurve3(pts); for (let i = 0; i < P.count; i++) { const u = UV.getX(i), c = curve.getPointAt(Math.min(1, u)), d = V3(P.getX(i), P.getY(i), P.getZ(i)).sub(c), w = (.0035 + .006 * Math.sin(Math.PI * u)) * (p.thick || 1);
+    const curve = new THREE.CatmullRomCurve3(pts); for (let i = 0; i < P.count; i++) { const u = UV.getX(i), c = curve.getPointAt(Math.min(1, u)), d = V3(P.getX(i), P.getY(i), P.getZ(i)).sub(c), w = (.0018 + .0034 * Math.sin(Math.PI * u)) * (p.thick || 1);
       d.normalize().multiplyScalar(w); P.setXYZ(i, c.x + d.x, c.y + d.y, c.z + d.z); const a = Math.min(1, u / .15) * Math.min(1, (1 - u) / .35); cl.set([1, 1, 1, a], i * 4); }
     geo.setAttribute('color', new THREE.BufferAttribute(cl, 4)); geo.computeVertexNormals();
     const tex = scentAlphaTex().clone(); tex.needsUpdate = true; tex.repeat.set(1.3, 1);
     const m = new THREE.MeshBasicMaterial({ color: col(p.color || '#b8f08c'), alphaMap: tex, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = 3; g.add(mesh); wisps.push({ mesh, tex, sp: .35 + R() * .25, ph: R(), spin: (R() - .5) * .3 }); }
   g.userData.tick = t => { const k = clamp(kv(p.showK, t, 1)); g.visible = k > .01; if (!g.visible) return;
-    wisps.forEach((w, i) => { w.tex.offset.x = -(t * w.sp + w.ph); w.mesh.material.opacity = k * (.5 + .12 * Math.sin(t * 1.3 + i)); w.mesh.rotation.y = w.spin * Math.sin(t * .4 + i);
+    wisps.forEach((w, i) => { w.tex.offset.x = -(t * w.sp + w.ph); w.mesh.material.opacity = k * (.42 + .1 * Math.sin(t * 1.3 + i)); w.mesh.rotation.y = w.spin * Math.sin(t * .4 + i);
       const s = .6 + .4 * k; w.mesh.scale.set(1, s, 1); }); };
   return g; }
 // pest_flies: tiny garden pests on real paths. kind 'white' = whiteflies (body 1.5 mm, white wings 3 mm span, beating while airborne),
@@ -8863,7 +8864,7 @@ function basilScent(p = {}) { const g = new THREE.Group(), R = rng(p.seed || 9),
 function pestFlies(p = {}) { const g = new THREE.Group(), R = rng(p.seed || 13), n = p.n || 16, kind = p.kind || 'white', aph = kind === 'aphid';
   const bodyIM = new THREE.InstancedMesh(new THREE.SphereGeometry(.5, 8, 6), new THREE.MeshStandardMaterial({ color: col(aph ? '#8fc23a' : '#f2ecc8'), roughness: .45, emissive: col(aph ? '#203a08' : '#5a5640'), emissiveIntensity: .3 }), n);
   const wingIM = new THREE.InstancedMesh(new THREE.CircleGeometry(.5, 10), new THREE.MeshStandardMaterial({ color: col('#ffffff'), roughness: .3, emissive: col('#9a9a9a'), emissiveIntensity: .45, side: THREE.DoubleSide, transparent: true, opacity: .95 }), aph ? 1 : n * 2);
-  for (const im of [bodyIM, wingIM]) { im.frustumCulled = false; g.add(im); }
+  for (const im of [bodyIM, wingIM]) { im.frustumCulled = false; g.add(im); for (let i = 0; i < im.count; i++) im.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); }
   const F = Array.from({ length: n }, (_, i) => ({ fr: V3((R() - .5) * (p.spread?.[0] ?? .4), (R() - .5) * (p.spread?.[1] ?? .25), (R() - .5) * (p.spread?.[2] ?? .3)), ti: Math.floor(R() * 997), per: 2.1 + R() * .8, ph: R(), dl: R() * (p.stagger ?? 1.6), dur: .9 + R() * .6, w: R() * 6.3, turn: .52 + R() * .14, off: V3((R() - .5) * .012, .002, (R() - .5) * .012) }));
   const Z = new THREE.Matrix4().makeScale(0, 0, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = V3(1, 1, 1), BX = V3(0, 0, 0), BY = V3(0, 0, 0), BZ = V3(0, 0, 0);
   const sz = p.size || (aph ? .002 : .0016), from = V3(...(p.from || [0, 0, 0]));

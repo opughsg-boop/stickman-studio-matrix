@@ -138,7 +138,7 @@ const beats = [
     camera: { target: [.2, .52, 5.8], dist: 2.35, elev: .2, az: .12, zoom: 'in' } },
   // 2 the strong scent rises from the basil (point-down on it) ...
   { t: T.l1, kind: 'info', remove: ['ring1'], add: [stk('pt2', 'point_down', [B1[0], .5, B1[1] + .04], .1, { delay: T.smell2 - T.l1 })],
-    camera: { target: [B1[0] - .08, .36, B1[1]], dist: 1.05, elev: .22, az: .2, zoom: 'in' } },
+    camera: { target: [B1[0] - .08, .38, B1[1]], dist: 1.3, elev: .22, az: .2, zoom: 'in' } },
   //   ... whiteflies fly in at the tomato ...
   { t: T.bugs2 - .4, kind: 'info', remove: ['pt2'],
     camera: { target: [.38, .66, 5.85], dist: 1.0, elev: .14, az: .3, zoom: 'in' } },
