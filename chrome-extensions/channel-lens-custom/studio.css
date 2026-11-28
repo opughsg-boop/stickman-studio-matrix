@@ -1,6 +1,4 @@
 /* Floating Studio panel: fixed to the screen corner, never inside YouTube's fields. */
-:host { all: initial; }
-:host([hidden]) { display: none !important; }
 .panel {
   position: fixed; right: 18px; bottom: 18px; z-index: 2147483000;
   width: min(380px, calc(100vw - 36px)); max-height: min(560px, calc(100dvh - 36px));

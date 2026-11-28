@@ -46,7 +46,11 @@
   // ---------- the floating panel ----------
   const host = make('div');
   host.id = 'channel-lens-studio';
-  host.hidden = true;
+  // Popover puts the panel in the browser's top layer, above Studio's modal upload dialog.
+  host.setAttribute('popover', 'manual');
+  const hostStyle = make('style');
+  hostStyle.textContent = '#channel-lens-studio{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;width:auto;height:auto;max-width:none;max-height:none;color-scheme:dark}';
+  document.documentElement.append(hostStyle);
   const root = host.attachShadow({ mode: 'open' });
   for (const name of ['ui.css', 'studio.css']) {
     const link = make('link');
@@ -93,6 +97,14 @@
   panel.append(bar, body);
   root.append(panel);
   document.body.append(host);
+
+  function show(on) {
+    try {
+      const open = host.matches(':popover-open');
+      if (on && !open) host.showPopover();
+      if (!on && open) host.hidePopover();
+    } catch { /* Popover API unavailable: panel stays in the page. */ }
+  }
 
   function say(text) { report = text; reportLine.textContent = text; }
 
@@ -298,8 +310,8 @@
   }
 
   function render(force = false) {
-    if (!fields) { host.hidden = true; return; }
-    host.hidden = false;
+    if (!fields) { show(false); return; }
+    show(true);
     applyFold();
     const metadata = media?.metadata;
     barGrade.textContent = metadata ? 'جاهز · ' + metadata.titles.length + ' عناوين' : (busy ? 'جارٍ التحليل…' : '');
@@ -328,7 +340,7 @@
         media = null;
         renderKey = null;
       }
-      host.hidden = true;
+      show(false);
       return;
     }
     if (url !== location.pathname) {
