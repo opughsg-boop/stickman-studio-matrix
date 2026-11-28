@@ -85,11 +85,15 @@ if (location.pathname === '/media.html') {
         .then(([state, audio]) => reply({ state, audio: audio === 'available' }), () => reply({ state: 'unavailable' }));
       return true;
     }
-    if (message?.type !== 'lens:analyze' || !Array.isArray(message.frames) ||
-        !message.frames.length || message.frames.length > 6 ||
+    if (message?.type !== 'lens:analyze') return;
+    // Always answer, so Studio never waits forever on a rejected request.
+    if (!Array.isArray(message.frames) || !message.frames.length || message.frames.length > 6 ||
         message.frames.some(frame => typeof frame !== 'string' || !frame.startsWith('data:image/jpeg;') || frame.length > 250000) ||
         !Array.isArray(message.speech) || message.speech.length > 4 ||
-        message.speech.some(chunk => typeof chunk !== 'string' || chunk.length > 1200000)) return;
+        message.speech.some(chunk => typeof chunk !== 'string' || chunk.length > 1500000)) {
+      reply({ state: 'failed', reason: 'invalid-request' });
+      return;
+    }
     (async () => {
       // 1) What is said (Arabic speech) is the main source of the title, keywords, tags and description.
       const transcript = await LensAutomatic.speech(message.speech);

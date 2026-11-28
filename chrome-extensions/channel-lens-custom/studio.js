@@ -143,7 +143,7 @@
     box.dir = 'rtl';
     box.lang = 'ar';
     const header = element('header');
-    header.append(element('strong', { title: 'العنوان المقترح', description: 'الوصف المقترح', tags: 'الكلمات المفتاحية والهاشتاجات' }[kind]));
+    header.append(element('strong', { title: 'العنوان المقترح', description: 'الوصف المقترح', tags: 'الكلمات المفتاحية والهاشتاجات', toolbar: 'تحليل الفيديو' }[kind]));
     const grade = element('small', '', 'muted');
     header.append(grade);
     const body = element('div');
@@ -163,7 +163,7 @@
     const currentTags = [...fields.tagAnchor?.querySelectorAll('ytcp-chip, tp-yt-paper-chip, #chip-text') || []]
       .filter(item => !item.parentElement.closest('ytcp-chip, tp-yt-paper-chip')).map(fieldText).filter(Boolean).join(', ');
     for (const [kind, current] of Object.entries({ title: currentTitle, description: currentDescription, tags: currentTags })) {
-      if (panels[kind]) panels[kind].host.hidden = kind !== 'title' && !result;
+      if (panels[kind]) panels[kind].host.hidden = !['title', 'toolbar'].includes(kind) && !result;
       const grade = panels[kind]?.grade;
       if (!grade) continue;
       const number = score(kind, current, media?.metadata.topic);
@@ -186,8 +186,10 @@
         row.append(label, button('استخدم', () => edit('title', title, titles.report)));
         list.append(row);
       }
-      const state = element('small', phase, 'muted');
-      const tools = element('div', '', 'actions');
+      const toolbar = panels.toolbar;
+      if (toolbar) {
+        const state = element('small', phase, 'muted');
+        const tools = element('div', '', 'actions');
       const picker = element('input');
       picker.type = 'file';
       picker.accept = 'video/*,.mkv,.avi';
@@ -195,11 +197,10 @@
       picker.addEventListener('change', () => remember(picker.files?.[0], true));
       const retry = button('حلّل الفيديو', () => void analyze(), 'primary');
       retry.disabled = !latestFile || busy;
-      tools.append(retry, button('اختر ملفًا للتحليل', () => picker.click()), picker);
-      if (!fields.tags) tools.append(element('small', 'اقتراحات التاجز تظهر تحت خانتها عند فتح «عرض المزيد».', 'muted'));
-      const controls = element('details');
-      controls.append(element('summary', 'خيارات تحليل الفيديو'), tools);
-      titles.body.replaceChildren(state, list, controls);
+        tools.append(retry, button('اختر ملفًا للتحليل', () => picker.click()), picker);
+        toolbar.body.replaceChildren(state, tools);
+      }
+      titles.body.replaceChildren(list);
 
     }
     const description = panels.description;
@@ -243,6 +244,14 @@
     return topic && titles.length && description ? { topic, titles, audiences: [], tags, hashtags, description } : null;
   }
 
+  function withTimeout(promise, ms) {
+    let timer;
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); })
+    ]).finally(() => clearTimeout(timer));
+  }
+
   async function analyze() {
     if (!latestFile || !fields || busy) return;
     busy = true;
@@ -264,9 +273,9 @@
       signal.throwIfAborted();
       problem = 'تمت قراءة الفيديو، لكن التحليل لم يكتمل. أعد المحاولة بعد دقيقة.';
       const hints = [fieldText(fields.title), fieldText(fields.description)].filter(Boolean).join('\n').slice(0, 1800);
-      const response = await chrome.runtime.sendMessage({
+      const response = await withTimeout(chrome.runtime.sendMessage({
         type: 'lens:analyze', frames: samples.frames, speech: speech?.chunks || [], hints
-      });
+      }), 240000);
       signal.throwIfAborted();
       if (response?.state === 'uncertain') {
         media = null;
@@ -282,7 +291,7 @@
         ? 'تم فهم الفيديو من كلامه العربي' + (response.framesUsed ? ' ومن لقطاته.' : '.')
         : 'تم فهم الفيديو من النص الظاهر على الشاشة.';
     } catch {
-      if (!signal.aborted) phase = problem;
+      if (!signal.aborted) phase = problem + ' (إذا تكرر الخطأ، حدّث صفحة Studio.)';
     } finally {
       if (analysis === controller && !signal.aborted) {
         busy = false;
@@ -329,6 +338,7 @@
     }
     fields = { title, description, tags, scope, tagAnchor };
     mount('title', title.closest('#title-textarea') || title);
+    mount('toolbar', panels.title?.host);
     mount('description', description.closest('#description-textarea') || description);
     mount('tags', tagAnchor);
     render();
