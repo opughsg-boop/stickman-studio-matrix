@@ -1,0 +1,21 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="popup.css"><title>Channel Lens Custom</title></head>
+<body><header><span class="brand" dir="ltr">◉ Channel Lens Custom</span></header>
+<p>حلّل الفيديو محليًا في Chrome واعرض اقتراحات النشر داخل YouTube Studio.</p>
+<div class="actions"><button id="activate" class="primary">تهيئة نموذج Chrome</button><a class="link" target="_blank" rel="noopener noreferrer" href="https://studio.youtube.com/">فتح Studio</a></div>
+<p class="status" role="status"></p>
+<h2>إعداداتي</h2>
+<form id="settings">
+  <label for="titleMin">أقل طول للعنوان</label><input id="titleMin" type="number" min="1" max="200" required>
+  <label for="titleMax">أكبر طول للعنوان</label><input id="titleMax" type="number" min="1" max="200" required>
+  <label for="descMin">أقل طول للوصف</label><input id="descMin" type="number" min="0" max="5000" required>
+  <label for="keywords">كلماتي المفتاحية (مفصولة بفاصلة)</label><textarea id="keywords" rows="2" placeholder="مثال: زراعة، مزرعة، حيوانات"></textarea>
+  <label for="defaultTab">التبويب اللي يفتح أولًا</label>
+  <select id="defaultTab">
+    <option value="overview">نظرة عامة</option>
+    <option value="seo">فحص المحتوى</option>
+    <option value="compare">المقارنة</option>
+    <option value="notes">ملاحظاتي</option>
+  </select>
+  <div class="actions"><button type="submit" class="primary">حفظ الإعدادات</button></div>
+</form>
+<script src="model.js"></script><script src="core.js"></script><script src="activate.js"></script><script src="settings.js"></script></body></html>

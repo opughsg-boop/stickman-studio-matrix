@@ -1,0 +1,7 @@
+body { width: 340px; padding: 16px; }
+input { margin-bottom: 8px; }
+.status { margin-bottom: 8px; }
+.link { display: inline-block; }
+form label { margin-top: 10px; }
+select { width: 100%; border: 1px solid #465875; border-radius: 9px; background: #0c1729; color: inherit; padding: 8px; }
+h2 { margin: 16px 0 4px; font-size: 15px; }
