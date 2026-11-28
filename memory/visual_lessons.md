@@ -331,3 +331,10 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** a 0.56 m close camera on a 0.22 m head filled the frame and hid the plant. **Fix:** 0.7 m for a head + its wrapper leaves (head about half the frame width).
 - Works: palms probe-tuned poses `cabHold` (palms +-.123 m at 1.06 m) and `cabLower` (squat, +-.124 m at .46 m) hold a 0.22 m head with 1.3 cm per side; squatReach R palm lands on a seedling hole at (+.404, .157, +.048) from the farmer.
 - Source: runs/cabbage_cold/sheet_preview.jpg (first pass) plus per-frame luma checks after the fix. Not re-checked by eye.
+
+## Sheep thorns (preview 2026-11-28, plans/sheep_thorns.mjs)
+- **Mistake:** mouth close-ups at 0.46-0.62 m filled the 9:16 frame with the brown head; the bush 0.3 m beside the nose and the twig were out of frame. **Fix:** 0.8-0.95 m for muzzle + bush, 0.7 m for the cheek window, 0.8 m for the open mouth.
+- **Mistake:** `cover:'high'` put dense tall green cover across a "dry pasture" and hid low plants. **Fix:** `cover:'low', coverTint:'dry'` for dry pasture.
+- **Mistake:** a 1.25 m camera from az -.75 sat inside the hay rack post (frame luma 53, a brown wall). **Fix:** check that the camera position is clear of every prop box; shoot the rack beat from az .2 at 1.5 m.
+- Works: cheek window reads clearly as a pink lining in the head; farmer staff follows the palm; every other still luma 100-141 with under 5 % above 205.
+- Source: runs/sheep_thorns/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.

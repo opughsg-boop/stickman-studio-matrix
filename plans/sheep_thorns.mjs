@@ -110,21 +110,21 @@ for (let i = 0, n = 0; i < 400 && n < 26; i++) { const x = -6.5 + R() * 13, z = 
 const beats = [
   // 1 hook: close on the mouth chewing a thorny twig (ring on the mouth)
   { t: 0, kind: 'info', add: [ct, ac, weed, fresh, rack, ...dry, ...world, sheep, farmer, staff, twig, leaf, stk('ring1', 'circle_ring', [NOSE1[0] + .02, NOSE1[1] - .01, NOSE1[2] + .03], .12, { delay: .2 })],
-    camera: { target: [NOSE1[0] + .06, NOSE1[1] + .01, NOSE1[2]], dist: .62, elev: .15, az: -.35, zoom: 'in' } },
+    camera: { target: [NOSE1[0] + .06, NOSE1[1] + .01, NOSE1[2]], dist: .95, elev: .2, az: -.45, zoom: 'in' } },
   // 2 the twig goes in; the cheek window opens on the thick rough lining (point-down on the lining)
-  { t: T.l1, kind: 'info', remove: ['ring1'], add: [stk('pt2', 'point_down', [CHEEK[0], CHEEK[1] + .055, CHEEK[2] + .03], .05, { delay: T.thick2 - T.l1 })],
-    camera: { target: CHEEK, dist: .46, elev: .1, az: .05, zoom: 'in' } },
+  { t: T.l1, kind: 'info', remove: ['ring1'], add: [stk('pt2', 'point_down', [CHEEK[0], CHEEK[1] + .06, CHEEK[2] + .03], .07, { delay: T.thick2 - T.l1 })],
+    camera: { target: CHEEK, dist: .7, elev: .12, az: .05, zoom: 'in' } },
   // 3 front close on the split upper lip parting (cycle arrows) ...
-  { t: T.l2, kind: 'info', remove: ['pt2'], add: [stk('cyc3', 'arrows_cycle', [NOSE1[0] + .02, NOSE1[1] + .07, NOSE1[2] + .08], .045, { delay: .3 })],
-    camera: { target: [NOSE1[0] + .02, NOSE1[1] - .02, NOSE1[2]], dist: .5, elev: .08, az: -.4, zoom: 'out' } },
+  { t: T.l2, kind: 'info', remove: ['pt2'], add: [stk('cyc3', 'arrows_cycle', [NOSE1[0] + .02, NOSE1[1] + .09, NOSE1[2] + .08], .06, { delay: .3 })],
+    camera: { target: [NOSE1[0] + .02, NOSE1[1] - .02, NOSE1[2]], dist: .8, elev: .1, az: -.4, zoom: 'out' } },
   //   ... it plucks one soft leaf from between the spines and leaves the thorns (check)
   { t: T.choose3, kind: 'info', remove: ['cyc3'], add: [stk('ok3', 'check', [NOSE1[0] - .02, NOSE1[1] + .09, NOSE1[2] + .06], .045, { delay: T.leave3 - T.choose3 })],
-    camera: { target: [NOSE1[0] - .03, NOSE1[1], NOSE1[2] + .01], dist: .62, elev: .2, az: -.15, zoom: 'in' } },
+    camera: { target: [NOSE1[0] - .03, NOSE1[1], NOSE1[2] + .01], dist: .9, elev: .2, az: -.15, zoom: 'in' } },
   // 4 the sheep turns round and walks to the harsh bush ...
   { t: T.l3, kind: 'info', remove: ['ok3'], camera: { target: [1.75, .45, -.6], dist: 4.5, elev: .2, az: .12, zoom: 'out' } },
   //   ... sniffs toward the long sharp thorn (cross on the thorn, this beat only) ...
   { t: T.there4, kind: 'info', add: [stk('x4', 'cross', [THORN[0] + .04, THORN[1] + .06, THORN[2] + .03], .05, { delay: T.sharp4 - T.there4, pulse: true })],
-    camera: { target: [THORN[0] - .02, THORN[1], THORN[2]], dist: .58, elev: .08, az: .1, zoom: 'in' } },
+    camera: { target: [THORN[0] - .02, THORN[1], THORN[2]], dist: .85, elev: .1, az: .1, zoom: 'in' } },
   //   ... bleats and steps backwards out of reach
   { t: T.hurt4, kind: 'info', remove: ['x4'], camera: { target: [1.65, .45, -.6], dist: 2.6, elev: .15, az: .2, zoom: 'out' } },
   // 5 wide: the shepherd leans on his staff watching the sheep (eyes) ...
@@ -132,7 +132,7 @@ const beats = [
     camera: { target: [1.85, .7, .5], dist: 6.0, elev: .2, az: .3, zoom: 'in' } },
   //   ... walks in and turns it away from the harsh bush with the staff tip (check on the fix)
   { t: T.away5, kind: 'info', remove: ['eyes5'], add: [stk('ok5', 'check', [1.2, 1.05, -.35], .14, { delay: 2.0 })],
-    camera: { target: [1.85, .62, -.15], dist: 3.0, elev: .18, az: -.1, zoom: 'out' } },
+    camera: { target: [1.8, .62, -.2], dist: 3.2, elev: .18, az: -.35, zoom: 'out' } },
   // 6 it grazes the fresh green grass (sparkles on the grass) ...
   { t: T.l5, kind: 'info', remove: ['ok5'], add: [stk('spk6', 'sparkles', [GB[0] - .1, .32, GB[1] - .05], .1, { delay: T.fresh6 - T.l5 })],
     camera: { target: [.85, .32, 1.15], dist: 2.3, elev: .32, az: .4, zoom: 'in' } },
@@ -140,11 +140,11 @@ const beats = [
   { t: T.hay6, kind: 'info', remove: ['spk6'], camera: { target: [-.15, .5, 1.4], dist: 2.1, elev: .2, az: -.45, zoom: 'out' } },
   //   ... the small thorny weed beside it is left alone (sparkles on the hay)
   { t: T.thorn6, kind: 'info', add: [stk('spk6b', 'sparkles', [-.45, .68, 1.4], .08, { delay: .3 })],
-    camera: { target: [-.3, .45, 1.15], dist: 1.25, elev: .28, az: -.75, zoom: 'in' } },
+    camera: { target: [-.25, .42, 1.15], dist: 1.5, elev: .28, az: .2, zoom: 'in' } },
   // 7 it turns to the camera and opens its mouth: clean incisors, pink tongue (thumbs-up)
   { t: T.l6, kind: 'info', remove: ['spk6b'], camera: { target: [P7[0], .6, P7[1] + .55], dist: 1.0, elev: .1, az: .1, zoom: 'out' } },
   { t: T.healthy7 - .4, kind: 'info', add: [stk('tu7', 'thumbs_up', [P7[0] + .1, .79, P7[1] + .72], .055, { delay: T.mouth7 - T.healthy7 + .4 })],
-    camera: { target: [P7[0], .65, P7[1] + .68], dist: .5, elev: .05, az: 0, zoom: 'in' } },
+    camera: { target: [P7[0], .6, P7[1] + .7], dist: .8, elev: .12, az: 0, zoom: 'in' } },
   // 8 CTA: the shepherd by the sheep in the pasture; thumbs-up; slow pull-out arcing round
   { t: T.l7, kind: 'info', remove: ['tu7'], add: [stk('thumb8', 'thumbs_up', [1.05, 1.6, 2.35], .25, { delay: T.like8 - T.l7 })],
     camera: { target: [1.05, .75, 2.25], dist: 3.3, elev: .15, az: .25, spin: .5, zoom: 'out' } },
@@ -154,7 +154,7 @@ const plan = {
   version: 2, planner: 'directed', duration: D, language: 'ar', prompt: 'إزاي الخروف بيأكل الشوك من غير ما يتجرح',
   captions: S.flatMap((seg, si) => buildCaptions({ segments: [seg] }, 2).map(c => ({ ...c, end: Math.min(c.end + .25, si + 1 < S.length ? S[si + 1].start : D) }))),
   fades: [], fov: 40, near: .02,
-  env: { island: { w: 16, d: 14, depth: 3.2 }, flatTop: true, soil: 'aerial_grass_rock', soilRepeat: 7, soilTint: [1.0, .92, .76], horizon: 'nile', cover: 'high',
+  env: { island: { w: 16, d: 14, depth: 3.2 }, flatTop: true, soil: 'aerial_grass_rock', soilRepeat: 7, soilTint: [1.0, .92, .76], horizon: 'nile', cover: 'low', coverTint: 'dry',
     haze: .45, sunElev: 40, sunAz: 30, turbidity: 2.6, water: '#7f9a8f', waves: 0, foam: false, birds: 3, birdModel: 'Stork', motes: .3, clouds: 12,
     // sound library (this plan only, at or under the global bed .03 / calls .05)
     sfxBed: 'wind', sfxBeds: [{ cat: 'forest', idx: 5, gain: .02 }], sfxCalls: [{ cat: 'sheep', idx: 0, times: [T.hurt4 + .05], gain: .05, dur: 1.4 }] },
