@@ -59,6 +59,37 @@ globalThis.LensCapture = (() => {
     }
   }
 
+  // Decodes the file's audio at 16 kHz and returns up to three 25-second Int16 chunks (base64),
+  // spread across the video so the whole topic is heard, not only the first seconds.
+  async function speechChunks(file, signal) {
+    const AudioCtx = globalThis.AudioContext || globalThis.webkitAudioContext;
+    if (!AudioCtx) return null;
+    const context = new AudioCtx({ sampleRate: 16000 });
+    try {
+      const decoded = await context.decodeAudioData(await file.arrayBuffer());
+      signal.throwIfAborted();
+      const pcm = decoded.getChannelData(0);
+      const rate = 16000;
+      const window = 25 * rate;
+      const starts = pcm.length <= window ? [0]
+        : [0.12, 0.5, 0.88].map(position => Math.floor((pcm.length - window) * position));
+      const chunks = starts.map(start => {
+        const slice = pcm.subarray(start, Math.min(pcm.length, start + window));
+        const ints = new Int16Array(slice.length);
+        for (let i = 0; i < slice.length; i++) ints[i] = Math.max(-32768, Math.min(32767, Math.round(slice[i] * 32767)));
+        const bytes = new Uint8Array(ints.buffer);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return btoa(binary);
+      });
+      return { chunks, seconds: pcm.length / rate };
+    } catch {
+      return null;
+    } finally {
+      await context.close().catch(() => {});
+    }
+  }
+
   async function sample(file, signal, includeAudio) {
     const url = URL.createObjectURL(file);
     const video = document.createElement('video');
@@ -101,5 +132,5 @@ globalThis.LensCapture = (() => {
       URL.revokeObjectURL(url);
     }
   }
-  return { sample };
+  return { sample, speechChunks };
 })();

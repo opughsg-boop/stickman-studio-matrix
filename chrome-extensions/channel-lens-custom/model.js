@@ -88,23 +88,25 @@ if (location.pathname === '/media.html') {
     if (message?.type !== 'lens:analyze' || !Array.isArray(message.frames) ||
         !message.frames.length || message.frames.length > 6 ||
         message.frames.some(frame => typeof frame !== 'string' || !frame.startsWith('data:image/jpeg;') || frame.length > 250000) ||
-        (message.audio && (!/^data:audio\//.test(message.audio) || message.audio.length > 1500000))) return;
+        !Array.isArray(message.speech) || message.speech.length > 4 ||
+        message.speech.some(chunk => typeof chunk !== 'string' || chunk.length > 1200000)) return;
     (async () => {
+      // 1) What is said (Arabic speech) is the main source of the title, keywords, tags and description.
+      const transcript = await LensAutomatic.speech(message.speech);
+      // 2) Arabic text visible on screen is a second source.
+      const onScreen = await readFrameText(message.frames.slice(0, 3)).catch(() => []);
+      const built = LensArabic.build({ transcript, onScreen });
+      if (built) {
+        return { state: 'ok', result: built, source: transcript ? 'speech' : 'screen',
+          audio: Boolean(transcript), framesUsed: message.frames.length };
+      }
+      // 3) Chrome's on-device model, only when its output is Arabic. Never English.
       if (!message.bundled) {
-        const native = await LensModel.analyze(message).catch(() => null);
-        if (native?.state === 'ok') return native;
+        const native = await LensModel.analyze({ ...message, arabic: true }).catch(() => null);
+        if (native?.state === 'ok' && LensArabic.hasArabic(native.result?.titles?.join(' ') || '')) return native;
       }
-      const transcript = await LensAutomatic.speech(message.audio);
-      const visual = await LensClassifier.analyze(message);
-      if (transcript) {
-        const ocr = visual.ocr ? visual.result : await readFrameText(message.frames.slice(0,3)).catch(() => null);
-        // OCR topic is the original first recognized line, before tag/title expansion.
-        const spoken = LensAutomatic.groundedSpeech(transcript, ocr?.topic);
-        if (spoken) return spoken;
-      }
-      if (visual.state === 'ok') return visual;
-      const caption = await LensAutomatic.caption(message.frames[Math.floor(message.frames.length/2)]);
-      return (caption && LensAutomatic.fromText(caption, 'caption')) || visual;
+      // 4) No usable Arabic evidence: say so instead of guessing in English.
+      return { state: 'uncertain', reason: transcript ? 'short-speech' : 'no-speech' };
     })().then(reply, () => reply({ state: 'failed' }));
     return true;
   });

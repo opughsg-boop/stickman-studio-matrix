@@ -56,8 +56,26 @@
     return item;
   }
 
-  function edit(field, value, report) {
-    if (!visible(field) || !value.trim()) return;
+  // Resolve each Studio field inside its own container, never by a loose selector.
+  function targetFor(kind) {
+    const container = document.querySelector(kind === 'title' ? '#title-textarea' : '#description-textarea');
+    if (!container) return null;
+    return [...container.querySelectorAll('#textbox, textarea, [contenteditable="true"]')].findLast(visible) || null;
+  }
+
+  function edit(kind, value, report) {
+    const field = targetFor(kind);
+    const label = kind === 'title' ? 'العنوان' : 'الوصف';
+    if (!field) {
+      report.textContent = 'افتح خانة ' + label + ' في Studio ثم اضغط الزر مرة أخرى.';
+      return;
+    }
+    if (kind === 'title' && field.closest('#description-textarea')) {
+      report.textContent = 'تعذّر تحديد خانة العنوان. تم نسخ النص، الصقه في خانة العنوان.';
+      void copy(value, report);
+      return;
+    }
+    if (!value.trim()) return;
     field.focus();
     if (field.isContentEditable) {
       const selection = document.getSelection();
@@ -72,8 +90,8 @@
       field.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, data: value, inputType: 'insertText' }));
     }
     const normalize = input => input.replace(/\s+/g, ' ').trim();
-    if (normalize(fieldText(field)) === normalize(value)) {
-      report.textContent = 'تم الإدراج في Studio.';
+    if (normalize(fieldText(targetFor(kind) || field)) === normalize(value)) {
+      report.textContent = 'تم الإدراج في خانة ' + label + ' في Studio.';
     } else void copy(value, report);
     schedule();
   }
@@ -125,7 +143,7 @@
     box.dir = 'rtl';
     box.lang = 'ar';
     const header = element('header');
-    header.append(element('strong', { title: 'اقتراحات العنوان', description: 'اقتراح الوصف', tags: 'اقتراحات التاجز' }[kind]));
+    header.append(element('strong', { title: 'العنوان المقترح', description: 'الوصف المقترح', tags: 'الكلمات المفتاحية والهاشتاجات' }[kind]));
     const grade = element('small', '', 'muted');
     header.append(grade);
     const body = element('div');
@@ -162,10 +180,10 @@
       for (const title of result?.titles || []) {
         const row = element('li');
         const label = element('div');
-        label.append(element('span', title), element('small', 'تقييم صياغة ' + titleScore(title) + '/100', 'muted'));
+        label.append(element('span', title), element('small', 'تقييم SEO ' + LensArabic.scoreTitle(title, result?.tags || []) + '/100', 'muted'));
         const audience = result.audiences?.[result.titles.indexOf(title)];
         if (audience) label.append(element('small', 'الجمهور المستهدف: ' + audience, 'muted'));
-        row.append(label, button('استخدم', () => edit(fields?.title, title, titles.report)));
+        row.append(label, button('استخدم', () => edit('title', title, titles.report)));
         list.append(row);
       }
       const state = element('small', phase, 'muted');
@@ -197,7 +215,7 @@
         });
         toggle.setAttribute('aria-label', 'توسيع أو طي الوصف');
         toggle.setAttribute('aria-expanded', 'false');
-        const add = button('＋', () => edit(fields?.description, result.description, description.report), 'primary');
+        const add = button('＋', () => edit('description', result.description, description.report), 'primary');
         add.setAttribute('aria-label', 'استخدم الوصف');
         const line = element('div', '', 'description-line');
         line.append(full, toggle, add);
@@ -209,7 +227,7 @@
       const chips = element('div', '', 'tags');
       for (const tag of result?.tags || []) chips.append(element('span', tag, 'tag'));
       const actions = element('div', '', 'actions');
-      if (result?.tags.length) actions.append(button('نسخ التاجز', () => copy(result.tags.join(', '), tags.report)));
+      if (result?.tags.length) actions.append(button('نسخ الكلمات المفتاحية', () => copy(result.tags.join(', '), tags.report)));
       if (result?.hashtags.length) actions.append(button('نسخ الهاشتاغات', () => copy(result.hashtags.join(' '), tags.report)));
       tags.body.replaceChildren(chips, actions, element('small', 'حجم البحث على يوتيوب — غير متاح', 'muted'));
     }
@@ -220,9 +238,9 @@
     const topic = clip(result?.topic, 130);
     const titles = [...new Set((Array.isArray(result?.titles) ? result.titles : []).map(title => clip(title, 100)).filter(Boolean))].slice(0, 3);
     const tags = [...new Set((Array.isArray(result?.tags) ? result.tags : []).map(tag => clip(tag, 65).replace(/[#،,]/g, '').trim()).filter(Boolean))].slice(0, 12);
-    const hashtags = tags.slice(0, 3).map(tag => '#' + tag.replace(/[^\p{L}\p{M}\p{N}]+/gu, '_')).filter(tag => /\p{L}/u.test(tag));
+    const hashtags = (Array.isArray(result?.hashtags) ? result.hashtags : []).slice(0, 3);
     const description = clip(result?.description, 4700);
-    return topic && titles.length && description ? { topic, titles, audiences: Array.isArray(result.audiences) ? result.audiences.map(value => clip(value, 90)) : [], tags, hashtags, description: [description, hashtags.join(' ')].filter(Boolean).join('\n\n') } : null;
+    return topic && titles.length && description ? { topic, titles, audiences: [], tags, hashtags, description } : null;
   }
 
   async function analyze() {
@@ -233,39 +251,36 @@
     analysis = controller;
     const file = latestFile;
     const { signal } = controller;
-    phase = 'جارٍ التحقق من نموذج Chrome المحلي…';
-    render();
     let problem = 'تعذّر الاتصال بمكوّن التحليل. حدّث صفحة Studio بعد إعادة تحميل الإضافة.';
     try {
       if (!await chrome.runtime.sendMessage({ type: 'lens:prepare' })) throw Error();
-      const { state, audio } = await chrome.runtime.sendMessage({ type: 'lens:model-status' });
-      signal.throwIfAborted();
-      const bundled = state !== 'available';
-      problem = 'تعذّر استخراج صورة من الفيديو. اختر الملف الأصلي من خيارات التحليل وتأكد أنه يعمل في Chrome.';
-      const samples = await LensCapture.sample(file, signal, true);
-      signal.throwIfAborted();
-      const hints = [fieldText(fields.title), fieldText(fields.description)].filter(Boolean).join('\n').slice(0, 1800);
-      problem = 'تمت قراءة الفيديو، لكن نموذج Chrome لم يُكمل التحليل. افتح أيقونة الإضافة لتهيئة النموذج ثم أعد المحاولة.';
-      phase = 'جارٍ فهم محتوى الفيديو. أول استخدام قد يستغرق وقتًا لتنزيل النموذج.';
+      phase = 'جارٍ سماع الفيديو وقراءة الكلام العربي… أول مرة قد تستغرق دقيقة لتحميل النموذج.';
       render();
+      problem = 'تعذّر استخراج صورة من الفيديو. اختر الملف الأصلي من خيارات التحليل.';
+      const samples = await LensCapture.sample(file, signal, false);
+      signal.throwIfAborted();
+      problem = 'تعذّر قراءة الصوت من الملف. جرّب ملف MP4 أو اختر الملف من خيارات التحليل.';
+      const speech = await LensCapture.speechChunks(file, signal);
+      signal.throwIfAborted();
+      problem = 'تمت قراءة الفيديو، لكن التحليل لم يكتمل. أعد المحاولة بعد دقيقة.';
+      const hints = [fieldText(fields.title), fieldText(fields.description)].filter(Boolean).join('\n').slice(0, 1800);
       const response = await chrome.runtime.sendMessage({
-        type: 'lens:analyze', ...samples, hints, bundled, arabic: document.documentElement.lang.startsWith('ar') || navigator.language.startsWith('ar') || /\p{Script=Arabic}/u.test(hints)
+        type: 'lens:analyze', frames: samples.frames, speech: speech?.chunks || [], hints
       });
       signal.throwIfAborted();
       if (response?.state === 'uncertain') {
         media = null;
-        phase = 'لم يتوفر دليل كافٍ لتحديد موضوع الفيديو من العينات.';
+        phase = response.reason === 'short-speech'
+          ? 'سمعنا كلام قليل جدًا في الفيديو، فالاقتراحات ممكن تكون ناقصة.'
+          : 'ما لقيناش كلام عربي واضح في الفيديو. تأكد إن الصوت شغال وجرّب تاني.';
         return;
       }
-      const metadata = clean(response.result);
-      if (response.state !== 'ok' || !metadata) throw Error();
+      const metadata = clean(response?.result);
+      if (response?.state !== 'ok' || !metadata) throw Error();
       media = { metadata };
-      if (response.source === 'corroborated') {
-        phase = 'مقتطف من التفريغ الآلي تدعمه كلمات ظاهرة على الشاشة. راجع النص قبل استخدامه.';
-      } else if (response.source === 'caption') {
-        phase = 'اقتراح من وصف آلي للقطة واحدة.';
-      } else phase = 'تم تحليل ' + (response.framesUsed || samples.frames.length) + ' من لقطات الفيديو' + (response.audio ? ' ومقطع صوت قصير' : ' من الفيديو') +
-        (response.source === 'speech' ? ' · من الكلام المسموع.' : response.source === 'caption' ? ' · من وصف المشهد آليًا.' : response.ocr ? ' · اقتراحات من النص المقروء داخل اللقطات.' : response.bundled ? ' · تصنيف بصري بالنموذج المرفق.' : response.arabic ? '.' : ' · الاقتراحات بالإنجليزية في النموذج الحالي.');
+      phase = response.source === 'speech'
+        ? 'تم فهم الفيديو من كلامه العربي' + (response.framesUsed ? ' ومن لقطاته.' : '.')
+        : 'تم فهم الفيديو من النص الظاهر على الشاشة.';
     } catch {
       if (!signal.aborted) phase = problem;
     } finally {
@@ -277,9 +292,9 @@
   }
 
   function sync() {
-    const title = [...document.querySelectorAll(selectors.title)].findLast(visible);
-    const scope = title?.closest('ytcp-uploads-dialog, dialog[open], [role="dialog"], ytcp-video-metadata-editor, ytcp-video-details') || document;
-    const description = [...scope.querySelectorAll(selectors.description)].findLast(visible);
+    const title = targetFor('title');
+    const description = targetFor('description');
+    const scope = (title || description)?.closest('ytcp-uploads-dialog, dialog[open], [role="dialog"], ytcp-video-metadata-editor, ytcp-video-details') || document;
     if (!title || !description) {
       if (fields) {
         analysis?.abort();
