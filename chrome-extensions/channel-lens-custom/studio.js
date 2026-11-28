@@ -1,81 +1,136 @@
+// Channel Lens Custom for YouTube Studio.
+// One floating panel on the page (never injected into YouTube's own fields), so it cannot resize or hide them.
 (() => {
-  const selectors = {
-    title: '#title-textarea #textbox, #title-textarea[contenteditable], #title-textarea textarea, textarea[name="title"]',
-    description: '#description-textarea #textbox, #description-textarea[contenteditable], #description-textarea textarea, textarea[name="description"]',
-    tags: '#tags-container input, #tags-input input, #tags-input[role="textbox"], #tags-container [contenteditable="true"], input[name="tags"]'
-  };
-  let fields;
-  let panels = {};
-  let latestFile = null;
-  let media = null;
-  let analysis;
+  const TAGS = '#tags-container input, #tags-input input, #tags-input[role="textbox"], #tags-container [contenteditable="true"], input[name="tags"]';
+  const FIELD = '#textbox, textarea, [contenteditable="true"]';
+  const FIELD_HOST = { title: '#title-textarea', description: '#description-textarea' };
+  const LABEL = { title: 'العنوان', description: 'الوصف' };
+
+  let fields = null;           // { title, description } currently visible in Studio, or null
+  let latestFile = null;       // the video file to analyse
+  let media = null;            // { metadata } result
   let busy = false;
-  let scheduled;
-  let pickedForNext = false;
-  let manuallySelected = false;
-  let phase = 'اختر ملف الفيديو في Studio ليبدأ التحليل.';
-  let result;
-  let renderKey;
+  let analysis = null;
+  let scheduled = null;
   let url = location.pathname;
+  let tab = 'title';
+  let folded = true;           // collapsed to one line by default
+  let report = '';
+  let phase = 'اختر الفيديو من خانة الرفع في Studio، والإضافة هتحلله تلقائيًا.';
+  let renderKey = null;
 
-  function isVideo(file) {
-    return file && (file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi|m4v|mpeg|mpg|wmv|3gp)$/i.test(file.name));
-  }
-
-  function remember(file, manual = false) {
-    if (!isVideo(file) || file === latestFile) return;
-    latestFile = file;
-    manuallySelected = manual;
-    pickedForNext = !manual;
-    analysis?.abort();
-    busy = false;
-    media = null;
-    renderKey = null;
-    schedule();
-    if (fields) void analyze();
-  }
-  // Capture in the main document before YouTube replaces the uploader input.
-  document.addEventListener('change', event => {
-    const input = event.composedPath().find(node => node.matches?.('input[type="file"]'));
-    if (input) remember(input.files?.[0]);
-  }, true);
-  document.addEventListener('drop', event => remember([...event.dataTransfer.files].find(isVideo)), true);
-
-  function visible(element) { return Boolean(element?.getClientRects().length && element.checkVisibility()); }
-  const fieldText = element => (element?.value ?? element?.innerText ?? '').trim();
-  const element = (name, text, className) => {
-    const item = document.createElement(name);
-    if (text) item.textContent = text;
-    if (className) item.className = className;
-    return item;
+  // ---------- small helpers ----------
+  const visible = el => Boolean(el?.getClientRects().length && el.checkVisibility());
+  const fieldText = el => (el?.value ?? el?.innerText ?? '').trim();
+  const normalize = text => text.replace(/\s+/g, ' ').trim();
+  const isVideo = file => file && (file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi|m4v|mpeg|mpg|wmv|3gp)$/i.test(file.name));
+  const make = (tag, text, cls) => {
+    const el = document.createElement(tag);
+    if (text !== undefined) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
   };
-  function button(text, action, className) {
-    const item = element('button', text, className);
-    item.type = 'button';
-    item.addEventListener('click', action);
-    return item;
-  }
+  const withTimeout = (promise, ms) => {
+    let timer;
+    return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); })])
+      .finally(() => clearTimeout(timer));
+  };
 
-  // Resolve each Studio field inside its own container, never by a loose selector.
+  // Each Studio field is found inside its own container only.
   function targetFor(kind) {
-    const container = document.querySelector(kind === 'title' ? '#title-textarea' : '#description-textarea');
+    const container = document.querySelector(FIELD_HOST[kind]);
     if (!container) return null;
-    return [...container.querySelectorAll('#textbox, textarea, [contenteditable="true"]')].findLast(visible) || null;
+    return [...container.querySelectorAll(FIELD)].findLast(visible) || null;
   }
 
-  function edit(kind, value, report) {
+  // ---------- the floating panel ----------
+  const host = make('div');
+  host.id = 'channel-lens-studio';
+  host.hidden = true;
+  const root = host.attachShadow({ mode: 'open' });
+  for (const name of ['ui.css', 'studio.css']) {
+    const link = make('link');
+    link.rel = 'stylesheet';
+    link.href = chrome.runtime.getURL(name);
+    root.append(link);
+  }
+  const panel = make('section', '', 'panel');
+  panel.setAttribute('dir', 'rtl');
+  panel.lang = 'ar';
+  const bar = make('button', '', 'bar');
+  bar.type = 'button';
+  bar.setAttribute('aria-expanded', 'false');
+  const barTitle = make('strong', '◉ Channel Lens');
+  const barGrade = make('small', '', 'muted');
+  const arrow = make('span', '▴', 'arrow');
+  bar.append(barTitle, barGrade, arrow);
+  const body = make('div', '', 'body');
+  const phaseLine = make('p', '', 'phase');
+  const actions = make('div', '', 'actions');
+  const retry = make('button', 'حلّل الفيديو', 'primary');
+  retry.type = 'button';
+  const pick = make('button', 'اختر فيديو من جهازي');
+  pick.type = 'button';
+  const picker = make('input');
+  picker.type = 'file';
+  picker.accept = 'video/*,.mkv,.avi';
+  picker.hidden = true;
+  actions.append(retry, pick, picker);
+  const tabs = make('nav', '', 'tabs');
+  tabs.setAttribute('role', 'tablist');
+  const tabButtons = {};
+  for (const [key, label] of [['title', 'العنوان'], ['description', 'الوصف'], ['tags', 'الكلمات']]) {
+    const b = make('button', label);
+    b.type = 'button';
+    b.dataset.tab = key;
+    tabButtons[key] = b;
+    tabs.append(b);
+  }
+  const content = make('div', '', 'content');
+  const reportLine = make('p', '', 'report');
+  reportLine.setAttribute('role', 'status');
+  body.append(phaseLine, actions, tabs, content, reportLine);
+  panel.append(bar, body);
+  root.append(panel);
+  document.body.append(host);
+
+  function say(text) { report = text; reportLine.textContent = text; }
+
+  function applyFold() {
+    panel.classList.toggle('folded', folded);
+    bar.setAttribute('aria-expanded', String(!folded));
+    arrow.textContent = folded ? '▴' : '▾';
+  }
+  bar.addEventListener('click', () => { folded = !folded; applyFold(); render(true); });
+  for (const b of Object.values(tabButtons)) {
+    b.addEventListener('click', () => { tab = b.dataset.tab; render(true); });
+  }
+  pick.addEventListener('click', () => picker.click());
+  picker.addEventListener('change', () => remember(picker.files?.[0], true));
+  retry.addEventListener('click', () => void analyze());
+
+  // ---------- clipboard and insertion ----------
+  async function copy(value) {
+    try {
+      await navigator.clipboard.writeText(value);
+      say('تم النسخ. الصقه في المكان اللي تحتاجه.');
+    } catch {
+      say('تعذّر الوصول إلى الحافظة.');
+    }
+  }
+
+  function insert(kind, value) {
+    const label = LABEL[kind];
     const field = targetFor(kind);
-    const label = kind === 'title' ? 'العنوان' : 'الوصف';
     if (!field) {
-      report.textContent = 'افتح خانة ' + label + ' في Studio ثم اضغط الزر مرة أخرى.';
+      say('افتح خانة ' + label + ' في Studio ثم اضغط «إدراج» مرة أخرى.');
       return;
     }
     if (kind === 'title' && field.closest('#description-textarea')) {
-      report.textContent = 'تعذّر تحديد خانة العنوان. تم نسخ النص، الصقه في خانة العنوان.';
-      void copy(value, report);
+      say('تعذّر تحديد خانة العنوان بأمان. تم نسخ النص.');
+      void copy(value);
       return;
     }
-    if (!value.trim()) return;
     field.focus();
     if (field.isContentEditable) {
       const selection = document.getSelection();
@@ -89,167 +144,51 @@
       setter?.call(field, value);
       field.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, data: value, inputType: 'insertText' }));
     }
-    const normalize = input => input.replace(/\s+/g, ' ').trim();
-    if (normalize(fieldText(targetFor(kind) || field)) === normalize(value)) {
-      report.textContent = 'تم الإدراج في خانة ' + label + ' في Studio.';
-    } else void copy(value, report);
+    const now = targetFor(kind) || field;
+    if (normalize(fieldText(now)) === normalize(value)) say('تم الإدراج في خانة ' + label + '.');
+    else void copy(value);
     schedule();
   }
 
-  async function copy(value, report) {
-    try {
-      await navigator.clipboard.writeText(value);
-      report.textContent = 'تم النسخ.';
-    } catch {
-      report.textContent = 'تعذّر الوصول إلى الحافظة.';
-    }
-  }
-
-  function score(kind, value, topic) {
-    if (!value) return null;
-    const keyTerms = (topic?.toLowerCase().match(/[\p{L}\p{M}]{4,}/gu) || []).slice(0, 8);
-    const relevant = keyTerms.length ? keyTerms.some(word => value.toLowerCase().includes(word)) : null;
-    const checks = {
-      title: [value.length >= 25 && value.length <= 75, !/!!|\?\?|FREE MONEY/i.test(value), relevant],
-      description: [value.length >= 100 && value.length <= 5000, value.includes('\n'), relevant],
-      tags: [value.length <= 500, value.split(',').filter(Boolean).length >= 3, relevant]
-    }[kind].filter(check => check !== null);
+  // ---------- scoring ----------
+  const titleScore = title => LensArabic.scoreTitle(title, media?.metadata?.tags || []);
+  function fieldGrade(kind) {
+    const value = fieldText(fields?.[kind]);
+    if (!value || !media) return null;
+    const checks = kind === 'title'
+      ? [value.length >= 35 && value.length <= 70, !/!!|\?\?/.test(value)]
+      : [value.length >= 100 && value.length <= 5000, value.includes('\n')];
     return Math.round(100 * checks.filter(Boolean).length / checks.length);
   }
 
-  function titleScore(title) {
-    const words = title.trim().split(/\s+/);
-    const length = Math.max(0, 1 - Math.max(0, 25-title.length, title.length-75)/40);
-    const distinct = new Set(words).size / words.length;
-    const punctuation = !/[!?؟!]{2,}|(.)\1{4}/u.test(title);
-    return Math.round(50*length + 30*distinct + 20*Number(punctuation));
-  }
-
-  function mount(kind, anchor) {
-    if (panels[kind] && panels[kind].anchor === anchor && panels[kind].host.isConnected) return;
-    panels[kind]?.host.remove();
-    delete panels[kind];
-    if (!anchor) return;
-    const host = element('div');
-    host.dataset.channelLens = kind;
-    const root = host.attachShadow({ mode: 'open' });
-    for (const name of ['ui.css', 'studio.css']) {
-      const link = element('link');
-      link.rel = 'stylesheet';
-      link.href = chrome.runtime.getURL(name);
-      root.append(link);
-    }
-    const box = element('section', '', 'box');
-    box.dir = 'rtl';
-    box.lang = 'ar';
-    const header = element('header');
-    header.append(element('strong', { title: 'العنوان المقترح', description: 'الوصف المقترح', tags: 'الكلمات المفتاحية والهاشتاجات', toolbar: 'تحليل الفيديو' }[kind]));
-    const grade = element('small', '', 'muted');
-    header.append(grade);
-    const body = element('div');
-    const report = element('p', '', 'status');
-    report.setAttribute('role', 'status');
-    box.append(header, body, report);
-    root.append(box);
-    anchor.after(host);
-    panels[kind] = { anchor, host, body, grade, report };
+  // ---------- analysis ----------
+  async function remember(file, manual = false) {
+    if (!isVideo(file) || file === latestFile) return;
+    latestFile = file;
+    analysis?.abort();
+    busy = false;
+    media = null;
     renderKey = null;
+    phase = 'تم اختيار الفيديو. جارٍ التحليل…';
+    schedule();
+    if (fields) void analyze();
+    if (manual) say('تم اختيار الفيديو.');
   }
-
-  function render() {
-    const currentTitle = fieldText(fields.title);
-    const currentDescription = fieldText(fields.description);
-    result = media?.metadata;
-    const currentTags = [...fields.tagAnchor?.querySelectorAll('ytcp-chip, tp-yt-paper-chip, #chip-text') || []]
-      .filter(item => !item.parentElement.closest('ytcp-chip, tp-yt-paper-chip')).map(fieldText).filter(Boolean).join(', ');
-    for (const [kind, current] of Object.entries({ title: currentTitle, description: currentDescription, tags: currentTags })) {
-      if (panels[kind]) panels[kind].host.hidden = !['title', 'toolbar'].includes(kind) && !result;
-      const grade = panels[kind]?.grade;
-      if (!grade) continue;
-      const number = score(kind, current, media?.metadata.topic);
-      grade.hidden = !result;
-      grade.textContent = number === null ? 'تقييم الحقل —' : 'تقييم الحقل ' + number + '%';
-      grade.title = 'تقييم تحريري محلي للطول والتنظيم والصلة بالموضوع. لا يقيس الترتيب أو حجم البحث.';
-    }
-    const key = JSON.stringify([result, phase, busy]);
-    if (key === renderKey) return;
-    renderKey = key;
-    const titles = panels.title;
-    if (titles) {
-      const list = element('ul');
-      for (const title of result?.titles || []) {
-        const row = element('li');
-        const label = element('div');
-        label.append(element('span', title), element('small', 'تقييم SEO ' + LensArabic.scoreTitle(title, result?.tags || []) + '/100', 'muted'));
-        const audience = result.audiences?.[result.titles.indexOf(title)];
-        if (audience) label.append(element('small', 'الجمهور المستهدف: ' + audience, 'muted'));
-        row.append(label, button('استخدم', () => edit('title', title, titles.report)));
-        list.append(row);
-      }
-      const toolbar = panels.toolbar;
-      if (toolbar) {
-        const state = element('small', phase, 'muted');
-        const tools = element('div', '', 'actions');
-      const picker = element('input');
-      picker.type = 'file';
-      picker.accept = 'video/*,.mkv,.avi';
-      picker.hidden = true;
-      picker.addEventListener('change', () => remember(picker.files?.[0], true));
-      const retry = button('حلّل الفيديو', () => void analyze(), 'primary');
-      retry.disabled = !latestFile || busy;
-        tools.append(retry, button('اختر ملفًا للتحليل', () => picker.click()), picker);
-        toolbar.body.replaceChildren(state, tools);
-      }
-      titles.body.replaceChildren(list);
-
-    }
-    const description = panels.description;
-    if (description) {
-      description.body.replaceChildren();
-      if (result) {
-        const full = element('p', result.description, 'excerpt');
-        full.dir = 'auto';
-        const toggle = button('▾', () => {
-          const expanded = full.classList.toggle('expanded');
-          toggle.textContent = expanded ? '▴' : '▾';
-          toggle.setAttribute('aria-expanded', String(expanded));
-        });
-        toggle.setAttribute('aria-label', 'توسيع أو طي الوصف');
-        toggle.setAttribute('aria-expanded', 'false');
-        const add = button('＋', () => edit('description', result.description, description.report), 'primary');
-        add.setAttribute('aria-label', 'استخدم الوصف');
-        const line = element('div', '', 'description-line');
-        line.append(full, toggle, add);
-        description.body.append(line);
-      }
-    }
-    const tags = panels.tags;
-    if (tags) {
-      const chips = element('div', '', 'tags');
-      for (const tag of result?.tags || []) chips.append(element('span', tag, 'tag'));
-      const actions = element('div', '', 'actions');
-      if (result?.tags.length) actions.append(button('نسخ الكلمات المفتاحية', () => copy(result.tags.join(', '), tags.report)));
-      if (result?.hashtags.length) actions.append(button('نسخ الهاشتاغات', () => copy(result.hashtags.join(' '), tags.report)));
-      tags.body.replaceChildren(chips, actions, element('small', 'حجم البحث على يوتيوب — غير متاح', 'muted'));
-    }
-  }
+  // Capture a file picked in Studio's own uploader before YouTube swaps the input.
+  document.addEventListener('change', event => {
+    const input = event.composedPath().find(node => node.matches?.('input[type="file"]'));
+    if (input) void remember(input.files?.[0]);
+  }, true);
+  document.addEventListener('drop', event => void remember([...event.dataTransfer.files].find(isVideo)), true);
 
   function clean(result) {
     const clip = (value, max) => typeof value === 'string' ? LensWriting.limit(value.trim(), max) : '';
-    const topic = clip(result?.topic, 130);
-    const titles = [...new Set((Array.isArray(result?.titles) ? result.titles : []).map(title => clip(title, 100)).filter(Boolean))].slice(0, 3);
-    const tags = [...new Set((Array.isArray(result?.tags) ? result.tags : []).map(tag => clip(tag, 65).replace(/[#،,]/g, '').trim()).filter(Boolean))].slice(0, 12);
+    const titles = [...new Set((Array.isArray(result?.titles) ? result.titles : []).map(t => clip(t, 100)).filter(Boolean))].slice(0, 3);
+    const tags = [...new Set((Array.isArray(result?.tags) ? result.tags : []).map(t => clip(t, 65).replace(/[#،,]/g, '').trim()).filter(Boolean))].slice(0, 12);
     const hashtags = (Array.isArray(result?.hashtags) ? result.hashtags : []).slice(0, 3);
     const description = clip(result?.description, 4700);
-    return topic && titles.length && description ? { topic, titles, audiences: [], tags, hashtags, description } : null;
-  }
-
-  function withTimeout(promise, ms) {
-    let timer;
-    return Promise.race([
-      promise,
-      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms); })
-    ]).finally(() => clearTimeout(timer));
+    const topic = clip(result?.topic, 130);
+    return topic && titles.length && description ? { topic, titles, tags, hashtags, description } : null;
   }
 
   async function analyze() {
@@ -261,17 +200,16 @@
     const file = latestFile;
     const { signal } = controller;
     let problem = 'تعذّر الاتصال بمكوّن التحليل. حدّث صفحة Studio بعد إعادة تحميل الإضافة.';
+    phase = 'جارٍ سماع الفيديو وقراءة الكلام العربي… أول مرة قد تستغرق دقيقة لتحميل النموذج.';
+    render(true);
     try {
       if (!await chrome.runtime.sendMessage({ type: 'lens:prepare' })) throw Error();
-      phase = 'جارٍ سماع الفيديو وقراءة الكلام العربي… أول مرة قد تستغرق دقيقة لتحميل النموذج.';
-      render();
-      problem = 'تعذّر استخراج صورة من الفيديو. اختر الملف الأصلي من خيارات التحليل.';
+      problem = 'تعذّر استخراج صورة من الفيديو. جرّب «اختر فيديو من جهازي».';
       const samples = await LensCapture.sample(file, signal, false);
       signal.throwIfAborted();
-      problem = 'تعذّر قراءة الصوت من الملف. جرّب ملف MP4 أو اختر الملف من خيارات التحليل.';
+      problem = 'تعذّر قراءة الصوت من الملف. جرّب ملف MP4 أو «اختر فيديو من جهازي».';
       const speech = await LensCapture.speechChunks(file, signal);
       signal.throwIfAborted();
-      problem = 'تمت قراءة الفيديو، لكن التحليل لم يكتمل. أعد المحاولة بعد دقيقة.';
       const hints = [fieldText(fields.title), fieldText(fields.description)].filter(Boolean).join('\n').slice(0, 1800);
       const response = await withTimeout(chrome.runtime.sendMessage({
         type: 'lens:analyze', frames: samples.frames, speech: speech?.chunks || [], hints
@@ -280,82 +218,148 @@
       if (response?.state === 'uncertain') {
         media = null;
         phase = response.reason === 'short-speech'
-          ? 'سمعنا كلام قليل جدًا في الفيديو، فالاقتراحات ممكن تكون ناقصة.'
-          : 'ما لقيناش كلام عربي واضح في الفيديو. تأكد إن الصوت شغال وجرّب تاني.';
+          ? 'سمعنا كلام قليل جدًا، فالاقتراحات ممكن تكون ناقصة.'
+          : 'ما لقيناش كلام عربي واضح في الفيديو. تأكد إن الصوت شغال.';
         return;
       }
       const metadata = clean(response?.result);
       if (response?.state !== 'ok' || !metadata) throw Error();
       media = { metadata };
       phase = response.source === 'speech'
-        ? 'تم فهم الفيديو من كلامه العربي' + (response.framesUsed ? ' ومن لقطاته.' : '.')
+        ? 'تم فهم الفيديو من كلامه العربي.'
         : 'تم فهم الفيديو من النص الظاهر على الشاشة.';
     } catch {
-      if (!signal.aborted) phase = problem + ' (إذا تكرر الخطأ، حدّث صفحة Studio.)';
+      if (!signal.aborted) phase = problem;
     } finally {
       if (analysis === controller && !signal.aborted) {
         busy = false;
-        if (fields) render();
+        render(true);
       }
     }
   }
 
+  // ---------- rendering ----------
+  function renderTabs() {
+    for (const [key, b] of Object.entries(tabButtons)) {
+      b.setAttribute('aria-selected', String(key === tab));
+      b.classList.toggle('on', key === tab);
+    }
+  }
+
+  function renderContent() {
+    content.replaceChildren();
+    const metadata = media?.metadata;
+    if (!metadata) return;
+    if (tab === 'title') {
+      const list = make('ul', '', 'list');
+      for (const title of metadata.titles) {
+        const li = make('li', '', 'item');
+        const text = make('div');
+        text.append(make('span', title, 'line'), make('small', 'تقييم SEO ' + titleScore(title) + '/100', 'muted'));
+        const row = make('div', '', 'row');
+        const use = make('button', 'إدراج', 'primary');
+        use.type = 'button';
+        use.addEventListener('click', () => insert('title', title));
+        const cp = make('button', 'نسخ');
+        cp.type = 'button';
+        cp.addEventListener('click', () => void copy(title));
+        row.append(use, cp);
+        li.append(text, row);
+        list.append(li);
+      }
+      content.append(list);
+      const grade = fieldGrade('title');
+      if (grade !== null) content.append(make('small', 'تقييم خانة العنوان الحالية: ' + grade + '%', 'muted'));
+    } else if (tab === 'description') {
+      const text = make('p', metadata.description, 'excerpt');
+      text.dir = 'auto';
+      const row = make('div', '', 'row');
+      const use = make('button', 'إدراج الوصف', 'primary');
+      use.type = 'button';
+      use.addEventListener('click', () => insert('description', metadata.description));
+      const cp = make('button', 'نسخ');
+      cp.type = 'button';
+      cp.addEventListener('click', () => void copy(metadata.description));
+      row.append(use, cp);
+      content.append(text, row);
+    } else {
+      const chips = make('div', '', 'chips');
+      for (const tag of metadata.tags) chips.append(make('span', tag, 'chip'));
+      const row = make('div', '', 'row');
+      const cpTags = make('button', 'نسخ الكلمات المفتاحية', 'primary');
+      cpTags.type = 'button';
+      cpTags.addEventListener('click', () => void copy(metadata.tags.join('، ')));
+      const cpHash = make('button', 'نسخ الهاشتاجات');
+      cpHash.type = 'button';
+      cpHash.addEventListener('click', () => void copy(metadata.hashtags.join(' ')));
+      row.append(cpTags, cpHash);
+      content.append(chips, row, make('small', 'حجم البحث على يوتيوب: غير متاح (لا يوجد مصدر بيانات).', 'muted'));
+    }
+  }
+
+  function render(force = false) {
+    if (!fields) { host.hidden = true; return; }
+    host.hidden = false;
+    applyFold();
+    const metadata = media?.metadata;
+    barGrade.textContent = metadata ? 'جاهز · ' + metadata.titles.length + ' عناوين' : (busy ? 'جارٍ التحليل…' : '');
+    const key = JSON.stringify([phase, busy, Boolean(latestFile), tab, folded, metadata, report]);
+    if (!force && key === renderKey) return;
+    renderKey = key;
+    phaseLine.textContent = latestFile ? phase : 'اختر الفيديو للتحليل: من خانة الرفع في Studio أو من الزرار ده.';
+    retry.disabled = !latestFile || busy;
+    retry.textContent = busy ? 'جارٍ التحليل…' : 'حلّل الفيديو';
+    renderTabs();
+    body.hidden = folded;
+    if (!folded) renderContent();
+    reportLine.textContent = report;
+  }
+
+  // ---------- keep in sync with Studio ----------
   function sync() {
     const title = targetFor('title');
     const description = targetFor('description');
-    const scope = (title || description)?.closest('ytcp-uploads-dialog, dialog[open], [role="dialog"], ytcp-video-metadata-editor, ytcp-video-details') || document;
-    if (!title || !description) {
+    if (!title && !description) {
       if (fields) {
         analysis?.abort();
         busy = false;
         fields = null;
         latestFile = null;
-        pickedForNext = false;
-    media = null;
+        media = null;
         renderKey = null;
-        for (const panel of Object.values(panels)) panel.host.remove();
-        panels = {};
       }
+      host.hidden = true;
       return;
     }
-    const tags = [...scope.querySelectorAll(selectors.tags)].findLast(visible);
-    const tagAnchor = tags?.closest('#tags-container, ytcp-form-tags, ytcp-free-text-chip-bar, #tags-input') || tags?.parentElement;
-    const reset = !fields || url !== location.pathname || fields.scope !== scope;
-    if (reset) {
+    if (url !== location.pathname) {
       analysis?.abort();
       busy = false;
-      if (!pickedForNext && fields && !manuallySelected) latestFile = null;
-      pickedForNext = false;
-      manuallySelected = false;
-    media = null;
-        phase = latestFile ? 'جارٍ إعداد التحليل المحلي…' : 'اختر ملف الفيديو للتحليل.';
+      latestFile = null;
+      media = null;
       url = location.pathname;
     }
+    const next = { title, description };
+    const first = !fields;
+    fields = next;
     if (!latestFile) {
-      const inputs = [...scope.querySelectorAll('input[type="file"]')];
-      const selected = inputs.flatMap(input => [...(input.files || [])]).find(isVideo);
+      const selected = [...document.querySelectorAll('input[type="file"]')]
+        .flatMap(input => [...(input.files || [])]).find(isVideo);
       if (selected) latestFile = selected;
     }
-    fields = { title, description, tags, scope, tagAnchor };
-    mount('title', title.closest('#title-textarea') || title);
-    mount('toolbar', panels.title?.host);
-    mount('description', description.closest('#description-textarea') || description);
-    mount('tags', tagAnchor);
     render();
-    if (reset && latestFile) void analyze();
+    if (first && latestFile && !busy) void analyze();
   }
 
   function schedule() {
     if (!document.body || scheduled) return;
     scheduled = setTimeout(() => { scheduled = null; sync(); }, 180);
   }
-  function start() {
-    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true,
-      attributes: true, attributeFilter: ['hidden', 'open', 'aria-hidden', 'style'] });
-    schedule();
-  }
+
+  new MutationObserver(schedule).observe(document.body, {
+    childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'aria-hidden', 'style']
+  });
   document.addEventListener('input', schedule);
   document.addEventListener('yt-navigate-finish', schedule);
-  if (document.body) start();
-  else document.addEventListener('DOMContentLoaded', start, { once: true });
+  applyFold();
+  schedule();
 })();
