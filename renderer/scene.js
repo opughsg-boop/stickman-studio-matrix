@@ -6181,6 +6181,7 @@ function maizeField(p = {}) { const g = new THREE.Group(), R0 = rng(p.seed || 80
   (p.plants || []).forEach(q => PL.push({ ...q }));
   if (p.rows) { const Rw = p.rows; for (const z of Rw.zs) for (let x = Rw.x0; x <= Rw.x1 + 1e-6; x += Rw.dx) { const jx = (R0() - .5) * (Rw.jit ?? .08), jz = (R0() - .5) * (Rw.jit ?? .08);
       if ((Rw.skip || []).some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d)) continue; PL.push({ x: x + jx, z: z + jz, h: (Rw.h || 2.2) * (.9 + R0() * .18), seed: 1 + Math.floor(R0() * 9999), lod: 'lo', ear: R0() < .7 }); } }
+  PL.forEach(q => { if (q.cobs && q.cobs.length) q.ear = false; });   // red maize pack: rc cobs replace the husked ear
   const ridgeH = p.ridgeH ?? .1; const ridgeAt = (x, z) => { for (const [rz, x0, x1] of p.ridges || []) if (Math.abs(z - rz) < .2 && x > x0 - .2 && x < x1 + .2) return ridgeH * Math.cos(Math.abs(z - rz) / .2 * Math.PI / 2); return 0; };
   // ---- per plant layout (leaves, stalk pieces)
   let nLV = 0, nLI = 0; const sParts = [];
@@ -6229,18 +6230,31 @@ function maizeField(p = {}) { const g = new THREE.Group(), R0 = rng(p.seed || 80
           const v = lf.v0 + i * NA + k; lRest[v * 3] = cx + Bx * lat + Nx * off; lRest[v * 3 + 1] = cy + Ny * off; lRest[v * 3 + 2] = cz + Bz * lat + Nz * off; lW[v] = u;
           const old = lf.old * Math.max(0, (u - .55) / .45); lCol[v * 3] = tint[0] * lerp(1, 1.5, old); lCol[v * 3 + 1] = tint[1] * lerp(1, 1.05, old); lCol[v * 3 + 2] = tint[2] * lerp(1, .55, old); }
         cx += ca * Dx * ds; cy += sa * ds; cz += ca * Dz * ds; } }); };
+  // red maize pack: rc cobs on plants (cobs [{color, peel|peelK, dryK, glowK, hideK, y (fraction of H), side, tilt, len}]), they ride the sway
+  const COBS = []; PL.forEach(pl => (pl.cobs || []).forEach((c, ci) => { const cb = rcCobBuild({ seed: (pl.seed || 1) * 7 + ci, husk: 'green', ...c }), outer = new THREE.Group(), inner = new THREE.Group();
+    outer.add(inner); inner.add(cb.g); inner.rotation.z = -(c.tilt ?? .42); outer.rotation.y = pl.az0 + Math.PI / 2 + (c.side || 0); g.add(outer); COBS.push({ pl, c, cb, outer, y: (c.y ?? (ci ? .34 : .46)) * pl.H }); }));
+  // leaf lesions (blight): spots n per plant on mid leaves, spotK grows them (staggered); flat tan ellipses through the blade
+  const SPOT = []; PL.forEach(pl => { if (!pl.spots) return; const R = rng((pl.seed || 1) * 13 + 3), n = pl.leaves.length;
+    for (let k = 0; k < pl.spots; k++) { const j = 2 + Math.floor(R() * (n - 4)), lf = pl.leaves[j], i = 2 + Math.floor(R() * (pl.NL - 3)), kk = 1 + Math.floor(R() * Math.max(1, pl.NA - 2)); SPOT.push({ pl, v: lf.v0 + i * pl.NA + kk, s: .6 + R() * .8, rot: R() * 6.3, d: R() * .6 }); } });
+  const spIM = SPOT.length ? new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), new THREE.MeshStandardMaterial({ color: col('#9a8552'), roughness: .9 }), SPOT.length) : null; if (spIM) { spIM.frustumCulled = false; g.add(spIM); }
   const Wd = V3(...(p.wind ? [p.wind[0], 0, p.wind[1]] : [1, 0, .3])).normalize(); let first = true;
   PL.forEach(pl => { pl.r = -1; if (pl.reg) MZREG[pl.reg] = { mid: [], tip: [], base: null }; });
   g.userData.tick = t => { const wk = kv(p.windK, t, 1); let rolled = false;
     PL.forEach(pl => { const lag = pl.rollK ? 0 : (p.rollLag || 0) * ((pl.x - (p.lagX0 ?? -5)) / 10), r = clamp(kv(pl.rollK || p.rollK, t - lag, 0)); if (Math.abs(r - pl.r) > .003 || first) { fillPlant(pl, r); pl.r = r; rolled = true; } });
     first = false;
     PL.forEach(pl => { const A = (.022 + .012 * wk) * (pl.H / 2.2), sw = A * (Math.sin(t * 1.25 + pl.ph) + .45 * Math.sin(t * 2.7 + pl.ph * 1.7)), sx = Wd.x * sw, sz = Wd.z * sw, H = pl.H;
+      const ln = pl.leanK ? kv(pl.leanK, t, 0) : 0, sl = Math.sin(ln), cl1 = 1 - Math.cos(ln), lx = Wd.x * sl, lz = Wd.z * sl; pl.sx = sx; pl.sz = sz; pl.lx = lx; pl.lz = lz; pl.cl1 = cl1;   // lean: the plant lodges over in the wind
       for (const lf of pl.leaves) { const n = pl.NA * pl.NL, fl = .014 * (1 - .6 * pl.r) * wk; for (let v = lf.v0; v < lf.v0 + n; v++) { const y = lRest[v * 3 + 1] - pl.y0, w = (y / H) * (y / H), u = lW[v], f = fl * u * u * Math.sin(t * 3.3 + lPh[v] + u * 2);
-        lPos[v * 3] = lRest[v * 3] + sx * w; lPos[v * 3 + 1] = lRest[v * 3 + 1] + f; lPos[v * 3 + 2] = lRest[v * 3 + 2] + sz * w; } }
-      const SP = sGeo.attributes.position.array; for (let v = pl.s0; v < pl.s1; v++) { const y = sRest[v * 3 + 1] - pl.y0, w = (y / H) * (y / H); SP[v * 3] = sRest[v * 3] + sx * w; SP[v * 3 + 1] = sRest[v * 3 + 1]; SP[v * 3 + 2] = sRest[v * 3 + 2] + sz * w; }
+        lPos[v * 3] = lRest[v * 3] + sx * w + lx * y; lPos[v * 3 + 1] = lRest[v * 3 + 1] + f - cl1 * y; lPos[v * 3 + 2] = lRest[v * 3 + 2] + sz * w + lz * y; } }
+      const SP = sGeo.attributes.position.array; for (let v = pl.s0; v < pl.s1; v++) { const y = sRest[v * 3 + 1] - pl.y0, w = (y / H) * (y / H); SP[v * 3] = sRest[v * 3] + sx * w + lx * y; SP[v * 3 + 1] = sRest[v * 3 + 1] - cl1 * y; SP[v * 3 + 2] = sRest[v * 3 + 2] + sz * w + lz * y; }
       if (pl.reg) { const RG = MZREG[pl.reg]; g.updateWorldMatrix(true, false); RG.base = g.localToWorld(V3(pl.x, pl.y0, pl.z)); RG.mid = pl.leaves.map(lf => { const v = lf.v0 + Math.floor(pl.NL / 2) * pl.NA + (pl.NA >> 1); return g.localToWorld(V3(lPos[v * 3], lPos[v * 3 + 1], lPos[v * 3 + 2])); });
         RG.tip = pl.leaves.map(lf => { const v = lf.v0 + (pl.NL - 1) * pl.NA + (pl.NA >> 1); return g.localToWorld(V3(lPos[v * 3], lPos[v * 3 + 1], lPos[v * 3 + 2])); }); RG.r = pl.r; } });
-    lGeo.attributes.position.needsUpdate = true; sGeo.attributes.position.needsUpdate = true; if (rolled) { lGeo.attributes.color.needsUpdate = true; } lGeo.computeVertexNormals(); };
+    lGeo.attributes.position.needsUpdate = true; sGeo.attributes.position.needsUpdate = true; if (rolled) { lGeo.attributes.color.needsUpdate = true; } lGeo.computeVertexNormals();
+    COBS.forEach(q => { const pl = q.pl, y = q.y, w = (y / pl.H) * (y / pl.H); q.outer.visible = kv(q.c.hideK, t, 0) < .5; q.outer.position.set(pl.x + pl.sx * w + pl.lx * y, pl.y0 + y - pl.cl1 * y, pl.z + pl.sz * w + pl.lz * y); q.cb.set(t); });
+    if (spIM) { const N = lGeo.attributes.normal.array, M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Nn = V3(0, 1, 0), Sc = V3(1, 1, 1), Z = new THREE.Matrix4().makeScale(0, 0, 0);
+      SPOT.forEach((q, i) => { const k = clamp(kv(q.pl.spotK, t, 0) * 1.6 - q.d); if (k <= .01) { spIM.setMatrixAt(i, Z); return; } const v = q.v; Nn.set(N[v * 3], N[v * 3 + 1], N[v * 3 + 2]).normalize();
+        Q.setFromUnitVectors(V3(0, 1, 0), Nn); Q2.setFromAxisAngle(V3(0, 1, 0), q.rot); Q.multiply(Q2); Sc.set(.016 * q.s * k, .0022, .0055 * q.s * k); M4.compose(V3(lPos[v * 3], lPos[v * 3 + 1], lPos[v * 3 + 2]), Q, Sc); spIM.setMatrixAt(i, M4); });
+      spIM.instanceMatrix.needsUpdate = true; } };
   return g; }
 // maize_dry: a patch of dry silt between the ridges, pale and cracked into plates (crackK opens the cracks), with curled flakes.
 function maizeDry(p = {}) { const g = new THREE.Group(), W = p.w || 1.2, D = p.d || .9, r = rng(p.seed || 821);
@@ -8442,9 +8456,9 @@ function brSack(p = {}) { const g = new THREE.Group(), W = p.w || .44, D = p.d |
   const fill = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshStandardMaterial({ color: col('#a97c48'), roughness: .9 })); fill.scale.set(W / 2 * .96, D / 2 * .96, 1); fill.rotation.x = -Math.PI / 2; fill.position.y = H - .04; g.add(fill);
   const pel = brPellets(260, 897, r => { const a = r() * 6.28, d = Math.sqrt(r()); return [Math.cos(a) * d * W / 2 * .9, H - .035 + (1 - d * d) * .025 + r() * .004, Math.sin(a) * d * D / 2 * .9]; }); g.add(pel);
   g.add(contactShadow(W * .62, D * .7, .45)); return shadowed(g); }
-const BR_KIND = { pellet: BR_FEED, soy: ['#c9a873', '#d6b882', '#b89660', '#dcc296'], maize: ['#e9b23a', '#f1c552', '#d99c2a', '#f3cf6a'], premix: ['#e8e2cf', '#c94b6a', '#7fae4a', '#f0d24a', '#dcd5c0'] };
+const BR_KIND = { pellet: BR_FEED, soy: ['#c9a873', '#d6b882', '#b89660', '#dcc296'], maize: ['#e9b23a', '#f1c552', '#d99c2a', '#f3cf6a'], redmaize: ['#7a0f22', '#951a2e', '#62102a', '#a8263a', '#84153a'], premix: ['#e8e2cf', '#c94b6a', '#7fae4a', '#f0d24a', '#dcd5c0'] };
 function brHeap(p = {}) { const g = new THREE.Group(), R = p.r || .15, Hh = p.h || .07, n = p.n || 520, kind = p.kind || 'pellet';
-  const sz = kind === 'pellet' ? [.0035, .0035, .007] : kind === 'maize' ? [.004, .0028, .0045] : kind === 'soy' ? [.004, .0012, .005] : [.0022, .0022, .0022];
+  const sz = kind === 'pellet' ? [.0035, .0035, .007] : kind.endsWith('maize') ? [.004, .0028, .0045] : kind === 'soy' ? [.004, .0012, .005] : [.0022, .0022, .0022];
   const pel = brPellets(n, p.seed || 899, r => { const a = r() * 6.28, d = R * Math.sqrt(r()); return [Math.cos(a) * d, Hh * Math.max(0, 1 - (d / R) ** 1.5) * (.55 + .45 * r()) + .002, Math.sin(a) * d * .85]; }, BR_KIND[kind], sz);
   g.add(pel); const sh = contactShadow(R * 1.15, R * 1.05, .35); g.add(sh);
   let dirt = null, ring = null; if (p.dirt) { dirt = brPellets(220, 901, r => { const a = r() * 6.28, d = R * 1.25 * Math.sqrt(r()); return [Math.cos(a) * d, Hh * .8 * Math.max(0, 1 - (d / R / 1.2) ** 1.5) * r() + .002, Math.sin(a) * d * .85]; }, ['#4d3d2a', '#5a4834', '#3e3122', '#ece8dc', '#6b5a44'], [.003, .003, .004]); g.add(dirt);
@@ -8685,6 +8699,115 @@ Object.assign(ASSETS, { cab_plant: cabPlant, cab_field: cabField, cab_crate: cab
 Object.assign(RIG_POSES, { // cabbage harvest (Farmer 1.75 m, facing +z at yaw 0; tuned with the palm probe for plans/cabbage_cold.mjs)
   cabHold: { adL: 1.62, adR: 1.62, fL: .26, fR: .26, eL: .64, eR: .64, sp: .05, hd: -.1, hold: 1 },                                         // standing: palms (+-.123, 1.064, .292) hold a 0.22 m head
   cabLower: { adL: 1.56, adR: 1.56, fL: .3, fR: .23, eL: .49, eR: .59, sp: .45, hd: -.35, kL: 2.3, kR: 2.3, hL: 1.0, hR: 1.0, hold: 1 } }); // squat (track y -.55): palms (+-.124, .46, .36)
+// ================= Red maize pack (2026-11-28, plans/red_corn.mjs) =================
+// rcCobBuild (shared): a maize ear at real size (len .2-.25 m, 14 kernel rows of ~25 glossy instanced kernels on a pale core), base at the
+//   origin, axis +y. color 'red' (anthocyanin: deep red to red-purple, every kernel a little different) | 'yellow' | 'white'.
+//   husk 'green' | 'dry' | false: 8 husk leaves wrap the ear (peel 0) and fold back from the base (peel 1, peelK keys); dryK 0..1 turns a
+//   green husk to straw (ripening); a silk tuft at the tip while closed; a shank below the base; glowK: a soft red halo (wordless "look!").
+//   Used by maize_field plants (plants[].cobs) and by the assets below. No text anywhere.
+// rc_cob   : one ear on its own. Fixed: base at pos, tilt (from +y) and az. carry [[t, place, dur]]: 'hide' | 'R:<rig link>' | 'L:<link>'
+//            (gripped near the base, pointing forward-up) | 'mid:<link>' (lying across between both palms) | [x, y, z, tilt, az] (ear centre,
+//            world); swing: pendulum about the base (hung ears). Pos must be [0,0,0] when carry is used.
+// rc_hang  : wooden pegs in a wall (wall normal +x by default) with dry husk-tied ears hanging tip down: cobs [{at:[x,y,z] base, color, az}].
+// rc_kernel: a magnified kernel (explainer prop, shown beside the real ear): dent kernel shape, cream turning red with redK, anthocyanin
+//            granules (purple dots) popping out on its skin with dotsK; it pops in with overshoot and turns slowly.
+// rc_scale : an old brass pan balance on a wooden foot (1 m post, 0.78 m beam, chains, 0.26 m pans): left pan a red ear, right pan a heap
+//            of kernels; tiltK (rad, + = right pan down) with a damped settle.
+const RC_RED = ['#6c0b1e', '#860f27', '#9e1830', '#5b0a27', '#7a1238', '#a8243a', '#93132c'], RC_YEL = ['#e7b136', '#efc04a', '#d99f28', '#f4cd5e', '#e3aa30'], RC_WHT = ['#efe6cf', '#f4ecd8', '#e6dcc2'];
+const RC_KG = new THREE.SphereGeometry(1, 7, 5);
+function rcHuskTex() { return SPR.rcHusk ||= (() => { const r = rng(1201); return canvasT(64, 256, (c, w, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+  for (let x = 1; x < w; x += 2.5) { c.strokeStyle = `rgba(${r() > .5 ? '90,100,60' : '255,255,240'},${.1 + r() * .14})`; c.lineWidth = .8 + r(); c.beginPath(); c.moveTo(x, 0); c.lineTo(x + (r() - .5) * 3, h); c.stroke(); }
+  for (let i = 0; i < 120; i++) { c.fillStyle = `rgba(110,100,60,${.03 + r() * .06})`; c.fillRect(r() * w, r() * h, 1 + r() * 2, 3 + r() * 10); } }); })(); }
+function rcGlowTex() { return SPR.rcGlow ||= canvasT(128, 128, (c, w, h) => { const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, 'rgba(255,110,100,.85)'); g.addColorStop(.35, 'rgba(255,70,80,.32)'); g.addColorStop(1, 'rgba(255,40,80,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); }); }
+const rcProf = u => (.8 + .2 * Math.sin(Math.min(1, u * 3) * Math.PI / 2)) * (u > .62 ? Math.max(.14, 1 - .8 * Math.pow((u - .62) / .38, 1.5)) : 1);
+function rcKernels(n, pal, R, place, mat) { const im = new THREE.InstancedMesh(RC_KG, mat || new THREE.MeshStandardMaterial({ roughness: .33, metalness: 0 }), n), M4 = new THREE.Matrix4(), C = new THREE.Color();
+  for (let i = 0; i < n; i++) { const [P, Q, S] = place(i); M4.compose(P, Q, S); im.setMatrixAt(i, M4); C.set(pal[Math.floor(R() * pal.length)]).multiplyScalar(.9 + R() * .2); im.setColorAt(i, C); }
+  im.castShadow = true; im.receiveShadow = true; return im; }
+function rcCobBuild(p = {}) {
+  const g = new THREE.Group(), L = p.len || .22, Rr = p.rad || .024, R = rng(p.seed || 1203), NR = p.rows || 14, NK = Math.round(L * .9 / .0078);
+  const pal = p.color === 'yellow' ? RC_YEL : p.color === 'white' ? RC_WHT : RC_RED;
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(Rr * .32, Rr * .55, L * .97, 10), std('#d9c9a2', { r: .8 })); core.position.y = L * .485; core.castShadow = true; g.add(core);
+  const Y = V3(0, 1, 0), slots = []; for (let i = 0; i < NK; i++) { const u = (i + .5) / NK * .95 + .02, pr = rcProf(u), ks = Math.min(1, pr * 1.12);
+    for (let j = 0; j < NR; j++) { const a = (j + (i % 2) * .1 + (R() - .5) * .07) / NR * Math.PI * 2; slots.push({ a, y: u * L, rr: Rr * pr, ks }); } }
+  g.add(rcKernels(slots.length, pal, R, i => { const s = slots[i], rad = V3(Math.sin(s.a), 0, Math.cos(s.a)); return [rad.clone().multiplyScalar(s.rr - .0016).setY(s.y), new THREE.Quaternion().setFromAxisAngle(Y, s.a),
+    V3(.0055 * s.ks * (s.rr / Rr * .5 + .5), .0041 * s.ks, .0047)]; }));
+  const huskC0 = col(p.husk === 'dry' ? '#d8c58e' : '#9fbd63'), huskC1 = col('#d8c58e'), blades = [];
+  const shank = new THREE.Mesh(new THREE.CylinderGeometry(.007, .009, .07, 7), std(p.husk === 'dry' ? '#c9b47c' : '#86a352')); shank.position.y = -.035; g.add(shank);
+  let hm = null; if (p.husk !== false) { hm = new THREE.MeshStandardMaterial({ map: rcHuskTex(), color: huskC0.clone(), side: THREE.DoubleSide, roughness: .72 });
+    const NB = 8, NA = 4, NL = 11, Lh = L * 1.12;
+    for (let j = 0; j < NB; j++) { const phi = (j + (R() - .5) * .3) / NB * Math.PI * 2, rh0 = Rr * .78 + .004 + (j % 2) * .0015, P0 = V3(Math.sin(phi) * rh0, 0, Math.cos(phi) * rh0);
+      const pos = [], uv = [], idx = []; for (let i = 0; i < NL; i++) { const v = i / (NL - 1), uu = Math.min(1, v * 1.12), rh = uu < 1 ? Rr * rcProf(uu) + .004 + (j % 2) * .0015 : .004, wk = v > .85 ? (1 - v) / .15 : 1;
+        for (let k = 0; k < NA; k++) { const s = (k / (NA - 1) * 2 - 1) * wk, th = phi + s * Math.PI / NB * 1.35 + v * .25; pos.push(Math.sin(th) * rh - P0.x, v * Lh, Math.cos(th) * rh - P0.z); uv.push(k / (NA - 1), v); } }
+      for (let i = 0; i < NL - 1; i++) for (let k = 0; k < NA - 1; k++) { const a = i * NA + k; idx.push(a, a + NA, a + 1, a + 1, a + NA, a + NA + 1); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, hm); m.castShadow = true; const pv = new THREE.Group(); pv.position.copy(P0); pv.add(m); g.add(pv); blades.push({ pv, ax: V3(Math.cos(phi), 0, -Math.sin(phi)), j: 2.25 + R() * .45 }); } }
+  // silk tuft at the tip (red-pink on the red variety)
+  const silkParts = []; for (let i = 0; i < 22; i++) { const l = .04 + R() * .05, c = new THREE.CylinderGeometry(.0006, .0008, l, 3); c.translate(0, l / 2, 0); c.rotateZ((R() - .5) * 1.4); c.rotateY(R() * 6.3); c.translate(0, L * 1.1, 0); silkParts.push(c); }
+  const silk = new THREE.Mesh(mergeGeometries(silkParts), std(p.color === 'red' || !p.color ? '#b0485e' : '#a9683a', { r: .7 })); g.add(silk);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: rcGlowTex(), transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending, opacity: 0 })); glow.position.y = L * .5; glow.scale.setScalar(.5); g.add(glow);
+  const set = t => { const pe = clamp(kv(p.peelK, t, p.peel ?? 0)), dr = clamp(kv(p.dryK, t, 0)), gl = kv(p.glowK, t, 0);
+    blades.forEach(b => b.pv.quaternion.setFromAxisAngle(b.ax, pe * b.j));
+    if (hm) hm.color.copy(huskC0).lerp(huskC1, dr); silk.visible = p.husk !== false && pe < .6; silk.scale.setScalar(Math.max(.01, 1 - pe * 1.4));
+    glow.visible = gl > .01; glow.material.opacity = .5 * gl * (1 + .18 * Math.sin(t * 3.1)); glow.scale.setScalar(L * 2.4 * (1 + .06 * Math.sin(t * 2.3))); };
+  set(0); return { g, set, L }; }
+const rcQ = (tilt, az) => new THREE.Quaternion().setFromEuler(new THREE.Euler(0, az, -tilt, 'YZX'));
+const rcQd = d => rcQ(Math.acos(clamp(d.y, -1, 1)), Math.atan2(-d.z, d.x));
+function rcCob(p = {}) { const g = new THREE.Group(), cb = rcCobBuild(p), body = new THREE.Group(), L = cb.L; body.add(cb.g); g.add(body);
+  const placeAt = pl => { if (!pl || pl === 'hide') return null; if (Array.isArray(pl)) return { c: V3(pl[0], pl[1], pl[2]), q: rcQ(pl[3] ?? 0, pl[4] ?? 0) };
+    const [kind, id] = pl.split(':'), Lk = LINK[id]; if (!Lk) return null; const yaw = Lk.yaw || 0, fw = V3(Math.sin(yaw), 0, Math.cos(yaw)), rt = V3(Math.cos(yaw), 0, -Math.sin(yaw));
+    if (kind === 'mid') { if (!Lk.L || !Lk.R) return null; return { c: Lk.L.clone().add(Lk.R).multiplyScalar(.5).add(V3(...(p.midOff || [0, 0, 0]))), q: rcQd(rt) }; }
+    const palm = Lk[kind]; if (!palm) return null; const a = p.handUp ?? .75, d = fw.clone().multiplyScalar(Math.cos(a)).add(V3(0, Math.sin(a), 0)).normalize();
+    return { c: palm.clone().addScaledVector(d, L * (p.grip ?? .2)).add(V3(0, -.012, 0)), q: rcQd(d) }; };
+  const ph = (p.seed || 3) * 1.37;
+  g.userData.tick = t => { cb.set(t); let c, q;
+    if (p.carry) { const K = p.carry; let i = -1; for (let k = 0; k < K.length; k++) if (t >= K[k][0]) i = k; const cur = i >= 0 ? placeAt(K[i][1]) : null; if (!cur) { g.visible = false; return; }
+      c = cur.c; q = cur.q; const du = K[i][2] ?? .3; if (i > 0 && du > 0 && t - K[i][0] < du) { const pr = placeAt(K[i - 1][1]); if (pr) { const k = sEase((t - K[i][0]) / du); c = pr.c.clone().lerp(cur.c, k); q = pr.q.clone().slerp(cur.q, k); } }
+      g.visible = true; } else { q = rcQ(p.tilt || 0, p.az || 0); c = null; }
+    if (p.swing) q = q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), p.swing * Math.sin(t * 1.6 + ph)));
+    body.quaternion.copy(q); if (c) { g.updateWorldMatrix(true, false); body.position.copy(g.worldToLocal(c.clone())).sub(V3(0, L / 2, 0).applyQuaternion(q)); } else body.position.set(0, 0, 0); };
+  return g; }
+function rcHang(p = {}) { const g = new THREE.Group(), N = V3(...(p.normal || [1, 0, 0])).normalize(), wood = std('#6e4a2c', { r: .85 }), list = [];
+  (p.pegs || []).forEach(q => { const m = new THREE.Mesh(new THREE.CylinderGeometry(.011, .013, .11, 7), wood); m.quaternion.setFromUnitVectors(V3(0, 1, 0), N); m.position.set(...q).addScaledVector(N, .045); m.castShadow = true; g.add(m); });
+  (p.cobs || []).forEach((c, i) => { const cb = rcCobBuild({ seed: 1300 + i, husk: 'dry', peel: 1, len: c.len || .2, color: c.color || 'yellow' }), pv = new THREE.Group(); pv.position.set(...c.at); pv.quaternion.copy(rcQ(Math.PI, c.az ?? 0)); pv.add(cb.g); g.add(pv); list.push({ pv, q0: pv.quaternion.clone(), ph: i * 1.9 }); });
+  g.userData.tick = t => list.forEach(o => { o.pv.quaternion.copy(o.q0).multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), .025 * Math.sin(t * 1.5 + o.ph))); });
+  return g; }
+function rcKernel(p = {}) { const g = new THREE.Group(), S = p.size || .14, inner = new THREE.Group(); g.add(inner);
+  const geo = new THREE.SphereGeometry(1, 30, 22), P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), u = (y + 1) / 2;
+    const wx = .5 * (.42 + .58 * Math.pow(u, .55)), wz = .3 * (.5 + .5 * Math.pow(u, .5)), r = Math.hypot(x, z), dent = u > .86 ? .07 * (1 - Math.min(1, r / .55)) : 0; P.setXYZ(i, x * wx * S, (y * .5 - dent) * S, z * wz * S); }
+  geo.computeVertexNormals(); const km = new THREE.MeshPhysicalMaterial({ color: col('#efe0bd'), roughness: .3, clearcoat: .8, clearcoatRoughness: .2 }); const k = new THREE.Mesh(geo, km); k.castShadow = true; inner.add(k);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(S * .07, S * .12, 10), std('#d8c49a')); tip.rotation.x = Math.PI; tip.position.y = -S * .53; inner.add(tip);
+  const R = rng(1401), ND = 80, D = []; for (let i = 0; i < ND; i++) { const th = Math.acos(1 - 2 * (.1 + .85 * R())), a = R() * 6.3, x = Math.sin(th) * Math.sin(a), y = Math.cos(th), z = Math.sin(th) * Math.cos(a), u = (y + 1) / 2;
+    D.push({ p: V3(x * .5 * (.42 + .58 * Math.pow(u, .55)) * S * 1.01, y * .5 * S, z * .3 * (.5 + .5 * Math.pow(u, .5)) * S * 1.01), d: R() * .7, s: .6 + R() * .7 }); }
+  const dm = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshStandardMaterial({ color: col('#5d0b45'), emissive: col('#3a0626'), emissiveIntensity: .35, roughness: .4 }), ND); dm.frustumCulled = false; inner.add(dm);
+  const M4 = new THREE.Matrix4(), Z = new THREE.Matrix4().makeScale(0, 0, 0), C0 = col('#efe0bd'), C1 = col('#8a1229');
+  g.userData.tick = (t, age = 0) => { const pk = clamp(age / .35), pop = pk < 1 ? Math.sin(pk * Math.PI / 2) * (1 + .25 * Math.sin(pk * Math.PI)) : 1; g.scale.setScalar(Math.max(.001, pop));
+    inner.rotation.set(.25, t * (p.spin ?? .55), 0); inner.position.y = .008 * Math.sin(t * 1.7); const dk = clamp(kv(p.dotsK, t, 0)), rk = clamp(kv(p.redK, t, 0)); km.color.copy(C0).lerp(C1, rk);
+    D.forEach((q, i) => { const s = clamp(dk * 1.7 - q.d) * S * .028 * q.s; if (s < 1e-4) { dm.setMatrixAt(i, Z); return; } M4.makeScale(s, s, s).setPosition(q.p); dm.setMatrixAt(i, M4); }); dm.instanceMatrix.needsUpdate = true; };
+  return g; }
+function rcScale(p = {}) { const g = new THREE.Group(), H = p.h || 1.0, BL = p.beam || .78, CH = p.chain || .32, PR = p.pan || .13;
+  const brass = new THREE.MeshStandardMaterial({ color: col('#b48f45'), metalness: .7, roughness: .38 }), wood = std('#7a5432', { r: .8 }), dark = new THREE.MeshStandardMaterial({ color: col('#4a4038'), metalness: .5, roughness: .5 });
+  const base = new THREE.Mesh(new THREE.BoxGeometry(.46, .05, .3), wood); base.position.y = .025; base.castShadow = base.receiveShadow = true; g.add(base);
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(.016, .022, H, 10), dark); post.position.y = H / 2; post.castShadow = true; g.add(post);
+  const fin = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), brass); fin.position.y = H + .05; g.add(fin);
+  const beam = new THREE.Group(); beam.position.y = H; g.add(beam); const bm = new THREE.Mesh(new THREE.CylinderGeometry(.009, .009, BL, 8), brass); bm.rotation.z = Math.PI / 2; bm.castShadow = true; beam.add(bm);
+  const ndl = new THREE.Mesh(new THREE.ConeGeometry(.008, .1, 6), brass); ndl.position.y = .05; beam.add(ndl); const hub = new THREE.Mesh(new THREE.BoxGeometry(.04, .04, .03), dark); beam.add(hub);
+  const pans = [-1, 1].map(s => { const pg = new THREE.Group(); g.add(pg); const prof = [new THREE.Vector2(0, -.03), new THREE.Vector2(PR * .6, -.028), new THREE.Vector2(PR * .92, -.012), new THREE.Vector2(PR, 0), new THREE.Vector2(PR * .99, .003)];
+    const dish = new THREE.Mesh(new THREE.LatheGeometry(prof, 24), new THREE.MeshStandardMaterial({ color: col('#b48f45'), metalness: .7, roughness: .38, side: THREE.DoubleSide })); dish.castShadow = dish.receiveShadow = true; pg.add(dish);
+    for (let k = 0; k < 3; k++) { const a = k / 3 * Math.PI * 2, rim = V3(Math.cos(a) * PR * .97, 0, Math.sin(a) * PR * .97), top = V3(0, CH, 0), len = rim.distanceTo(top), c = new THREE.Mesh(new THREE.CylinderGeometry(.0018, .0018, len, 4), dark);
+      c.position.copy(rim).add(top).multiplyScalar(.5); c.quaternion.setFromUnitVectors(V3(0, 1, 0), top.clone().sub(rim).normalize()); pg.add(c); }
+    return { pg, s }; });
+  // contents: left a red ear lying across the pan, right a heap of red kernels
+  const cob = rcCobBuild({ seed: 1501, color: p.leftColor || 'red', husk: 'green', peel: 1, len: .2 }); const cw = new THREE.Group(); cw.add(cob.g); cob.g.rotation.z = -Math.PI / 2; cob.g.position.set(-.1, -.006, 0); pans[0].pg.add(cw); cob.set(0);
+  const R = rng(1503), NH = p.n || 300; pans[1].pg.add(rcKernels(NH, p.rightColor === 'yellow' ? RC_YEL : RC_RED, R, () => { const a = R() * 6.3, d = PR * .82 * Math.sqrt(R()); return [V3(Math.cos(a) * d, -.024 + .075 * Math.max(0, 1 - (d / (PR * .82)) ** 1.6) * (.55 + .45 * R()), Math.sin(a) * d),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(R() * 6, R() * 6, R() * 6)), V3(.0052, .004, .0046)]; }));
+  g.add(contactShadow(.32, .22, .4));
+  g.userData.tick = t => { const K = p.tiltK || [[0, 0]]; let th = kv(K, t, 0); for (let i = 1; i < K.length; i++) { const dt = t - K[i][0], dA = K[i][1] - K[i - 1][1]; if (dt > 0 && dt < 3) th += -dA * .18 * Math.exp(-dt * 2.4) * Math.sin(dt * 9); }
+    beam.rotation.z = -th; pans.forEach(o => { o.pg.position.set(o.s * BL / 2 * Math.cos(th), H - CH - o.s * BL / 2 * Math.sin(th), 0); o.pg.rotation.z = .02 * Math.sin(t * 1.9 + o.s); }); };
+  return g; }
+Object.assign(ASSETS, { rc_cob: rcCob, rc_hang: rcHang, rc_kernel: rcKernel, rc_scale: rcScale });
+Object.assign(RIG_POSES, { // red maize (Farmer / passers-by 1.75 m): a look down at an ear ~1 m ahead, and an open-hand point at it
+  rcLook: { hd: .22, sp: .06, fL: .12, fR: .12, eL: .3, eR: .3 },
+  rcPoint: { adR: 1.5, fR: 1.15, eR: .1, fL: .1, eL: .3, hd: .2, sp: .05 } });
 
 // ================= Sheep thorns pack (2026-11-28, plans/sheep_thorns.mjs) =================
 // How a sheep eats thorny plants without getting hurt. thorn_bush: kind 'camel' = camel thorn (Alhagi maurorum: grey-green, intricately
