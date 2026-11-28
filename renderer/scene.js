@@ -3549,12 +3549,43 @@ function sheepMesh(seed = 1, o = {}) { const g = new THREE.Group(), body = new T
     const lid = mk(new THREE.SphereGeometry(.019, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), hair, e, [0, 0, 0]); lid.rotation.x = -.2; e.userData.lid = lid; }
   const ears = []; for (const s of [-1, 1]) { const ep = new THREE.Group(); ep.position.set(s * .062, .03, .03); head.add(ep); const ear = mk(new THREE.SphereGeometry(1, 16, 10), hair, ep, [s * .068, 0, 0]); ear.scale.set(.075, .014, .036); ears.push([ep, s]); }
   mk(lumpy(.06, .035, .06, seed + 8, .04, false, 18, 12), wool, head, [0, .05, .0]);              // wool poll tuft where the fleece meets the head
+  let lips = null, cut = null;
+  if (o.mouth) { // sheep_thorns: split upper lip (philtrum), dental pad, 8 lower incisors, tongue, dark mouth inside; cheek window into the mouth lining
+    const phil = mk(new THREE.BoxGeometry(.0028, .026, .004), std('#1e1512', { r: .5 }), head, [0, -.1, .266]); phil.rotation.x = .25;
+    lips = [-1, 1].map(s => { const lp = mk(lumpy(.017, .011, .018, seed + 11 + s, .01, false, 14, 10), hair, head, [s * .012, -.113, .247]); lp.userData.s = s; return lp; });
+    mk(new THREE.BoxGeometry(.03, .004, .016), std('#c7a49c', { r: .55 }), head, [0, -.104, .232]);                      // dental pad (sheep have no upper incisors)
+    const inner = mk(new THREE.SphereGeometry(1, 14, 10), std('#5b2422', { r: .6 }), head, [0, -.1, .17]); inner.scale.set(.03, .018, .05);
+    const tooth = new THREE.MeshPhysicalMaterial({ color: col('#efe7d3'), roughness: .28, clearcoat: .5 });
+    for (let i = 0; i < 8; i++) { const a = -.95 + i * 1.9 / 7, th = mk(new THREE.BoxGeometry(.0048, .012, .0026), tooth, jaw, [Math.sin(a) * .017, -.003, .132 - (1 - Math.cos(a)) * .017]); th.rotation.set(-.55, a, 0); }
+    mk(lumpy(.022, .008, .045, seed + 13, .01, false, 14, 10), std('#c4716d', { r: .45 }), jaw, [0, -.004, .08]);              // tongue
+    mk(lumpy(.03, .008, .012, seed + 14, .01, false, 14, 10), hair, jaw, [0, -.017, .14]);                                       // lower lip
+    // cheek window (flush on the near cheek, opens with cutK): cut edge ring, wet pale-pink keratinised lining (recessed in the middle, darker
+    // toward the rim), conical papillae pointing back toward the throat, and three thorns lying on the papillae tips without cutting in
+    const cs = o.cutSide ?? 1; cut = new THREE.Group(); cut.position.set(cs * .069, -.055, .135); cut.rotation.y = cs * Math.PI / 2; head.add(cut); cut.visible = false;
+    const lin = new THREE.CircleGeometry(.02, 40, 0, Math.PI * 2), LP = lin.attributes.position; for (let i = 0; i < LP.count; i++) { const rr = Math.hypot(LP.getX(i), LP.getY(i)) / .02; LP.setZ(i, -.004 * (1 - rr * rr)); }
+    lin.computeVertexNormals();
+    const linT = SPR.mouthLining ||= canvasT(256, 256, (c, w, h) => { const r2 = rng(733), gr = c.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2);
+      gr.addColorStop(0, '#f0bcb2'); gr.addColorStop(.7, '#e6a69c'); gr.addColorStop(1, '#9c5a55'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++) { const x = r2() * w, y = r2() * h; c.fillStyle = `rgba(${200 + r2() * 50 | 0},${130 + r2() * 50 | 0},${120 + r2() * 40 | 0},.5)`; c.beginPath(); c.arc(x, y, 1 + r2() * 2.5, 0, 6.3); c.fill(); } });
+    const linM = new THREE.MeshPhysicalMaterial({ map: linT, roughness: .38, clearcoat: .7, clearcoatRoughness: .25 });
+    const lm = new THREE.Mesh(lin, linM); lm.scale.set(1.5, 1, 1); lm.position.z = .002; cut.add(lm);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.0195, .0245, 48), new THREE.MeshStandardMaterial({ color: col('#a94c45'), roughness: .5 })); ring.scale.set(1.5, 1, 1); ring.position.z = .0035; cut.add(ring);
+    const ring2 = new THREE.Mesh(new THREE.RingGeometry(.0243, .0262, 48), std('#4a2e22', { r: .8 })); ring2.scale.set(1.5, 1, 1); ring2.position.z = .0037; cut.add(ring2);
+    const NP = 120, pap = new THREE.InstancedMesh(new THREE.ConeGeometry(.0019, .0065, 6), new THREE.MeshPhysicalMaterial({ color: col('#f2c6bb'), roughness: .4, clearcoat: .6 }), NP), Mx = new THREE.Matrix4(), Qp = new THREE.Quaternion(), r3 = rng(737);
+    const bdir = V3(cs, 0, .0).normalize().multiplyScalar(.75).add(V3(0, 0, .66)).normalize();                                    // tilted back toward the throat
+    for (let i = 0; i < NP; i++) { let x, y; do { x = (r3() * 2 - 1) * .028; y = (r3() * 2 - 1) * .0185; } while ((x / .028) ** 2 + (y / .0185) ** 2 > 1);
+      const rr = Math.hypot(x / .03, y / .02), z0 = .002 - .004 * (1 - rr * rr); Qp.setFromUnitVectors(Y_UP, bdir.clone().add(V3((r3() - .5) * .3, (r3() - .5) * .3, 0)).normalize());
+      Mx.compose(V3(x, y, z0).addScaledVector(bdir, .003), Qp, V3(1, .8 + r3() * .5, 1)); pap.setMatrixAt(i, Mx); }
+    cut.add(pap);
+    const thM = new THREE.MeshStandardMaterial({ color: col('#d8c897'), roughness: .55 }), thorns = [[-.012, .004, .5, .022], [.004, -.007, -.35, .018], [.013, .008, 1.9, .015]].map(([x, y, a, L]) => {
+      const th = new THREE.Mesh(new THREE.ConeGeometry(.0013, L, 6), thM); th.rotation.set(0, 0, a); th.position.set(x, y, .0075); cut.add(th); return { th, x, a }; });
+    cut.userData = { thorns, cs }; }
   // legs: [x, hipY, hipZ, bend sign, phase] in body frame; segments placed in the mover frame each tick
   const LG = [[.105, -.12, .3, 1, .25], [-.105, -.12, .3, 1, .75], [.1, -.1, -.31, -1, 0], [-.1, -.1, -.31, -1, .5]].map(([x, hy, hz, sg, ph], i) => {
     const up = mk(new THREE.CylinderGeometry(.052, .034, 1, 12), i < 2 ? legM : wool, g), lo = mk(new THREE.CylinderGeometry(.027, .022, 1, 10), legM, g), kn = mk(new THREE.SphereGeometry(.027, 10, 8), legM, g);
     const hf = new THREE.Group(); g.add(hf); for (const s of [-1, 1]) { const c2 = mk(new THREE.CylinderGeometry(.013, .019, .045, 8), hoofM, hf, [s * .011, .0225, .006]); c2.rotation.x = .12; }
     const fet = mk(new THREE.SphereGeometry(.02, 8, 6), legM, g); return { x, hy, hz, sg, ph, up, lo, kn, hf, fet }; });
-  g.userData = { body, head, neck, nBase, jaw, eyes, ears, tail, LG, seed, rr }; return g; }
+  g.userData = { body, head, neck, nBase, jaw, eyes, ears, tail, LG, seed, rr, lips, cut }; return g; }
 // ---- sheep walker: track [[t, x, z, act, yaw, opt]]; act idle | walk | scan | sniff | graze | dip | stamp | watch | spin | lie
 // opt: { turns, r } for spin (body on a circle of radius r, centre to the turning side, ends where it started), { look: [x, z] } for watch
 function sheepWalker(p = {}) { const g = new THREE.Group(), mover = new THREE.Group(); g.add(mover); const S = (p.height || .9) / .9, sd = p.seed || 1;
@@ -3565,17 +3596,17 @@ function sheepWalker(p = {}) { const g = new THREE.Group(), mover = new THREE.Gr
   for (let i = 0; i < K.length - 1; i++) { const a = K[i], b = K[i + 1];
     if (a.act === 'spin') { const tn = a.o.turns ?? 1, r = a.o.r ?? .25, dir = Math.sign(tn) || 1, cx = px + dir * r * Math.cos(yaw), cz = pz - dir * r * Math.sin(yaw), len = Math.abs(tn) * 2 * Math.PI * Math.max(r, .2);
       seg.push({ a, b, spin: { tn, r, dir, cx, cz }, len, cum, y0: yaw, y1: yaw + tn * 2 * Math.PI, mv: true, x0: px, z0: pz, x1: px, z1: pz }); cum += len; yaw += tn * 2 * Math.PI; continue; }
-    const bx = b.x ?? px, bz = b.z ?? pz, len = Math.hypot(bx - px, bz - pz), mv = len > .02;
-    const y1 = mv ? angTo(yaw, Math.atan2(bx - px, bz - pz)) : (b.yaw != null ? angTo(yaw, b.yaw) : yaw), turn = Math.abs(y1 - yaw) * .22;
-    seg.push({ a, b, len: len + turn, mv: mv || turn > .03, walk: mv, cum, y0: yaw, y1, x0: px, z0: pz, x1: bx, z1: bz }); cum += len + turn; yaw = y1; px = bx; pz = bz; }
-  const actOf = q => q.spin ? 'spin' : q.walk ? 'walk' : q.a.act;
+    const bx = b.x ?? px, bz = b.z ?? pz, len = Math.hypot(bx - px, bz - pz), mv = len > .02, back = mv && b.o.back;   // back: steps backwards, keeps facing
+    const y1 = back ? yaw : mv ? angTo(yaw, Math.atan2(bx - px, bz - pz)) : (b.yaw != null ? angTo(yaw, b.yaw) : yaw), turn = Math.abs(y1 - yaw) * .22;
+    seg.push({ a, b, len: len + turn, sg: back ? -1 : 1, back, mv: mv || turn > .03, walk: mv, cum, y0: yaw, y1, x0: px, z0: pz, x1: bx, z1: bz }); cum += (back ? -1 : 1) * (len + turn); yaw = y1; px = bx; pz = bz; }
+  const actOf = q => q.spin ? 'spin' : q.back ? 'back' : q.walk ? 'walk' : q.a.act;
   const state = t => { if (!seg.length || t <= K[0].t) return { x: K[0].x, z: K[0].z, yaw: K[0].yaw ?? 0, act: K[0].act, prev: K[0].act, t0: -9, ta: -9, dist: 0, sp: 0, o: K[0].o };
     let i = seg.findIndex(q => t < q.b.t); if (i < 0) { const q = seg[seg.length - 1]; return { x: q.x1, z: q.z1, yaw: q.y1, act: q.b.act, prev: actOf(q), t0: q.b.t, ta: q.b.t, dist: cum, sp: 0, o: q.b.o }; }
     const q = seg[i], D = Math.max(.01, q.b.t - q.a.t), u = (t - q.a.t) / D; let ta = q.a.t; for (let j = i; j >= 0 && seg[j].a.act === q.a.act && !seg[j].walk && !seg[j].spin; j--) ta = seg[j].a.t;
     if (q.spin) { const e = trapE(u, .15), yw = lerp(q.y0, q.y1, e), s = q.spin; return { x: s.cx - s.dir * s.r * Math.cos(yw), z: s.cz + s.dir * s.r * Math.sin(yw), yaw: yw, act: 'spin', prev: i ? actOf(seg[i - 1]) : 'idle', t0: q.a.t, ta, dist: q.cum + q.len * e, sp: q.len / D * trapV(u, .15), o: q.a.o }; }
     const e = q.mv ? trapE(u, .25) : 0;
-    return { x: lerp(q.x0, q.x1, e), z: lerp(q.z0, q.z1, e), yaw: lerp(q.y0, q.y1, q.walk ? easeIO(u * D / Math.min(D, .7)) : e), act: actOf(q), prev: i ? actOf(seg[i - 1]) : actOf(q), t0: q.a.t, ta, dist: q.cum + q.len * e, sp: q.mv ? q.len / D * trapV(u, .25) : 0, o: q.a.o }; };
-  const pose = (act, t, st) => { const o = { nP: .72, nY: 0, hP: .55, hY: 0, chew: 0, earF: 0, fD: 0, hD: 0, stamp: 0, blinkS: 1 };
+    return { x: lerp(q.x0, q.x1, e), z: lerp(q.z0, q.z1, e), yaw: lerp(q.y0, q.y1, q.walk ? easeIO(u * D / Math.min(D, .7)) : e), act: actOf(q), prev: i ? actOf(seg[i - 1]) : actOf(q), t0: q.a.t, ta, dist: q.cum + (q.sg || 1) * q.len * e, sp: q.mv ? q.len / D * trapV(u, .25) : 0, o: q.a.o }; };
+  const pose = (act, t, st) => { const o = { nP: .72, nY: 0, hP: .55, hY: 0, chew: 0, earF: 0, fD: 0, hD: 0, stamp: 0, blinkS: 1, lip: 0 };
     const per = 1.7, k = Math.floor((t + sd * .9) / per), f = fr01((t + sd * .9) / per), sac = (a, b2) => lerp((hr(k, sd + a) - .5) * b2, (hr(k + 1, sd + a) - .5) * b2, clamp((f - .8) / .14));
     if (act === 'idle') { o.hY = sac(1, 1.1); o.nY = o.hY * .35; o.hP = .5 + sac(2, .3); o.chew = 1; }
     if (act === 'walk' || act === 'spin') { o.nP = .55; o.hP = .62 + Math.sin(st.dist / .42 * Math.PI * 2) * .05; o.hY = act === 'spin' ? .35 * Math.sign(st.o?.turns ?? 1) : sac(3, .4); o.nY = o.hY * .5; }
@@ -3583,6 +3614,9 @@ function sheepWalker(p = {}) { const g = new THREE.Group(), mover = new THREE.Gr
       o.nP = 1.05; o.hP = .22; o.hY = lerp(tgt(k2), tgt(k2 + 1), sEase((f2 - .55) / .3)); o.nY = o.hY * .5; o.earF = 1; o.blinkS = .3; }
     if (act === 'sniff' || act === 'graze' || act === 'dip') { o.nP = -.95; o.hP = 1.32; o.hY = Math.sin(t * 1.25 + sd) * .22 + Math.sin(t * 13) * .02; o.nY = o.hY * .6; o.fD = .06; o.chew = act === 'graze' ? 1 : 0;
       if (act === 'sniff') o.hP += Math.max(0, Math.sin(t * 9)) * .04; if (act === 'dip') { o.fD = .45; o.nP = -.45; o.hP = 1.1; } }
+    if (act === 'browse') { const so = st.o || {}; o.nP = (so.nP ?? 0) - .035 * Math.max(0, Math.sin(t * 2.3 + sd)); o.hP = so.hP ?? .45; o.hY = Math.sin(t * 1.1 + sd) * (so.sway ?? .07); o.nY = o.hY * .5;
+      o.chew = 1; o.earF = .3; o.lip = 1; if (so.sniff) o.hP += Math.max(0, Math.sin(t * 9)) * .03; }                                 // reaching into a bush or a rack: lips work, small strip tugs
+    if (act === 'back') { o.nP = .9; o.hP = .3; o.hY = -.12; o.nY = -.08; o.earF = 1; o.blinkS = .3; }                                 // startled: head up, ears out, stepping back
     if (act === 'stamp') { o.nP = .3; o.hP = 1.0; o.hY = -.15; o.stamp = 1; o.earF = .5; }
     if (act === 'watch') { const L = st.o?.look; let a = 0; if (L) a = clamp(Math.atan2(Math.sin(Math.atan2(L[0] - st.x, L[1] - st.z) - st.yaw), Math.cos(Math.atan2(L[0] - st.x, L[1] - st.z) - st.yaw)), -1.3, 1.3);
       o.nP = .95; o.hP = .35; o.hY = a * .6; o.nY = a * .4; o.earF = 1; o.chew = .5; }
@@ -3600,7 +3634,10 @@ function sheepWalker(p = {}) { const g = new THREE.Group(), mover = new THREE.Gr
     const nL = .3, cy = Math.cos(P.nY), sy = Math.sin(P.nY), poll = new THREE.Vector3(sy * Math.cos(P.nP), Math.sin(P.nP), cy * Math.cos(P.nP)).multiplyScalar(nL).add(U.nBase);
     head.position.copy(poll); head.rotation.set(P.hP - pitch * .5, P.nY + P.hY, 0, 'YXZ'); placeSeg(U.neck, U.nBase.clone().add(new THREE.Vector3(0, -.02, -.04)), poll.clone().add(new THREE.Vector3(0, -.03, -.02)));
     U.neck.scale.y *= 1.1;
-    U.jaw.rotation.set(.1 * Math.max(0, Math.sin(t * 8.5)) * P.chew, .09 * Math.sin(t * 4.25) * P.chew, 0);
+    const mo = kv(p.mouthK, t, 0); U.jaw.rotation.set(.1 * Math.max(0, Math.sin(t * 8.5)) * P.chew * (1 - mo) + .38 * mo, .09 * Math.sin(t * 4.25) * P.chew * (1 - mo), 0);
+    if (U.lips) { const lk = Math.max(kv(p.lipK, t, 0), P.lip * (.25 + .25 * Math.sin(t * 7.3 + sd))); U.lips.forEach(lp => { const s = lp.userData.s; lp.position.x = s * (.012 + .007 * lk); lp.rotation.set(-.35 * lk, 0, s * .55 * lk); }); }
+    if (U.cut) { const ck = kv(p.cutK, t, 0), sc = ck < .01 ? 0 : ck < 1 ? Math.min(1.06, ck * 1.25) - Math.max(0, ck - .8) * .3 : 1; U.cut.visible = ck > .01; U.cut.scale.setScalar(Math.max(.001, sc));
+      U.cut.userData.thorns.forEach((o2, i) => { const sl = fr01((t * .12 + i * .37)); o2.th.position.x = o2.x + U.cut.userData.cs * (sl - .5) * .01; o2.th.rotation.z = o2.a + Math.sin(t * 1.3 + i) * .08; }); }
     const bl = fr01((t + sd * 1.3) / (3.1 * P.blinkS + .9)), blink = bl < .05 ? Math.sin(bl / .05 * Math.PI) : 0, sleepy = st.act === 'lie' ? .45 * clamp((t - st.ta - 3) / 2) : 0;
     U.eyes.forEach(e => { e.userData.lid.scale.set(1, Math.max(.05, Math.max(blink, sleepy)) * 1.05, 1); e.userData.lid.rotation.x = -.2 - (1 - Math.max(blink, sleepy)) * 1.4; });
     U.ears.forEach(([ep, s], i) => { const fk = fr01((t + sd * 2.1 + i * .7) / 2.9), flick = fk < .08 ? Math.sin(fk / .08 * Math.PI * 2) * .35 : 0; ep.rotation.set(flick, s * (.35 + .5 * P.earF), s * (-.55 + .35 * P.earF)); });
@@ -3619,14 +3656,14 @@ function sheepWalker(p = {}) { const g = new THREE.Group(), mover = new THREE.Gr
       L.hf.position.set(L.x, fpY - .045 * (1 - fold * .6), fpZ); L.hf.rotation.x = front ? -fold * 1.2 : fold * 1.1; hoofW.push(L.hf); });
     mover.position.set(st.x, 0, st.z); mover.rotation.y = st.yaw;
     const lieK = (P.fD + P.hD) / 2; sh.position.set(st.x, .014, st.z); sh.rotation.z = -st.yaw; sh.scale.set(1 + lieK * .35, 1 + lieK * .15, 1); sh.material.opacity = .45 + .2 * lieK;
-    if (p.link) { mover.updateWorldMatrix(true, true); LINK[p.link] = { pos: new THREE.Vector3(st.x, 0, st.z), yaw: st.yaw, hooves: hoofW.map(h => h.getWorldPosition(new THREE.Vector3())), nose: head.localToWorld(new THREE.Vector3(0, -.085, .27)), lie: lieK }; } };
+    if (p.link) { mover.updateWorldMatrix(true, true); LINK[p.link] = { pos: new THREE.Vector3(st.x, 0, st.z), yaw: st.yaw, hooves: hoofW.map(h => h.getWorldPosition(new THREE.Vector3())), nose: head.localToWorld(new THREE.Vector3(0, -.085, .27)), lie: lieK, headM: head.matrixWorld.clone(), jawM: U.jaw.matrixWorld.clone() }; } };
   return g; }
 // ---- grass bed: instanced blades (real meadow grass 10-22 cm) that sway, and lie down in a swirl where flatK says (stamped flat)
 function grassBed(p = {}) { const g = new THREE.Group(), n = p.count || 900, R = p.r || .6, r1 = p.r1 ?? R * .7, H = p.h || .16;
   const geo = new THREE.PlaneGeometry(.014, 1, 1, 4); geo.translate(0, .5, 0); const P = geo.attributes.position, cl = new Float32Array(P.count * 3);
   for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setX(i, P.getX(i) * (1 - y * .9)); P.setZ(i, y * y * .08); const k = .5 + .5 * y; cl.set([k, k, k * .95], i * 3); } geo.computeVertexNormals(); geo.setAttribute('color', new THREE.BufferAttribute(cl, 3));
   const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .78 }), n); im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; g.add(im);
-  const cs = ['#6d8a38', '#7c9842', '#5d7a30', '#89a04a', '#93a456', '#a1a865', '#6a8434'], B = [];
+  const cs = p.dry ? ['#b9a468', '#c8b47c', '#a8925a', '#d2c08c', '#9d8a55', '#c0aa70', '#8f8a52'] : p.pal || ['#6d8a38', '#7c9842', '#5d7a30', '#89a04a', '#93a456', '#a1a865', '#6a8434'], B = [];   // dry: sun-cured pasture
   for (let i = 0; i < n; i++) { const a = hr(i, 41) * 6.283, d = R * Math.sqrt(hr(i, 42)); B.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, h: H * (.6 + hr(i, 43) * .7), yaw: hr(i, 44) * 6.28, lx: (hr(i, 45) - .5) * .5, lz: (hr(i, 47) - .5) * .5, d, a });
     im.setColorAt(i, col(cs[i % cs.length]).multiplyScalar(.9 + hr(i, 48) * .2)); }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Qy = new THREE.Quaternion(), S = new THREE.Vector3(), V = new THREE.Vector3(), AX = new THREE.Vector3();
@@ -7639,15 +7676,16 @@ function hayRack(p = {}) { const g = new THREE.Group(), W = p.w || 1.0, D = p.d 
   const n = RK ? Math.round(W / .11) : -1; for (let i = 0; i <= n; i++) { const x = -W / 2 + .05 + i * (W - .1) / n, a = V3(x, M1, -D / 2 + .12), b = V3(x, TOP, D / 2 - .06), s = cyl(.012, .012, a.distanceTo(b), wd, 6);
     s.position.copy(a).lerp(b, .5); s.quaternion.setFromUnitVectors(Y_UP, b.clone().sub(a).normalize()); g.add(s); }
   // fresh berseem: leaflets (oval) + stems, a mound in the manger and a loose pack in the rack
-  const NL = p.leaves || 1700, NS = 420, leaf = new THREE.InstancedMesh(new THREE.CircleGeometry(.016, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .55, side: THREE.DoubleSide }), NL);
-  const stem = new THREE.InstancedMesh(new THREE.CylinderGeometry(.0025, .0025, 1, 4), new THREE.MeshStandardMaterial({ color: col('#6c9a3c'), roughness: .7 }), NS), Mx = new THREE.Matrix4(), Qx = new THREE.Quaternion(), E = new THREE.Euler(), C = new THREE.Color();
-  const pal = ['#4c7d26', '#5a8f2e', '#679e38', '#43722a', '#76a943', '#3f6b22'];
+  const DRY = !!p.dry, NL = p.leaves || (DRY ? 600 : 1700), NS = DRY ? 1600 : 420, leaf = new THREE.InstancedMesh(new THREE.CircleGeometry(DRY ? .011 : .016, 7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .55, side: THREE.DoubleSide }), NL);
+  const stem = new THREE.InstancedMesh(new THREE.CylinderGeometry(DRY ? .0018 : .0025, DRY ? .0018 : .0025, 1, 4), new THREE.MeshStandardMaterial({ color: col(DRY ? '#ffffff' : '#6c9a3c'), roughness: DRY ? .8 : .7 }), NS), Mx = new THREE.Matrix4(), Qx = new THREE.Quaternion(), E = new THREE.Euler(), C = new THREE.Color();
+  const pal = DRY ? ['#b8a462', '#a4955a', '#c9b878', '#8f8c4e', '#9fa05e', '#d0bf86'] : ['#4c7d26', '#5a8f2e', '#679e38', '#43722a', '#76a943', '#3f6b22'];   // dry hay: cured grass + clover, straw to olive
   const spot = () => { if (r() < .55) { const x = (r() - .5) * (W - .1), z = (r() - .5) * (D - .1), hm = (1 - (2 * x / W) ** 2) * (1 - (2 * z / D) ** 2); return V3(x, M0 + .03 + r() * (M1 - M0 + .06 * hm), z); }
     const u = r(), x = (r() - .5) * (W - .12); if (!RK) { const zz = -D / 2 + .05 + r() * (D * .45); return V3(x, M1 + u * (TOP - M1 - .12) * (1 - (zz + D / 2) / D * 1.4), zz); }
     const y = M1 + u * (TOP - M1 - .08), zb = -D / 2 + .06, zf = -D / 2 + .12 + u * (D - .18); return V3(x, y, zb + r() * (zf - zb)); };
   for (let i = 0; i < NL; i++) { const P = spot(); E.set(r() * 6.3, r() * 6.3, r() * 6.3); Qx.setFromEuler(E); Mx.compose(P, Qx, V3(1, .62 + r() * .2, 1).multiplyScalar(.8 + r() * .5)); leaf.setMatrixAt(i, Mx); leaf.setColorAt(i, C.set(pal[i % pal.length]).multiplyScalar(.9 + r() * .25)); }
   for (let i = 0; i < NS; i++) { const P = spot(); E.set((r() - .5) * 2.4, r() * 6.3, (r() - .5) * 2.4); Qx.setFromEuler(E); Mx.compose(P, Qx, V3(1, .1 + r() * .14, 1)); stem.setMatrixAt(i, Mx); }
-  leaf.castShadow = stem.castShadow = true; g.add(leaf, stem); shadowed(g); return g; }
+  if (DRY) for (let i = 0; i < NS; i++) stem.setColorAt(i, C.set(pal[i % pal.length]).multiplyScalar(.95 + r() * .2));
+  leaf.castShadow = stem.castShadow = true; g.add(leaf, stem); shadowed(g); if (p.s) g.scale.setScalar(p.s); return g; }
 // milkSquat: squatting milker (track y -.55), both palms at the near-side teats: palms (-.08/+.1 lateral, .49 m high, .41 m forward of the
 //   feet); coordinate-searched with the palm probe from tieLow (keeps the head within .33 m of the feet so it rests on the flank). shake = squeezes.
 Object.assign(RIG_POSES, { milkSquat: { adL: 1.66, adR: 1.6, fL: .55, fR: .36, eL: .37, eR: .61, sp: .5, hd: -.35, kL: 2.3, kR: 2.3, hL: 1.0, hR: 1.0, shake: .5 } });
@@ -8642,3 +8680,79 @@ Object.assign(ASSETS, { cab_plant: cabPlant, cab_field: cabField, cab_crate: cab
 Object.assign(RIG_POSES, { // cabbage harvest (Farmer 1.75 m, facing +z at yaw 0; tuned with the palm probe for plans/cabbage_cold.mjs)
   cabHold: { adL: 1.62, adR: 1.62, fL: .26, fR: .26, eL: .64, eR: .64, sp: .05, hd: -.1, hold: 1 },                                         // standing: palms (+-.123, 1.064, .292) hold a 0.22 m head
   cabLower: { adL: 1.56, adR: 1.56, fL: .3, fR: .23, eL: .49, eR: .59, sp: .45, hd: -.35, kL: 2.3, kR: 2.3, hL: 1.0, hR: 1.0, hold: 1 } }); // squat (track y -.55): palms (+-.124, .46, .36)
+
+// ================= Sheep thorns pack (2026-11-28, plans/sheep_thorns.mjs) =================
+// How a sheep eats thorny plants without getting hurt. thorn_bush: kind 'camel' = camel thorn (Alhagi maurorum: grey-green, intricately
+// branched, slender axillary spines 1-3 cm with straw tips, small oblong leaves 1-2 cm) or 'acacia' = harsh acacia-type bush (grey-brown
+// wood, paired straight white stipular thorns 2.5-5 cm, fine bipinnate fronds) with an optional `hero` thorn (7 cm) at [x, y, z] (bush
+// local) pointing along `heroDir`. Built in unit space then fitted to r (radius, m) and h (height, m); each main stem sways on its own.
+function thornBush(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 701), AC = p.kind === 'acacia', H = p.h || (AC ? .8 : .6), RAD = p.r || (AC ? .42 : .36);
+  const seg = [], spn = [], lvs = [], stems = [];
+  const perp = d => { const a = Math.abs(d.y) < .9 ? V3(0, 1, 0) : V3(1, 0, 0), x = new THREE.Vector3().crossVectors(d, a).normalize(), y = new THREE.Vector3().crossVectors(d, x); const t = r() * 6.283; return x.multiplyScalar(Math.cos(t)).add(y.multiplyScalar(Math.sin(t))); };
+  const grow = (si, P, dir, len, rad, depth) => { const n = depth ? 3 : 5; let q = P.clone(), d = dir.clone();
+    for (let i = 0; i < n; i++) { const L = len / n, q2 = q.clone().addScaledVector(d, L); seg.push([si, q.clone(), q2.clone(), rad * (1 - i / n * .55)]);
+      const nn = AC ? 2 : 3; for (let k = 0; k < nn; k++) { const at = q.clone().lerp(q2, (k + .5) / nn), sd = perp(d);
+        if (AC) { const s1 = sd.clone().multiplyScalar(.85).addScaledVector(d, .35).normalize(), s2 = sd.clone().multiplyScalar(-.85).addScaledVector(d, .35).normalize(), Ls = .028 + r() * .025;
+          spn.push([si, at, s1, Ls, .0016], [si, at, s2, Ls * (.85 + r() * .3), .0016]); if (depth || i > 1) lvs.push([si, at.clone().addScaledVector(sd, .012), perp(d).addScaledVector(d, .6).normalize(), r()]); }
+        else { spn.push([si, at, sd.clone().addScaledVector(d, .55).normalize(), .012 + r() * .018, .0009]); if (r() < .75) lvs.push([si, at.clone().addScaledVector(sd, -.004), perp(d).addScaledVector(d, .4).normalize(), r()]); } }
+      if (depth < (AC ? 2 : 1) && i >= 1) { const bd = d.clone().addScaledVector(perp(d), .9).add(V3(0, .25, 0)).normalize(); grow(si, q2, bd, len * (.5 + r() * .15), rad * .6, depth + 1); }
+      d.add(V3((r() - .5) * .35, (r() - .5) * .15 + .05, (r() - .5) * .35)).normalize(); q = q2; } };
+  const NM = AC ? 6 : 9; for (let i = 0; i < NM; i++) { const a = i / NM * 6.283 + r() * .5, tl = AC ? .5 + r() * .25 : .35 + r() * .45;
+    grow(i, V3(Math.cos(a) * .03, 0, Math.sin(a) * .03), V3(Math.cos(a) * Math.sin(tl), Math.cos(tl), Math.sin(a) * Math.sin(tl)), (AC ? 1.0 : .9) * (.8 + r() * .35), AC ? .03 : .012, 0); }
+  // fit: unit bush -> RAD x H (thicknesses and spine lengths stay real)
+  const bb = new THREE.Box3(); seg.forEach(s => { bb.expandByPoint(s[1]); bb.expandByPoint(s[2]); }); const sx = RAD / Math.max(-bb.min.x, bb.max.x, -bb.min.z, bb.max.z), sy = H / bb.max.y;
+  const fit = v => v.set(v.x * sx, v.y * sy, v.z * sx);
+  seg.forEach(s => { fit(s[1]); fit(s[2]); }); spn.forEach(s => fit(s[1])); lvs.forEach(s => fit(s[1]));
+  const woodM = new THREE.MeshStandardMaterial({ color: col(AC ? '#6e5c4b' : '#7d9858'), roughness: .85, bumpMap: hairTex(), bumpScale: .4 });
+  const spM = new THREE.MeshStandardMaterial({ color: col(AC ? '#eee8d8' : '#cdc68e'), roughness: .5 });
+  const frondT = AC ? (SPR.acFrond ||= canvasT(64, 128, (c, w, h) => { c.strokeStyle = '#5d7a30'; c.lineWidth = 3; c.beginPath(); c.moveTo(w / 2, h); c.lineTo(w / 2, 4); c.stroke(); c.fillStyle = '#7a9a45';
+    for (let y = 10; y < h - 6; y += 7) for (const s of [-1, 1]) { c.beginPath(); c.ellipse(w / 2 + s * 12, y, 10, 3, s * .25, 0, 6.3); c.fill(); } })) : null;
+  const lfM = AC ? new THREE.MeshStandardMaterial({ map: frondT, alphaTest: .4, side: THREE.DoubleSide, roughness: .7 }) : new THREE.MeshStandardMaterial({ color: col('#ffffff'), roughness: .62 });
+  const cylG = new THREE.CylinderGeometry(1, 1, 1, 6), coneG = new THREE.ConeGeometry(1, 1, 5), lfG = AC ? new THREE.PlaneGeometry(.03, .06) : new THREE.SphereGeometry(1, 7, 5);
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Vd = new THREE.Vector3();
+  for (let si = 0; si < NM; si++) { const sg = new THREE.Group(); g.add(sg); const S = seg.filter(s => s[0] === si), SP = spn.filter(s => s[0] === si), LV = lvs.filter(s => s[0] === si);
+    const cm = new THREE.InstancedMesh(cylG, woodM, S.length); S.forEach((s, i) => { Vd.subVectors(s[2], s[1]); const L = Vd.length(); Q.setFromUnitVectors(Y_UP, Vd.normalize()); M.compose(s[1].clone().lerp(s[2], .5), Q, V3(s[3], L, s[3])); cm.setMatrixAt(i, M); });
+    const sm = new THREE.InstancedMesh(coneG, spM, SP.length); SP.forEach((s, i) => { Q.setFromUnitVectors(Y_UP, s[2]); M.compose(s[1].clone().addScaledVector(s[2], s[3] / 2), Q, V3(s[4], s[3], s[4])); sm.setMatrixAt(i, M); });
+    const lm = new THREE.InstancedMesh(lfG, lfM, Math.max(1, LV.length)); LV.forEach((s, i) => { Q.setFromUnitVectors(Y_UP, s[2]); const k = .8 + s[3] * .5;
+      M.compose(s[1], Q, AC ? V3(k, k, k) : V3(.0042 * k, .0095 * k, .0016)); lm.setMatrixAt(i, M); lm.setColorAt?.(i, col(AC ? '#ffffff' : ['#8fac63', '#9ab46e', '#83a05a'][i % 3])); });
+    if (!LV.length) lm.count = 0; [cm, sm, lm].forEach(m => { m.castShadow = true; m.receiveShadow = true; sg.add(m); }); stems.push({ sg, ph: r() * 6.3 }); }
+  if (p.hero) { const hp = V3(...p.hero), hd = V3(...(p.heroDir || [1, 0, 0])).normalize(), tw = cyl(.0045, .006, 1, woodM, 6), base = hp.clone().addScaledVector(hd, -.24).add(V3(0, -.05, 0));
+    placeSeg(tw, base, hp); tw.scale.x = tw.scale.z = 1; g.add(tw); const ht = new THREE.Mesh(new THREE.ConeGeometry(.0036, .07, 7), spM); ht.position.copy(hp).addScaledVector(hd, .035); ht.quaternion.setFromUnitVectors(Y_UP, hd); g.add(ht);
+    const h2 = new THREE.Mesh(new THREE.ConeGeometry(.0028, .05, 7), spM), d2 = hd.clone().add(V3(0, .9, .4)).normalize(); h2.position.copy(hp).addScaledVector(d2, .025); h2.quaternion.setFromUnitVectors(Y_UP, d2); g.add(h2); shadowed(tw); }
+  g.userData.tick = t => stems.forEach(s => { s.sg.rotation.z = .012 * Math.sin(t * 1.3 + s.ph); s.sg.rotation.x = .009 * Math.sin(t * 1.7 + s.ph * 1.3); });
+  return g; }
+// mouth_item: something held in a sheep's mouth (LINK[link] from a sheep walker listed BEFORE it). kind 'twig' = a thorny camel-thorn twig
+// (13 cm, spines, 4 leaves) clamped in the cheek teeth on the `side`, riding the jaw, drawn in as lenK goes 1 -> 0 (chewed). kind 'leaf'
+// = a soft leaf (2.4 cm) on a green stub at `from` (world) until t0, plucked by the lips (t0 .. t0+.35) and drawn into the mouth by t1.
+function mouthItem(p = {}) { const g = new THREE.Group(), it = new THREE.Group(); g.add(it); it.matrixAutoUpdate = false; const kind = p.kind || 'twig', s = p.side ?? 1;
+  const stM = new THREE.MeshStandardMaterial({ color: col('#86a05c'), roughness: .7 }), spM = new THREE.MeshStandardMaterial({ color: col('#d2c98f'), roughness: .5 }), lfM = new THREE.MeshStandardMaterial({ color: col('#93b066'), roughness: .55 });
+  const r = rng(p.seed || 741), add = (geo, m, pos, q, sc) => { const x = new THREE.Mesh(geo, m); x.position.copy(pos); if (q) x.quaternion.copy(q); if (sc) x.scale.set(...sc); x.castShadow = true; it.add(x); return x; };
+  let stub = null;
+  if (kind === 'twig') { const L = .13; add(new THREE.CylinderGeometry(.0018, .0026, L, 6), stM, V3(0, L / 2, 0));
+    for (let i = 0; i < 9; i++) { const y = .02 + i * .012, a = i * 2.4, d = V3(Math.cos(a), .55, Math.sin(a)).normalize(), Ls = .012 + r() * .016, q = new THREE.Quaternion().setFromUnitVectors(Y_UP, d);
+      add(new THREE.ConeGeometry(.0009, Ls, 5), spM, V3(0, y, 0).addScaledVector(d, Ls / 2), q); }
+    for (let i = 0; i < 4; i++) { const y = .05 + i * .02, a = i * 1.9 + 1, d = V3(Math.cos(a), .5, Math.sin(a)).normalize(); add(new THREE.SphereGeometry(1, 7, 5), lfM, V3(0, y, 0).addScaledVector(d, .008), new THREE.Quaternion().setFromUnitVectors(Y_UP, d), [.0042, .0095, .0016]); } }
+  else { add(new THREE.SphereGeometry(1, 9, 6), new THREE.MeshStandardMaterial({ color: col('#9cbc6a'), roughness: .5 }), V3(0, .012, 0), null, [.0055, .012, .0015]); add(new THREE.CylinderGeometry(.0008, .0008, .008, 4), stM, V3(0, -.002, 0));
+    if (p.from) { stub = new THREE.Mesh(new THREE.CylinderGeometry(.0012, .0016, .03, 5), stM); stub.position.set(p.from[0], p.from[1] - .016, p.from[2]); stub.castShadow = true; g.add(stub); } }
+  const Lc = new THREE.Matrix4(), Q = new THREE.Quaternion(), Sx = new THREE.Vector3(1, 1, 1);
+  g.userData.tick = t => { const L = LINK[p.link]; if (!L || !L.jawM) { it.visible = false; return; }
+    if (kind === 'twig') { const v = kv(p.lenK, t, 1); it.visible = v > .03; if (!it.visible) return; const D = V3(s * .85, -.18, .5).normalize(), wig = Math.sin(t * 8.5) * .05;
+      Q.setFromUnitVectors(Y_UP, D).premultiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), wig)); Lc.compose(V3(s * .004, -.016, .126).addScaledVector(D, -(1 - v) * .1), Q, Sx); it.matrix.multiplyMatrices(L.jawM, Lc); return; }
+    const t0 = p.t0 ?? 1e9, t1 = p.t1 ?? t0 + 1.2, lipW = V3(0, -.113, .255).applyMatrix4(L.headM); it.visible = t < t1;
+    if (t < t0) { const P = V3(...p.from); Lc.compose(P.add(V3(Math.sin(t * 1.6) * .002, 0, 0)), Q.setFromEuler(new THREE.Euler(.4, 0, .3)), Sx); it.matrix.copy(Lc); return; }
+    const hq = new THREE.Quaternion().setFromRotationMatrix(L.headM), qf = new THREE.Quaternion().setFromUnitVectors(Y_UP, V3(0, .3, 1).normalize()).premultiply(hq);
+    if (t < t0 + .35) { const u = sEase((t - t0) / .35); Lc.compose(V3(...p.from).lerp(lipW, u), new THREE.Quaternion().setFromEuler(new THREE.Euler(.4, 0, .3)).slerp(qf, u), Sx); it.matrix.copy(Lc); return; }
+    const u = clamp((t - t0 - .35) / Math.max(.1, t1 - t0 - .35)), inW = V3(0, -.11, .255 - .04 * u).applyMatrix4(L.headM); Lc.compose(inW, qf, V3(1, 1, 1).multiplyScalar(Math.max(.02, 1 - u * .9))); it.matrix.copy(Lc); };
+  return g; }
+// staff: a farmer's wooden walking stick held in LINK[carryBy][hand] (rig_person listed BEFORE it). It runs through the palm toward the
+// world point tipK [[t, x, y, z]] (eased); its length stays `len` (1.4 m) so the grip slides along it; hidden while hideK > .5.
+function staffProp(p = {}) { const g = new THREE.Group(), L = p.len || 1.4, m = cyl(.012, .016, 1, new THREE.MeshStandardMaterial({ map: TEX.wood, color: col('#8a6440'), roughness: .8 }), 8); m.castShadow = true; g.add(m);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(.019, 10, 8), m.material); g.add(knob);
+  g.userData.tick = t => { const H = LINK[p.carryBy || 'farmer'], palm = H?.[p.hand || 'R'], hid = kv(p.hideK, t, 0) > .5; m.visible = knob.visible = !!palm && !hid; if (!m.visible) return;
+    const tp = kvA(p.tipK, t) || [palm.x, 0, palm.z + .3], T = V3(...tp), d = T.clone().sub(palm), dl = d.length(), dir = d.multiplyScalar(1 / Math.max(1e-4, dl)), reach = Math.min(L - .12, dl);
+    const tip = palm.clone().addScaledVector(dir, reach), top = palm.clone().addScaledVector(dir, reach - L); placeSeg(m, top, tip); knob.position.copy(top); };
+  return g; }
+Object.assign(ASSETS, { thorn_bush: thornBush, mouth_item: mouthItem, staff: staffProp });
+Object.assign(RIG_POSES, { // shepherd with a staff (Farmer 1.75 m): the staff follows the R palm, so contact holds by construction
+  leanStick: { adL: 1.35, adR: 1.32, fL: .62, fR: .55, eL: 1.05, eR: .75, sp: .14, hd: .18, tw: .08 },        // both hands stacked on the staff top in front, weight forward
+  guideStick: { adL: 1.3, adR: 1.05, fL: .2, fR: .95, eL: .35, eR: .12, sp: .12, hd: .25, tw: -.18 } });    // R arm out low, staff tip to the sheep's shoulder
