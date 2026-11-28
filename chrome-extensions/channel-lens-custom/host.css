@@ -1,0 +1,10 @@
+#channel-lens-host {
+  position: fixed;
+  inset: auto 18px 20px auto;
+  z-index: 2147483646;
+  pointer-events: none;
+}
+ytd-app[fullscreen] ~ #channel-lens-host,
+html:has(:fullscreen) #channel-lens-host {
+  display: none;
+}

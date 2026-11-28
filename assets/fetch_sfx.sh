@@ -25,3 +25,4 @@ fetch_cat forest 8
 fetch_cat bird 8
 fetch_cat rain 8
 fetch_cat bubbles 8   # aquarium beds (goldfish video): idx 2 = 1321 "Deep water bubbles"
+fetch_cat sheep 4   # sheep bleats (sheep_thorns line 4); the plan skips the call if the category is empty

@@ -1,0 +1,68 @@
+{
+  "manifest_version": 3,
+  "name": "Channel Lens Custom",
+  "version": "7.2.1",
+  "description": "اقتراحات تلقائية لعنوان ووصف ووسوم الفيديو في YouTube Studio وتحليل الفيديوهات المنشورة.",
+  "permissions": [
+    "storage",
+    "offscreen"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Channel Lens Custom"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "core.js",
+        "content.js"
+      ],
+      "css": [
+        "host.css"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://studio.youtube.com/*"
+      ],
+      "js": [
+        "writing.js",
+        "arabic.js",
+        "capture.js",
+        "studio.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "ui.css",
+        "studio.css"
+      ],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://studio.youtube.com/*"
+      ]
+    }
+  ],
+  "background": {
+    "service_worker": "media-worker.js"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "host_permissions": [
+    "https://huggingface.co/*",
+    "https://*.hf.co/*"
+  ]
+}
