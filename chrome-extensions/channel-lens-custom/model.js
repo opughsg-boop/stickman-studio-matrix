@@ -96,7 +96,8 @@ if (location.pathname === '/media.html') {
     }
     (async () => {
       // 1) What is said (Arabic speech) is the main source of the title, keywords, tags and description.
-      const transcript = await LensAutomatic.speech(message.speech);
+      const spoken = await LensAutomatic.speech(message.speech);
+      const transcript = spoken.text;
       // 2) Arabic text visible on screen is a second source.
       const onScreen = await readFrameText(message.frames.slice(0, 3)).catch(() => []);
       const built = LensArabic.build({ transcript, onScreen });
@@ -110,7 +111,7 @@ if (location.pathname === '/media.html') {
         if (native?.state === 'ok' && LensArabic.hasArabic(native.result?.titles?.join(' ') || '')) return native;
       }
       // 4) No usable Arabic evidence: say so instead of guessing in English.
-      return { state: 'uncertain', reason: transcript ? 'short-speech' : 'no-speech' };
+      return { state: 'uncertain', reason: spoken.reason || 'no-speech', detail: spoken.detail || '', framesText: onScreen.length };
     })().then(reply, () => reply({ state: 'failed' }));
     return true;
   });

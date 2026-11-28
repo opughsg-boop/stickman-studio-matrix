@@ -174,6 +174,21 @@
     return Math.round(100 * checks.filter(Boolean).length / checks.length);
   }
 
+  // Plain Arabic reason for each stage that can fail.
+  function explain(response) {
+    const detail = response.detail ? ' (' + response.detail.replace(/\s+/g, ' ').slice(0, 90) + ')' : '';
+    switch (response.reason) {
+      case 'no-audio': return 'ما قدرناش نقرأ صوت الفيديو من المتصفح. جرّب ملف MP4 من «اختر فيديو من جهازي».';
+      case 'silent': return 'الصوت في الفيديو صامت أو خفيف جدًا.';
+      case 'model-load': return 'تعذّر تحميل موديل فهم الكلام، تأكد من الإنترنت وحاول تاني' + detail + '.';
+      case 'transcribe': return 'حصل خطأ أثناء فهم الكلام' + detail + '.';
+      case 'worker': return 'تعذّر تشغيل موديل فهم الكلام' + detail + '.';
+      case 'no-arabic': return 'سمعنا صوت لكن مش كلام عربي واضح، فمفيش اقتراحات.';
+      case 'short': return 'سمعنا كلام قليل جدًا، فالاقتراحات ممكن تكون ناقصة.';
+      default: return 'ما لقيناش كلام عربي واضح في الفيديو.';
+    }
+  }
+
   // ---------- analysis ----------
   async function remember(file, manual = false) {
     if (!isVideo(file) || file === latestFile) return;
@@ -230,9 +245,7 @@
       signal.throwIfAborted();
       if (response?.state === 'uncertain') {
         media = null;
-        phase = response.reason === 'short-speech'
-          ? 'سمعنا كلام قليل جدًا، فالاقتراحات ممكن تكون ناقصة.'
-          : 'ما لقيناش كلام عربي واضح في الفيديو. تأكد إن الصوت شغال.';
+        phase = explain(response);
         return;
       }
       const metadata = clean(response?.result);
