@@ -96,7 +96,8 @@
   body.append(phaseLine, actions, tabs, content, reportLine);
   panel.append(bar, body);
   root.append(panel);
-  document.body.append(host);
+  // Studio's script runs before <body> exists, so mount on <html> (always present).
+  document.documentElement.append(host);
 
   function show(on) {
     try {
@@ -363,11 +364,11 @@
   }
 
   function schedule() {
-    if (!document.body || scheduled) return;
+    if (!document.documentElement || scheduled) return;
     scheduled = setTimeout(() => { scheduled = null; sync(); }, 180);
   }
 
-  new MutationObserver(schedule).observe(document.body, {
+  new MutationObserver(schedule).observe(document.documentElement, {
     childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'aria-hidden', 'style']
   });
   document.addEventListener('input', schedule);

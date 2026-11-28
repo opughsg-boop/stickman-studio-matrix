@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Channel Lens Custom",
-  "version": "7.1.1",
+  "version": "7.1.2",
   "description": "اقتراحات تلقائية لعنوان ووصف ووسوم الفيديو في YouTube Studio وتحليل الفيديوهات المنشورة.",
   "permissions": [
     "storage",
@@ -31,6 +31,7 @@
       ],
       "js": [
         "writing.js",
+        "arabic.js",
         "capture.js",
         "studio.js"
       ],
