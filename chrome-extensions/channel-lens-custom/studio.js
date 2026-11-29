@@ -18,6 +18,7 @@
   let report = '';
   let phase = 'اختر الفيديو من خانة الرفع في Studio، والإضافة هتحلله تلقائيًا.';
   let renderKey = null;
+  const cache = new WeakMap();   // video File -> { media, phase } (no repeat work on reopen)
 
   // ---------- small helpers ----------
   const visible = el => Boolean(el?.getClientRects().length && el.checkVisibility());
@@ -221,6 +222,13 @@
 
   async function analyze() {
     if (!latestFile || !fields || busy) return;
+    if (cache.has(latestFile)) {
+      const saved = cache.get(latestFile);
+      media = saved.media;
+      phase = saved.phase;
+      render(true);
+      return;
+    }
     busy = true;
     analysis?.abort();
     const controller = new AbortController();
@@ -230,6 +238,7 @@
     let problem = 'تعذّر الاتصال بمكوّن التحليل. حدّث صفحة Studio بعد إعادة تحميل الإضافة.';
     phase = 'جارٍ سماع الفيديو وقراءة الكلام العربي… أول مرة قد تستغرق دقيقة لتحميل النموذج.';
     render(true);
+    await new Promise(resolve => setTimeout(resolve, 60));
     try {
       if (!await chrome.runtime.sendMessage({ type: 'lens:prepare' })) throw Error();
       problem = 'تعذّر استخراج صورة من الفيديو. جرّب «اختر فيديو من جهازي».';
@@ -251,6 +260,7 @@
       const metadata = clean(response?.result);
       if (response?.state !== 'ok' || !metadata) throw Error();
       media = { metadata };
+      cache.set(file, { media, phase: '' });
       phase = response.source === 'speech'
         ? 'تم فهم الفيديو من كلامه العربي.'
         : 'تم فهم الفيديو من النص الظاهر على الشاشة.';
@@ -259,6 +269,8 @@
     } finally {
       if (analysis === controller && !signal.aborted) {
         busy = false;
+        const entry = cache.get(file);
+        if (entry) entry.phase = phase;
         render(true);
       }
     }
@@ -378,10 +390,14 @@
 
   function schedule() {
     if (!document.documentElement || scheduled) return;
-    scheduled = setTimeout(() => { scheduled = null; sync(); }, 180);
+    scheduled = setTimeout(() => { scheduled = null; sync(); }, 350);
   }
 
-  new MutationObserver(schedule).observe(document.documentElement, {
+  // Ignore changes inside our own panel, so the observer never feeds itself.
+  new MutationObserver(records => {
+    if (records.every(record => host.contains(record.target))) return;
+    schedule();
+  }).observe(document.documentElement, {
     childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'aria-hidden', 'style']
   });
   document.addEventListener('input', schedule);
