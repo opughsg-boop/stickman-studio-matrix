@@ -106,3 +106,4 @@
 {"run": "red_corn", "time": "2026-11-29 03:21", "score": 67, "issues": 9, "codes": ["beat_too_short", "dead_beat"]}
 {"run": "basil_tomato", "time": "2026-11-28 20:39", "score": 70, "issues": 6, "codes": ["dead_beat"]}
 {"run": "mint_cabbage", "time": "2026-11-29 03:54", "score": 52, "issues": 12, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "gas_station", "time": "2026-11-29 15:36", "score": 20, "issues": 16, "codes": ["dead_beat"]}
