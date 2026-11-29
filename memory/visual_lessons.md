@@ -355,3 +355,8 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 
 ## Cotton field (2026-11-29)
 - Mistake: beat 8 of the cotton video added nothing new on screen (dead beat). Fix: every beat needs a new visible action; check in the preview sheet before the full render. Source: the pipeline review of runs/cotton_field/report.json.
+## Gas station (preview 2026-11-29, plans/gas_station.mjs)
+- **Mistake:** near-white materials (dispenser body #eef0ee, canopy, plaster, pale fiberglass) filling a close frame blew out 36-65 % of the pixels (luma 170-195) in 14 of 41 beats. **Fix:** keep large painted surfaces at or below #c9ccc9 and fuel emissive at .2; frame a 0.9 m dispenser at 3 m or more.
+- **Mistake:** 1.0-1.6 m side cameras on a nozzle held by a standing attendant put his forearm across the frame. **Fix:** 1.6-2.1 m from above (elev .4-.45, az .4-.75) so the neck cutaway and the tip read under the hand.
+- Works: palm probe put the nozzle grip 0.065 m from the right palm (pose nozF1); the bucket, shovel and rod ride the palms; the notch cutaway shows the soil layers and the water table clearly.
+- Source: runs/gas_station/sheet_preview.jpg (first pass) plus a per-frame luma count. Fixes applied after the one preview, not re-checked.
