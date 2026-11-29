@@ -102,7 +102,7 @@ const sprayer = obj('sprayer', 'ct_sprayer', [0, 0, 0], { by: 'farmer', hand: 'R
   holsterK: [[0, 0], [T.l5 - .05, 0], [T.l5 + .3, 1]], sprayK: [[0, 0], [T.spray5 - .05, 0], [T.spray5 + .25, 1], [T.l5 - .25, 1], [T.l5 - .05, 0]] });
 
 // ---------- props ----------
-const SACK = [-1.75, 6.8];
+const SACK = [-2.0, 6.95];
 const sack = obj('sack', 'br_sack', [SACK[0], 0, SACK[1]], { w: .44, d: .26, h: .62 }, { rotY: .35 });
 const seeds = obj('seeds', 'br_heap', [SACK[0] + .38, 0, SACK[1] + .12], { kind: 'cottonseed', r: .11, h: .045, n: 420, seed: 81 });
 const DZ = [ZF, ZF - .7, ZF - 1.4], flowK = [[0, 0], [T.ri1 - .2, 0], [T.ri1 + .1, 1], [T.worm1 + .2, 1], [T.worm1 + .5, 0], [T.l6 - .2, 0], [T.l6 + .15, 1], [D, 1]];
@@ -124,7 +124,7 @@ const world = [];
 const beats = [
   // 1 hook: close on open white bolls with the seed sack beside the rows, moving in (point down on the sack) ...
   { t: 0, add: [field, leafC, leafA, leafB, farmer, sprayer, sack, seeds, ...drips, sun5, sun6, ...world, stk('pd1', 'point_down', [SACK[0], .9, SACK[1]], .1, { delay: T.seed1 })],
-    camera: { target: [-1.45, .62, 6.1], dist: 1.9, elev: .1, az: -.35, zoom: 'in' } },
+    camera: { target: [-1.4, .66, 5.95], dist: 2.3, elev: .12, az: -.18, zoom: 'in' } },
   //   ... a whole cotton field (sparkles)
   { t: T.field1 - .2, remove: ['pd1'], add: [stk('spk1', 'sparkles', [0, 1.7, 3.2], .45, { delay: .4 })], camera: { target: [0, .5, 2.8], dist: 8.5, elev: .4, az: .1, zoom: 'out' } },
   //   ... regular irrigation: drip lines water the rows (water drop)
@@ -150,12 +150,12 @@ const beats = [
   { t: T.l4, remove: ['ad4'], add: [stk('hg5', 'hourglass', [FW[0] - .1, 2.1, FW[1]], .16, { delay: T.wait5 - T.l4 }), stk('x5', 'cross', [-.2, 1.5, 5.0], .2, { delay: T.chewd5 - T.l4 + .1, pulse: true })],
     camera: { target: [-.6, .8, 5.5], dist: 5.0, elev: .25, az: .55, zoom: 'out' } },
   //   ... he sprays at noon under a harsh sun; the mist drifts up and away (cross)
-  { t: T.spray5 - .5, remove: ['hg5', 'x5'], add: [stk('x5b', 'cross', [FW[0] + .1, 1.55, 5.7], .14, { delay: T.end5 - T.spray5 + .5, pulse: true })], camera: { target: [FW[0], .95, 5.95], dist: 3.0, elev: .12, az: 1.2, zoom: 'in' } },
+  { t: T.spray5 - .5, remove: ['hg5', 'x5'], add: [stk('x5b', 'cross', [FW[0] + .1, 1.55, 5.7], .14, { delay: T.end5 - T.spray5 + .5, pulse: true })], camera: { target: [FW[0] + .1, 1.0, 5.85], dist: 4.0, elev: .14, az: .95, zoom: 'in' } },
   // 6 right: he walks the row while the sun crosses twice (cycle arrows) ...
   { t: T.l5, remove: ['x5b'], add: [stk('cyc6', 'arrows_cycle', [0, 2.05, 6.2], .2, { delay: T.days6 - T.l5 - .2 })], camera: { target: [-.6, 1.0, 6.2], dist: 4.2, elev: .15, az: .85, zoom: 'out' } },
   //   ... lifts a leaf, turns it over, looks under it (magnifier), picks off the small worm (check)
   { t: T.see6 - .1, remove: ['cyc6'], add: [stk('mag6', 'magnifier', a(gB.tip, [.12, .16, 0]), .07, { delay: T.under6 - T.see6 + .2 }), stk('ok6', 'check', a(gB.tip, [.17, .22, .05]), .08, { delay: T.early6 - T.see6 + .1 })],
-    camera: { target: a(gB.tip, [0, .07, .03]), dist: 1.25, elev: .3, az: 1.3, zoom: 'in' } },
+    camera: { target: a(gB.tip, [0, .05, -.02]), dist: 1.7, elev: .45, az: 1.45, zoom: 'in' } },
   // 7 drip lines water the rows evenly (water drop) ...
   { t: T.l6, remove: ['mag6', 'ok6'], add: [stk('wd7', 'water_drop', [-.35, .5, ZF + .1], .09, { delay: .3 })], camera: { target: [-.6, .3, 5.0], dist: 2.4, elev: .35, az: -.6, zoom: 'in' } },
   //   ... the drooping plants stand up strong (thumbs-up)

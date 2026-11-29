@@ -9149,11 +9149,11 @@ function ctBurrTex() { return SPR.ctBurr ||= canvasT(64, 64, (c, w, h) => { cons
 function ctRidgeTex() { return SPR.ctRidge ||= canvasT(256, 64, (c, w, h) => { const r = rng(1421); c.fillStyle = '#7a5b3f'; c.fillRect(0, 0, w, h);
   for (let i = 0; i < 1800; i++) { const v = r(); c.fillStyle = `rgba(${v < .5 ? '58,40,26' : '150,118,84'},${.12 + r() * .25})`; c.beginPath(); c.arc(r() * w, r() * h, .8 + r() * 2.6, 0, 6.3); c.fill(); }
   for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(${r() < .5 ? '110,84,58' : '64,46,30'},.5)`; c.beginPath(); c.ellipse(r() * w, r() * h, 3 + r() * 6, 2 + r() * 4, r() * 3, 0, 6.3); c.fill(); } }, [6, 1]); }
-function ctPlantLayout(pl, hi) { const R = rng(pl.seed || 7), H = pl.h || 1.0, N = hi ? 14 : 8, az0 = pl.az ?? R() * 6.3, segs = [], leaves = [], fruits = [];
+function ctPlantLayout(pl, hi) { const R = rng(pl.seed || 7), H = pl.h || 1.0, N = hi ? 16 : 10, az0 = pl.az ?? R() * 6.3, segs = [], leaves = [], fruits = [];
   const lx = pl.straight ? 0 : (R() - .5) * .07, lz = pl.straight ? 0 : (R() - .5) * .07, stemPt = y => V3(lx * (y / H) ** 2 * H, y, lz * (y / H) ** 2 * H), yTop = H * .96, ns = hi ? 8 : 4;
   for (let i = 0; i < ns; i++) segs.push({ a: stemPt(yTop * i / ns), b: stemPt(yTop * (i + 1) / ns), r: lerp(.009, .0028, i / ns) * Math.sqrt(H), red: i < ns * .55 });
   for (let i = 0; i < N; i++) { const f = (i + .5) / N, y = H * (.1 + .82 * Math.pow(f, .95)), P = stemPt(y), az = az0 + i * 2.4 + (R() - .5) * .3;
-    leaves.push({ base: P, az, pel: lerp(.75, 1.1, f), pet: .04 + .06 * (1 - f), el: lerp(-.05, .3, f) + (R() - .5) * .15, w: .135 * (1 - .45 * f) * (.9 + R() * .2), roll: (R() - .5) * .3, th: R(), th2: R(), ph: R() * 6.3, young: false });
+    leaves.push({ base: P, az, pel: lerp(.75, 1.1, f), pet: .04 + .06 * (1 - f), el: lerp(-.05, .3, f) + (R() - .5) * .15, w: (hi ? .135 : .15) * (1 - .4 * f) * (.9 + R() * .2), roll: (R() - .5) * .3, th: R(), th2: R(), ph: R() * 6.3, young: false });
     if (i >= 2 && i <= N - 3) { const bl = H * (.34 * (1 - f) + .06) * (.85 + R() * .3), nk = bl > .2 ? 3 : 2, ba = az + .5, up = .5 + f * .45; let A = P.clone();
       for (let k = 0; k < nk; k++) { const zig = k % 2 ? .38 : -.38, dd = V3(Math.sin(ba + zig), up, Math.cos(ba + zig)).normalize(), B = A.clone().addScaledVector(dd, bl / nk);
         segs.push({ a: A, b: B, r: lerp(.0042, .0022, k / nk) * Math.sqrt(H), red: false });
