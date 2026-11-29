@@ -164,8 +164,17 @@ function buildIsland(env, real) {
   const side = new THREE.MeshStandardMaterial({ map: TEX.soilSide, roughness: 1 }), top = new THREE.MeshStandardMaterial({ map: TEX.soilTop, roughness: 1 });
   if (env.soilTint) top.color.setRGB(...env.soilTint); // e.g. [1.15, 1.05, .85] warms a grey soil toward pale sand
   if (TEX.realSoil) { top.map = TEX.realSoil.diff; if (TEX.realSoil.nor) top.normalMap = TEX.realSoil.nor; if (TEX.realSoil.rough) top.roughnessMap = TEX.realSoil.rough; }
+  // env.notch = { x0, x1, y0, z0 }: a cutaway pit open at the top and at the front face (+z), so a buried tank shows in section
+  //   (gas station, 2026-11-29). The island is then built from boxes with world-mapped UVs and a layered soil-section texture.
+  if (env.notch) { const N = env.notch, hw = I.w / 2, hd = I.d / 2, sec = new THREE.MeshStandardMaterial({ map: soilSectionTex(), roughness: .97 });
+    const piece = (x0, x1, y0, y1, z0, z1) => { const g2 = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), P = g2.attributes.position, Nn = g2.attributes.normal, U = g2.attributes.uv, c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i) + c[0], y = P.getY(i) + c[1], z = P.getZ(i) + c[2];
+        if (Math.abs(Nn.getY(i)) > .5) U.setXY(i, (x + hw) / I.w * 3, (z + hd) / I.d * 3); else if (Math.abs(Nn.getX(i)) > .5) U.setXY(i, (z + hd) / 4, (y + I.depth) / I.depth); else U.setXY(i, (x + hw) / 4, (y + I.depth) / I.depth); }
+      const m = new THREE.Mesh(g2, [sec, sec, top, sec, sec, sec]); m.position.set(...c); m.receiveShadow = m.castShadow = true; scene.add(m); return m; };
+    piece(-hw, hw, -I.depth, 0, -hd, N.z0); piece(-hw, N.x0, -I.depth, 0, N.z0, hd); piece(N.x1, hw, -I.depth, 0, N.z0, hd); piece(N.x0, N.x1, -I.depth, N.y0, N.z0, hd);
+    sec.map.wrapS = THREE.RepeatWrapping; } else {
   const island = new THREE.Mesh(geo, [side, side, top, side, side, side]);
-  island.position.y = -I.depth / 2; island.receiveShadow = true; island.castShadow = true; scene.add(island);
+  island.position.y = -I.depth / 2; island.receiveShadow = true; island.castShadow = true; scene.add(island); }
   // lights
   lights.hemi = new THREE.HemisphereLight(0xcfe3ff, 0x5a4636, real ? .55 : 1.25); scene.add(lights.hemi); lights.hemiBase = real ? .55 : 1.25;
   lights.sun = new THREE.DirectionalLight(real ? 0xffe6c4 : 0xfff4e0, 2.6); lights.sun.position.set(-14, 26, 12);
@@ -9192,3 +9201,401 @@ function mcPot(p = {}) { const g = new THREE.Group(), H = p.h || .15, k = H / .1
   const soil = new THREE.Mesh(new THREE.CircleGeometry(.069 * k, 28), new THREE.MeshStandardMaterial({ color: col('#4a3526'), roughness: 1 })); soil.rotation.x = -Math.PI / 2; soil.position.y = .128 * k; soil.receiveShadow = true; g.add(soil);
   const cs = contactShadow(.1 * k, .1 * k, .45); cs.position.y = .004; g.add(cs); return g; }
 Object.assign(ASSETS, { mint_plant: mintPlant, mint_runner: mintRunner, mc_butterfly: mcButterfly, mc_eggs: mcEggs, mc_pot: mcPot });
+
+// ================= gas station pack (plans/gas_station.mjs, 2026-11-29) =================
+// A service-station forecourt at real size on a cutaway island (env.notch = { x0: -2, x1: 2, y0: -2.6, z0: 4.8 }, front face z = 7):
+//   a pit dug at the front edge, a steel tank (rusts, holes), then a fiberglass double-wall tank (2.5 m x 1.2 m, top 1 m down) with a
+//   leak sensor between the walls, a submersible pump on a riser to dispenser A (1.6 m), a branch to dispenser B with shear valves under
+//   the slab, a vapour-return pipe, a fill pipe and a vapour pipe for the tanker, a level probe (rod + float) wired to a screen in the
+//   office; a sedan (4.5 m) with a cutaway filler neck, a tanker truck (8 m), a canopy with lights, extinguishers and a blank pylon.
+// Everything wordless. All keys are absolute times; props in hands ride the palms of LINK[p.by || 'att'] (contact by construction).
+// LINK.gs = { pit, pool, water, tank, hole, gap, beacon, pump, riser, meter, tip, filler, puddle, vap, vpipe, fountain, valveB, float,
+//   screen, fillCap, ventCap, demo, flame, canopy, extA, extB, dispA, dispB, office }
+function soilSectionTex() { return SPR.soilSec ||= canvasT(512, 512, (c, w, h) => { const r = rng(901), PM = h / 4.4, Y = d => d * PM;
+  const wav = (d, a, f, ph) => x => Y(d) + Math.sin(x * f + ph) * a + Math.sin(x * f * 2.7 + ph * 2) * a * .4;
+  const layers = [[0, '#4b3627', 0], [.38, '#7a5a3f', 4], [1.35, '#a2865f', 5], [2.05, '#8c6f50', 4], [2.9, '#6b5641', 3], [3.15, '#4d4a46', 3], [3.6, '#6f5f4f', 4]];
+  layers.forEach(([d, cc, a], i) => { const f = wav(d, a, .02 + i * .004, i * 1.7); c.fillStyle = cc; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= w; x += 4) c.lineTo(x, i ? f(x) : 0); c.lineTo(w, h); c.closePath(); c.fill(); });
+  for (let i = 0; i < 22000; i++) { const y = r() * h, d = y / PM, v = r(); c.fillStyle = v < .5 ? `rgba(30,20,12,${.08 + r() * .14})` : `rgba(235,210,170,${.05 + r() * .12})`; c.fillRect(r() * w, y, 1 + r() * 2, 1 + r() * 2); }
+  for (let i = 0; i < 420; i++) { const y = Y(.4 + r() * 3.9), x = r() * w, R = 1.5 + r() * (y > Y(1.35) && y < Y(2.05) ? 7 : 4); // stones and gravel lenses
+    c.fillStyle = `rgb(${120 + r() * 70 | 0},${105 + r() * 55 | 0},${85 + r() * 45 | 0})`; c.beginPath(); c.ellipse(x, y, R, R * (.6 + r() * .3), r() * 3, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,245,225,.35)'; c.beginPath(); c.ellipse(x - R * .25, y - R * .25, R * .4, R * .25, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(20,14,8,.35)'; c.fillRect(x - R, y + R * .5, R * 2, 1.2); }
+  c.strokeStyle = 'rgba(40,26,15,.55)'; for (let i = 0; i < 90; i++) { let x = r() * w, y = Y(.02 + r() * .3); c.lineWidth = .6 + r() * 1.4; c.beginPath(); c.moveTo(x, y); // roots in the topsoil
+    for (let k = 0; k < 6; k++) { x += (r() - .5) * 10; y += 3 + r() * 7; c.lineTo(x, y); } c.stroke(); }
+  for (let i = 0; i < 60; i++) { const y = Y(.4 + r() * 1.0), x = r() * w, R = 6 + r() * 14, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, 'rgba(150,95,45,.28)'); g.addColorStop(1, 'rgba(150,95,45,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, 2 * R, 2 * R); } // iron mottles
+}, [1, 1]); }
+function gsWaterTex() { return SPR.gsWater ||= (() => { const t = canvasT(256, 64, (c, w, h) => { const r = rng(903); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#5f9fc4'); g.addColorStop(1, '#2f6f9a'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${r() > .5 ? '230,245,255' : '25,60,90'},${.1 + r() * .25})`; c.beginPath(); c.ellipse(r() * w, r() * h, 1 + r() * 3, .8 + r() * 2, 0, 0, 7); c.fill(); } // saturated gravel grains
+  c.strokeStyle = 'rgba(220,240,255,.5)'; c.lineWidth = 1.2; for (let i = 0; i < 26; i++) { const y = r() * h, x = r() * w; c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + 10, y - 3, x + 22, y + 3, x + 34, y); c.stroke(); } }, [1, 1]);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })(); }
+function gsPlumeTex() { return SPR.plume ||= canvasT(128, 256, (c, w, h) => { const r = rng(905); c.clearRect(0, 0, w, h);
+  for (let k = 0; k < 7; k++) { let x = w / 2 + (r() - .5) * 30, y = 0, wd = 26 + r() * 16; while (y < h) { const g = c.createRadialGradient(x, y, 0, x, y, wd); g.addColorStop(0, 'rgba(58,36,14,.55)'); g.addColorStop(.6, 'rgba(92,62,20,.28)'); g.addColorStop(1, 'rgba(92,62,20,0)'); c.fillStyle = g; c.fillRect(x - wd, y - wd, 2 * wd, 2 * wd);
+    x += (r() - .5) * 9; y += 4; wd = Math.max(5, wd * (.985 + r() * .01)); } }
+  for (let i = 0; i < 400; i++) { c.fillStyle = `rgba(190,140,40,${r() * .25})`; c.fillRect(w / 2 + (r() - .5) * 70, r() * h, 2, 2); } }); }
+function gsRustTex() { return SPR.rust ||= canvasT(256, 128, (c, w, h) => { const r = rng(907); c.clearRect(0, 0, w, h);
+  for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * h, R = 5 + r() * 24, g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(${120 + r() * 40 | 0},${48 + r() * 20 | 0},18,.95)`); g.addColorStop(.7, 'rgba(150,70,25,.6)'); g.addColorStop(1, 'rgba(150,70,25,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, 2 * R, 2 * R); }
+  for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(${90 + r() * 80 | 0},${35 + r() * 30 | 0},12,${r() * .5})`; c.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
+  for (let i = 0; i < 30; i++) { const x = r() * w; const g = c.createLinearGradient(0, h * .4, 0, h); g.addColorStop(0, 'rgba(120,50,18,.5)'); g.addColorStop(1, 'rgba(120,50,18,0)'); c.fillStyle = g; c.fillRect(x, h * .4, 2 + r() * 3, h * .6); } // rust runs
+}, [2, 1]); }
+function gsFibreTex(tint) { return SPR['fibre' + tint] ||= canvasT(256, 256, (c, w, h) => { const r = rng(909); c.fillStyle = tint; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 3000; i++) { const x = r() * w, y = r() * h, a = r() * 6.28, l = 3 + r() * 9; c.strokeStyle = `rgba(${r() > .5 ? '255,250,235' : '120,100,60'},${.08 + r() * .12})`; c.lineWidth = .6; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); } // chopped-strand glass fibres
+  for (let i = 0; i < 6; i++) { const y = r() * h; c.fillStyle = 'rgba(90,70,40,.06)'; c.fillRect(0, y, w, 6 + r() * 14); } }, [3, 1]); }
+function gsGravelTex() { return SPR.gsGravel ||= canvasT(256, 256, (c, w, h) => { const r = rng(911); c.fillStyle = '#7d7468'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1400; i++) { const x = r() * w, y = r() * h, R = 2 + r() * 4, v = 140 + r() * 80 | 0; c.fillStyle = `rgb(${v},${v - 8},${v - 20})`; c.beginPath(); c.ellipse(x, y, R, R * .75, r() * 3, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(x - R * .4, y - R * .4, R * .5, R * .3); } }, [2, 1]); }
+function gsPlasterTex() { return SPR.gsPlaster ||= canvasT(256, 256, (c, w, h) => { const r = rng(913); c.fillStyle = '#c4b8a5'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 5000; i++) { c.fillStyle = `rgba(${r() > .5 ? '255,255,250' : '150,130,105'},${r() * .12})`; c.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
+  for (let i = 0; i < 8; i++) { const x = r() * w, g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(120,100,80,0)'); g.addColorStop(1, 'rgba(120,100,80,.12)'); c.fillStyle = g; c.fillRect(x, 0, 6 + r() * 12, h); } }, [1, 1]); }
+const gsBox = (V, P, cut) => { const v = V3(0, 0, 0); // a box window [x0, x1, y0, y1, z0] (open toward +z) as 5 clip planes (clipIntersection), scaled by cut 0..1
+  return [new THREE.Plane(V3(-1, 0, 0), 0), new THREE.Plane(V3(1, 0, 0), 0), new THREE.Plane(V3(0, -1, 0), 0), new THREE.Plane(V3(0, 1, 0), 0), new THREE.Plane(V3(0, 0, -1), 0)]; };
+function gsSetBox(pl, B, k, M) { const [x0, x1, y0, y1, z0] = B, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, kk = Math.max(.0001, k);
+  pl[0].set(V3(-1, 0, 0), cx - (cx - x0) * kk); pl[1].set(V3(1, 0, 0), -(cx + (x1 - cx) * kk)); pl[2].set(V3(0, -1, 0), cy - (cy - y0) * kk); pl[3].set(V3(0, 1, 0), -(cy + (y1 - cy) * kk)); pl[4].set(V3(0, 0, -1), z0 + (k > .001 ? 0 : 50));
+  if (M) pl.forEach(q => q.applyMatrix4(M)); }
+const clipM = (m, pl) => { const c = m.clone(); c.clippingPlanes = pl; c.clipIntersection = true; c.side = THREE.DoubleSide; return c; };
+function gsCar(color) { const g = new THREE.Group(), paint = new THREE.MeshStandardMaterial({ color: col(color), metalness: .55, roughness: .32 }), pl = gsBox();
+  const bodyM = clipM(paint, pl), glass = new THREE.MeshStandardMaterial({ color: col('#1d2a33'), metalness: .6, roughness: .08 }), dark = std('#1b1c1e', { r: .7 }), chrome = std('#c9ccd0', { m: .9, r: .25 });
+  const sh = new THREE.Shape(); sh.moveTo(-2.25, .32); sh.lineTo(-2.25, .78); sh.quadraticCurveTo(-2.22, .9, -2.05, .93); sh.lineTo(-1.2, .96); sh.quadraticCurveTo(-.95, 1.25, -.72, 1.41); sh.quadraticCurveTo(-.15, 1.47, .45, 1.43);
+  sh.quadraticCurveTo(.8, 1.2, 1.15, .99); sh.lineTo(2.1, .84); sh.quadraticCurveTo(2.27, .8, 2.27, .6); sh.lineTo(2.22, .32); sh.lineTo(1.78, .3); sh.absarc(1.4, .3, .38, 0, Math.PI, false); sh.lineTo(-1.02, .3); sh.absarc(-1.4, .3, .38, 0, Math.PI, false); sh.lineTo(-2.25, .32);
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 1.7, bevelEnabled: true, bevelThickness: .08, bevelSize: .05, bevelSegments: 3, curveSegments: 10 }); geo.translate(0, 0, -.85);
+  const body = new THREE.Mesh(geo, bodyM); g.add(body);
+  const gs2 = new THREE.Shape(); gs2.moveTo(-1.12, .99); gs2.quadraticCurveTo(-.92, 1.24, -.72, 1.36); gs2.quadraticCurveTo(-.15, 1.42, .42, 1.38); gs2.quadraticCurveTo(.75, 1.18, 1.06, 1.0); gs2.closePath();
+  const gw = new THREE.Mesh(new THREE.ExtrudeGeometry(gs2, { depth: 1.87, bevelEnabled: false }), glass); gw.position.z = -.935; g.add(gw);
+  for (const [a, b] of [[[1.15, .99], [.45, 1.43]], [[-.72, 1.41], [-1.2, .96]]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), pane = new THREE.Mesh(new THREE.PlaneGeometry(L * .92, 1.5), glass), xa = V3(b[0] - a[0], b[1] - a[1], 0).normalize(), ya = V3(0, 0, 1), za = xa.clone().cross(ya);
+    pane.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xa, ya, za)); pane.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0).addScaledVector(za, .014); g.add(pane); }
+  for (const s of [-1, 1]) { const seam = box(.012, .55, .004, dark); seam.position.set(-.05, .72, s * .936); g.add(seam); const s2 = seam.clone(); s2.position.x = -1.0; g.add(s2);
+    const hdl = box(.14, .025, .02, chrome); hdl.position.set(-.25, .9, s * .94); g.add(hdl); const h2 = hdl.clone(); h2.position.x = -1.2; g.add(h2);
+    const mir = box(.08, .1, .16, paint); mir.position.set(.95, 1.04, s * 1.0); g.add(mir); }
+  const lampF = new THREE.MeshStandardMaterial({ color: '#fff8e8', emissive: '#fff2d0', emissiveIntensity: .6, roughness: .1 }), lampR = new THREE.MeshStandardMaterial({ color: '#b3121b', emissive: '#7a0a10', emissiveIntensity: .6, roughness: .2 });
+  for (const s of [-1, 1]) { const hl = box(.06, .1, .32, lampF); hl.position.set(2.27, .7, s * .62); g.add(hl); const tl = box(.05, .1, .34, lampR); tl.position.set(-2.29, .8, s * .62); g.add(tl); }
+  const bumper = box(.1, .16, 1.8, dark); bumper.position.set(2.29, .4, 0); g.add(bumper); const b2 = bumper.clone(); b2.position.x = -2.3; g.add(b2);
+  const grille = box(.02, .14, .8, std('#202326', { m: .5, r: .4 })); grille.position.set(2.3, .62, 0); g.add(grille);
+  const wheels = []; const tire = std('#161617', { r: .9 }), rim = std('#b9bdc2', { m: .85, r: .3 });
+  for (const x of [-1.4, 1.4]) for (const s of [-1, 1]) { const wg = new THREE.Group(); wg.position.set(x, .32, s * .8); const t = cyl(.32, .32, .22, tire, 24); t.rotation.x = Math.PI / 2; wg.add(t);
+    const rm = cyl(.2, .2, .225, rim, 16); rm.rotation.x = Math.PI / 2; wg.add(rm); for (let k = 0; k < 5; k++) { const sp = box(.03, .17, .01, std('#7d8186', { m: .8 })); sp.position.z = s * .116; sp.rotation.z = k / 5 * Math.PI * 2; sp.translateY(.08); wg.add(sp); }
+    g.add(wg); wheels.push(wg); }
+  // fuel door + filler neck (local: door at (-1.8, .85, .93), neck going in and down to the tank under the rear seat)
+  const FL = V3(-1.8, .85, .93), ND = V3(.25, -.45, -.85).normalize();
+  const door = new THREE.Group(); door.position.set(-1.8 - .09, .85, .955); g.add(door); const dp = box(.18, .16, .012, paint); dp.position.x = .09; door.add(dp);
+  const neckM = new THREE.MeshStandardMaterial({ color: '#9aa3a8', metalness: .6, roughness: .3, transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false });
+  const neck = cyl(.032, .032, .56, neckM, 14); neck.position.copy(FL).addScaledVector(ND, .28); neck.quaternion.setFromUnitVectors(V3(0, 1, 0), ND); g.add(neck);
+  const nFuelM = new THREE.MeshStandardMaterial({ color: '#e0a521', emissive: '#7a4a00', emissiveIntensity: .5, transparent: true, opacity: .9, roughness: .1 });
+  const nFuel = cyl(.027, .027, 1, nFuelM, 12); nFuel.quaternion.copy(neck.quaternion); g.add(nFuel);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.04, .008, 6, 16), chrome); ring.position.copy(FL); ring.quaternion.setFromUnitVectors(V3(0, 0, 1), ND.clone().negate()); g.add(ring);
+  const ctank = box(.9, .26, 1.2, std('#2d3033', { r: .6 })); ctank.position.set(-1.3, .36, 0); g.add(ctank);
+  shadowed(g); [neck, nFuel].forEach(m => { m.castShadow = false; });
+  return { g, pl, wheels, door, nFuel, FL, ND, bodyMats: [bodyM] }; }
+function gsTanker() { const g = new THREE.Group(), cabM = std('#d8dcdf', { m: .3, r: .35 }), alu = new THREE.MeshStandardMaterial({ color: '#d9dde0', metalness: .85, roughness: .22 }), dark = std('#1a1b1d', { r: .8 }), glass = std('#1d2a33', { m: .6, r: .08 });
+  // forward = local -x (cab at -x); +z side faces the island
+  const cab = box(1.7, 1.9, 2.4, cabM); cab.position.set(-3.15, 1.75, 0); g.add(cab); const ws = box(.04, .8, 2.2, glass); ws.position.set(-4.01, 2.15, 0); g.add(ws);
+  for (const s of [-1, 1]) { const sw = box(.9, .6, .03, glass); sw.position.set(-3.35, 2.2, s * 1.21); g.add(sw); }
+  const bmp = box(.15, .35, 2.45, dark); bmp.position.set(-4.05, .65, 0); g.add(bmp); const gr = box(.03, .6, 1.4, std('#3a3d40', { m: .6 })); gr.position.set(-4.02, 1.2, 0); g.add(gr);
+  const ch = box(7.6, .25, 1.0, dark); ch.position.set(.1, .75, 0); g.add(ch);
+  const tank = cyl(1.0, 1.0, 5.6, alu, 32); tank.rotation.z = Math.PI / 2; tank.scale.set(1, 1, .92); tank.position.set(.95, 1.95, 0); g.add(tank);
+  for (const s of [-1, 1]) { const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), alu); cap.scale.set(.92, .3, 1); cap.rotation.z = -s * Math.PI / 2; cap.position.set(.95 + s * 2.8, 1.95, 0); g.add(cap); }
+  for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.TorusGeometry(1.005, .02, 6, 32), std('#9ea3a8', { m: .8, r: .3 })); b.rotation.y = Math.PI / 2; b.scale.set(1, 1, 1); b.position.set(-1.4 + i * 1.55, 1.95, 0); g.add(b); }
+  for (let i = 0; i < 3; i++) { const lid = cyl(.25, .25, .08, std('#b8bcc0', { m: .8 })); lid.position.set(-.8 + i * 1.8, 2.95, 0); g.add(lid); }
+  for (const s of [-1, 1]) { const rail = box(5.4, .03, .03, std('#e0b21b', { r: .5 })); rail.position.set(.95, 3.25, s * .4); g.add(rail); }
+  const cab2 = box(.6, .5, 1.6, std('#55595e', { m: .5 })); cab2.position.set(3.75, .75, .4); g.add(cab2);           // rear valve cabinet
+  const wheels = []; for (const x of [-3.2, 1.6, 2.7, 3.6]) for (const s of [-1, 1]) { const w = cyl(.5, .5, .32, std('#151516', { r: .9 }), 22); w.rotation.x = Math.PI / 2; w.position.set(x, .5, s * 1.05); g.add(w); wheels.push(w);
+    const hb = cyl(.28, .28, .33, std('#a7abb0', { m: .8, r: .3 }), 14); hb.rotation.x = Math.PI / 2; hb.position.copy(w.position); g.add(hb); }
+  for (const s of [-1, 1]) { const fn = box(1.0, .06, .5, dark); fn.position.set(-3.2, 1.03, s * 1.05); g.add(fn); }
+  return { g, wheels, FILL: V3(4.02, .65, 1.15), VAP: V3(4.02, 1.05, 1.0) }; }
+function gsNozzle() { const g = new THREE.Group(), bodyM = std('#2b2d30', { m: .4, r: .4 }), steel = std('#c3c7cb', { m: .9, r: .22 }), red = std('#b01e1e', { r: .5 });
+  // local: spout tip at the origin pointing +z... the nozzle lies along -z from the tip; grip at (0, .05, -.27)
+  const sp = cyl(.011, .012, .25, steel, 12); sp.rotation.x = Math.PI / 2; sp.position.z = -.125; g.add(sp);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(.0045, 10), std('#050505')); hole.position.set(0, .0115, -.03); hole.rotation.x = -Math.PI / 2; g.add(hole);   // the small sensing hole near the tip
+  const ringH = new THREE.Mesh(new THREE.TorusGeometry(.0065, .0016, 5, 12), std('#e6c34a', { m: .6 })); ringH.position.copy(hole.position); ringH.rotation.x = -Math.PI / 2; g.add(ringH);
+  for (let i = 0; i < 4; i++) { const vh = new THREE.Mesh(new THREE.CircleGeometry(.003, 8), std('#111')); vh.position.set(0, -.0115, -.07 - i * .02); vh.rotation.x = Math.PI / 2; g.add(vh); } // vapour holes under the spout
+  const bd = box(.055, .085, .12, bodyM); bd.position.set(0, .02, -.29); g.add(bd); const grip = box(.045, .05, .15, std('#1f2124', { r: .6 })); grip.position.set(0, .07, -.38); grip.rotation.x = .25; g.add(grip);
+  const guard = new THREE.Mesh(new THREE.TorusGeometry(.055, .007, 6, 18, Math.PI), bodyM); guard.position.set(0, -.03, -.33); guard.rotation.set(0, Math.PI / 2, Math.PI); g.add(guard);
+  const trig = new THREE.Group(); trig.position.set(0, -.015, -.27); g.add(trig); const tl = box(.018, .014, .11, red); tl.position.set(0, 0, -.055); trig.add(tl);
+  const cuff = cyl(.022, .02, .06, steel, 10); cuff.rotation.x = Math.PI / 2; cuff.position.set(0, .06, -.47); g.add(cuff);
+  shadowed(g); return { g, trig, GRIP: V3(0, .05, -.33), HOSE: V3(0, .06, -.5), HOLE: V3(0, .012, -.03) }; }
+function gsBasis(z) { const zz = z.clone().normalize(), up = Math.abs(zz.y) > .97 ? V3(0, 0, 1) : V3(0, 1, 0), x = up.clone().cross(zz).normalize(), y = zz.clone().cross(x); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, zz)); }
+function gsPath(pts) { const P = pts.map(a => a.isVector3 ? a : V3(...a)), L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + P[i].distanceTo(P[i - 1]));
+  return { P, L: L[L.length - 1], at(s) { s = clamp(s, 0, L[L.length - 1]); let i = 1; while (i < L.length - 1 && L[i] < s) i++; const u = (s - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]); return P[i - 1].clone().lerp(P[i], u); } }; }
+function gasStation(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 931);
+  const N = p.notch || { x0: -2, x1: 2, y0: -2.6, z0: 4.8 }, ZF = p.zf ?? 7, C = V3(0, -1.6, 5.9), TR = .6, TL = 2.5, PZ = 6.05;
+  const add = (m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
+  const conc = new THREE.MeshStandardMaterial({ map: concreteTex(), color: col('#a9a59c'), roughness: .9 }), soilSec = new THREE.MeshStandardMaterial({ map: soilSectionTex(), roughness: .97 });
+  const steel = std('#55595d', { m: .6, r: .45 }), pvc = std('#3f6f8f', { r: .45, m: .1 }), white = std('#c6cac7', { r: .4, m: .15 }), green = std('#1f7a4d', { r: .45 }), dark = std('#202124', { r: .6 }), red = std('#c0201c', { r: .45 });
+  const fuelM = new THREE.MeshStandardMaterial({ color: '#c98d1c', emissive: '#4a2a00', emissiveIntensity: .18, roughness: .06, metalness: .1, transparent: true, opacity: .8 });
+  const topSoil = new THREE.MeshStandardMaterial({ map: TEX.realSoil?.diff || TEX.soilTop, color: col('#cfc2b2'), roughness: 1 });
+  // ---------- section: water table, gravel bed, fill (dynamic), plume, sheen ----------
+  const wTex = gsWaterTex(); wTex.repeat.set(10, 1); const water = new THREE.Mesh(new THREE.PlaneGeometry(p.islandW || 20, .42), new THREE.MeshStandardMaterial({ map: wTex, roughness: .2, metalness: .1, emissive: '#16405a', emissiveIntensity: .35 }));
+  add(water, 0, -3.36, ZF + .004);
+  wbox(g, N.x0 + .005, N.x1 - .005, N.y0, N.y0 + .15, N.z0 + .005, ZF - .005, new THREE.MeshStandardMaterial({ map: gsGravelTex(), roughness: .95 }));
+  const fillLo = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [soilSec, soilSec, topSoil, soilSec, soilSec, soilSec]), fillHi = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [soilSec, soilSec, topSoil, soilSec, soilSec, soilSec]);
+  g.add(fillLo); g.add(fillHi); fillLo.receiveShadow = fillHi.receiveShadow = true;
+  const setFill = (m, y0, y1, z1) => { const h = Math.max(.001, y1 - y0), d = Math.max(.001, z1 - N.z0 - .005), w = N.x1 - N.x0 - .01; m.visible = h > .01 && d > .01; if (!m.visible) return;
+    m.scale.set(w, h, d); m.position.set((N.x0 + N.x1) / 2, (y0 + y1) / 2, N.z0 + .005 + d / 2);
+    const U = m.geometry.attributes.uv, Pp = m.geometry.attributes.position, Nn = m.geometry.attributes.normal, D = p.islandDepth || 4.4, HW = (p.islandW || 20) / 2;
+    for (let i = 0; i < Pp.count; i++) { const x = Pp.getX(i) * w + m.position.x, y = Pp.getY(i) * h + m.position.y, z = Pp.getZ(i) * d + m.position.z; if (Math.abs(Nn.getY(i)) > .5) U.setXY(i, x / 3, z / 3); else if (Math.abs(Nn.getX(i)) > .5) U.setXY(i, (z + 7) / 4, (y + D) / D); else U.setXY(i, (x + HW) / 4, (y + D) / D); }
+    U.needsUpdate = true; };
+  const plume = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1), new THREE.MeshBasicMaterial({ map: gsPlumeTex(), transparent: true, depthWrite: false, opacity: 0 })); g.add(plume);
+  const sheen = new THREE.Mesh(new THREE.PlaneGeometry(1, .44), new THREE.MeshStandardMaterial({ color: '#6b4a1a', emissive: '#3a2400', emissiveIntensity: .4, transparent: true, opacity: 0, roughness: .1, depthWrite: false })); add(sheen, 0, -3.36, ZF + .007);
+  const pool = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), fuelM); g.add(pool);
+  const mound = new THREE.Mesh(new THREE.SphereGeometry(.75, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), topSoil); mound.scale.y = .55; add(mound, -3.65, 0, 6.45);
+  const stain = new THREE.Mesh(new THREE.CircleGeometry(.5, 24), new THREE.MeshBasicMaterial({ map: softDiscTex(), color: '#2a1a08', transparent: true, opacity: 0, depthWrite: false })); stain.rotation.x = -Math.PI / 2; add(stain, .45, N.y0 + .155, 6.3);
+  // ---------- steel tank (rusts, holes) on a crane chain ----------
+  const steelT = new THREE.Group(); g.add(steelT); const stM = new THREE.MeshStandardMaterial({ color: '#5d6266', metalness: .65, roughness: .42 });
+  { const sh = cyl(TR, TR, TL, stM, 32); sh.rotation.z = Math.PI / 2; steelT.add(sh); for (const s of [-1, 1]) { const cp = cyl(TR, TR, .04, stM, 32); cp.rotation.z = Math.PI / 2; cp.position.x = s * TL / 2; steelT.add(cp); }
+    for (const x of [-.9, .9]) { const lug = new THREE.Mesh(new THREE.TorusGeometry(.06, .015, 6, 12), stM); lug.position.set(x, TR + .05, 0); steelT.add(lug); }
+    for (const x of [-1.0, 0, 1.0]) { const wd = new THREE.Mesh(new THREE.TorusGeometry(TR + .004, .006, 4, 40), std('#4a4e52', { m: .6 })); wd.rotation.y = Math.PI / 2; wd.position.x = x; steelT.add(wd); } }
+  const rustM = new THREE.MeshStandardMaterial({ map: gsRustTex(), transparent: true, opacity: 0, roughness: .95, depthWrite: false }); { const rs = new THREE.Mesh(new THREE.CylinderGeometry(TR + .006, TR + .006, TL, 32, 1, true), rustM); rs.rotation.z = Math.PI / 2; steelT.add(rs); }
+  const holeT = canvasT(64, 64, (c, w) => { const q = rng(941); c.fillStyle = '#0a0705'; c.beginPath(); for (let i = 0; i <= 18; i++) { const a = i / 18 * 6.28, R = w * (.3 + q() * .16); c.lineTo(w / 2 + Math.cos(a) * R, w / 2 + Math.sin(a) * R); } c.fill();
+    c.strokeStyle = 'rgba(140,60,20,.9)'; c.lineWidth = 4; c.stroke(); });
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(.07, 18), new THREE.MeshBasicMaterial({ map: holeT, transparent: true })); const HA = -.45; hole.position.set(.45, Math.sin(HA) * (TR + .008), Math.cos(HA) * (TR + .008)); hole.rotation.x = -HA; steelT.add(hole);
+  const chain = new THREE.Group(); g.add(chain); { const cm = std('#3a3b3d', { m: .8, r: .4 }); for (const s of [-1, 1]) { const c1 = cyl(.012, .012, 1, cm, 6); c1.userData.s = s; chain.add(c1); } const top = cyl(.015, .015, 8, cm, 6); top.position.y = 4; top.userData.top = 1; chain.add(top);
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(.07, .018, 6, 12, Math.PI * 1.4), std('#d9a521', { m: .5 })); hook.userData.hook = 1; chain.add(hook); }
+  // ---------- fiberglass double-wall tank (cutaway windows), sensor, fuel inside ----------
+  const fgT = new THREE.Group(); g.add(fgT); const plO = gsBox(), plI = gsBox(), plF = [new THREE.Plane(V3(0, -1, 0), 0)];
+  const fOut = clipM(new THREE.MeshStandardMaterial({ map: gsFibreTex('#a38c5c'), roughness: .55, metalness: .05 }), plO), fIn = clipM(new THREE.MeshStandardMaterial({ map: gsFibreTex('#b8a982'), roughness: .5 }), plI);
+  { const so = new THREE.Mesh(new THREE.CylinderGeometry(TR, TR, TL, 40, 1, true), fOut); so.rotation.z = Math.PI / 2; fgT.add(so); const si = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, TL - .04, 40, 1, true), fIn); si.rotation.z = Math.PI / 2; fgT.add(si);
+    for (const s of [-1, 1]) { const eo = new THREE.Mesh(new THREE.SphereGeometry(TR, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), fOut); eo.scale.set(1, .28, 1); eo.rotation.z = -s * Math.PI / 2; eo.position.x = s * TL / 2; fgT.add(eo);
+      const ei = new THREE.Mesh(new THREE.SphereGeometry(.55, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), fIn); ei.scale.set(1, .24, 1); ei.rotation.z = -s * Math.PI / 2; ei.position.x = s * (TL / 2 - .02); fgT.add(ei); }
+    for (let i = 0; i < 6; i++) { const rb = new THREE.Mesh(new THREE.TorusGeometry(TR + .012, .022, 6, 40), fOut); rb.rotation.y = Math.PI / 2; rb.position.x = -1.05 + i * .42; fgT.add(rb); }
+    const mw = cyl(.16, .16, .12, fOut, 20); mw.position.set(-.75, TR + .03, PZ - C.z); fgT.add(mw); }
+  const fuelIn = new THREE.Mesh(new THREE.CylinderGeometry(.535, .535, TL - .1, 36), (() => { const m = fuelM.clone(); m.clippingPlanes = plF; return m; })()); fuelIn.rotation.z = Math.PI / 2; fgT.add(fuelIn);
+  const fuelTop = new THREE.Mesh(new THREE.PlaneGeometry(TL - .12, 1), new THREE.MeshStandardMaterial({ color: '#d39a2c', emissive: '#4a2a00', emissiveIntensity: .2, roughness: .04, metalness: .2, transparent: true, opacity: .9 })); fuelTop.rotation.x = -Math.PI / 2; fgT.add(fuelTop);
+  const SEN = V3(-.2, -.4, Math.sqrt(.575 * .575 - .16)); const senM = new THREE.MeshStandardMaterial({ color: '#2a2a2a', emissive: '#ff2a1a', emissiveIntensity: 0, roughness: .4 });
+  const sensor = cyl(.018, .018, .08, senM, 10); sensor.position.copy(SEN); sensor.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(0, SEN.y, SEN.z).normalize()); fgT.add(sensor);
+  const senWire = cyl(.004, .004, 1.2, dark, 4); senWire.position.set(-.2, .05, .58); senWire.rotation.x = .02; fgT.add(senWire); senWire.visible = false;
+  const drop = new THREE.Mesh(new THREE.SphereGeometry(.018, 10, 8), fuelM); drop.scale.y = 1.4; fgT.add(drop);
+  const beacon = new THREE.Group(); add(beacon, -2.55, 0, 6.85); { beacon.add(add(cyl(.025, .025, 1.1, std('#8a8d90', { m: .7 }), 8), 0, .55, 0)); } beacon.position.set(-2.55, 0, 6.85);
+  const beM = new THREE.MeshStandardMaterial({ color: '#c41a12', emissive: '#ff2010', emissiveIntensity: 0, transparent: true, opacity: .9, roughness: .2 }); const bdome = new THREE.Mesh(new THREE.SphereGeometry(.08, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), beM); bdome.position.y = 1.12; beacon.add(bdome);
+  const beL = new THREE.PointLight(0xff2a1a, 0, 3.5, 2); beL.position.y = 1.2; beacon.add(beL);
+  // ---------- pump, risers, valves, pipes (local = world) ----------
+  const pump = new THREE.Group(); g.add(pump); { const mo = cyl(.065, .065, .5, std('#7d8489', { m: .7, r: .35 }), 16); mo.position.y = .25; pump.add(mo); const sc = cyl(.07, .07, .08, steel, 16); sc.position.y = .54; pump.add(sc);
+    for (let i = 0; i < 6; i++) { const sl = box(.006, .05, .01, dark); const a = i / 6 * 6.28; sl.position.set(Math.cos(a) * .066, .06, Math.sin(a) * .066); sl.rotation.y = -a; pump.add(sl); } }
+  const PY0 = C.y - .5; // pump bottom
+  const pipe = (r0, m) => { const c = cyl(r0, r0, 1, m, 12); g.add(c); return c; };
+  const setPipe = (m, a, b) => { const d = b.clone().sub(a), L = d.length(); m.visible = L > .01; if (!m.visible) return; m.position.copy(a).addScaledVector(d, .5); m.scale.set(1, L, 1); m.quaternion.setFromUnitVectors(V3(0, 1, 0), d.normalize()); };
+  const riserA = pipe(.03, steel), drop1 = pipe(.03, steel), branch = pipe(.028, steel), riserB = pipe(.028, steel), vRet = pipe(.026, pvc), fillP = pipe(.045, steel), vapP = pipe(.035, pvc), rodM = pipe(.012, std('#d0d4d8', { m: .85, r: .25 }));
+  const valve = x => { const v = new THREE.Group(); add(v, x, -.36, PZ); v.add(box(.11, .1, .1, std('#b08d3a', { m: .7, r: .35 }))); const h = new THREE.Group(); h.position.z = .06; v.add(h); const lv = box(.022, .16, .02, red); lv.position.y = .07; h.add(lv); return { v, h }; };
+  const valA = valve(-.75), valB = valve(1.55);
+  const caps = []; for (const [x, k] of [[0, 'rod'], [.4, 'fill'], [.8, 'vap']]) { const cpG = new THREE.Group(); add(cpG, x, .18, PZ); const cp = cyl(.08, .08, .03, std(k === 'fill' ? '#d9a521' : k === 'vap' ? '#d36a1c' : '#7d8186', { m: .5, r: .4 }), 16); cp.position.y = .015; cpG.add(cp); caps.push(cpG); }
+  const floatM = new THREE.Mesh(new THREE.TorusGeometry(.045, .022, 8, 18), new THREE.MeshStandardMaterial({ color: '#e8e2d0', emissive: '#403a20', roughness: .5 })); floatM.rotation.x = Math.PI / 2; g.add(floatM);
+  const cablePts = [V3(0, -.3, PZ), V3(-1.98, -.3, PZ), V3(-2.05, .04, 6.45), V3(-4.9, .04, 6.45), V3(-4.9, .04, 1.75), V3(-6.3, .04, 1.75), V3(-6.3, 1.1, 1.62)], cable = gsPath(cablePts);
+  const cableG = new THREE.Group(); g.add(cableG); for (let i = 1; i < cablePts.length; i++) { if (i === 2) continue; const c = cyl(.012, .012, 1, std('#2b2d2f', { r: .6 }), 6); setPipe(c, cablePts[i - 1], cablePts[i]); g.remove(c); cableG.add(c); }
+  // ---------- forecourt: slab, curb (island), dispensers, office ----------
+  const slab = new THREE.Group(); g.add(slab); wbox(slab, N.x0, N.x1, -.2, .03, N.z0, ZF, conc, 3); wbox(slab, -4.6, N.x0, 0, .03, 1.4, ZF, conc, 3); wbox(slab, N.x1, 5.4, 0, .03, 1.4, ZF, conc, 3); wbox(slab, N.x0, N.x1, 0, .03, 1.4, N.z0, conc, 3);
+  const curb = new THREE.Group(); g.add(curb); wbox(curb, -1.8, 2.4, .03, .18, 5.6, 6.2, new THREE.MeshStandardMaterial({ map: concreteTex(), color: col('#b3afa6'), roughness: .85 }), 2);
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const st = box(.1, .152, .605, k % 2 ? std('#1d1d1d') : std('#e2b81c', { r: .5 })); st.position.set(s < 0 ? -1.75 + k * .1 : 2.35 - k * .1, .105, 5.9); curb.add(st); }
+  const dispTex = canvasT(128, 64, (c, w, h) => { c.fillStyle = '#0c1418'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(120,170,190,.35)'; c.lineWidth = 2; c.strokeRect(4, 4, w - 8, h - 8); }, [1, 1]);
+  const mkDisp = x => { const d = new THREE.Group(); d.position.set(x, .18, 6.15); g.add(d); const inner = new THREE.Group(); inner.position.z = -.25; d.add(inner);
+    inner.add(add(box(.92, .06, .52, dark), 0, .03, 0)); const cabinet = box(.9, .85, .5, white); cabinet.position.y = .485; inner.add(cabinet); g.remove(cabinet); inner.add(cabinet);
+    const band = box(.905, .1, .505, green); band.position.y = .95; inner.add(band); const head = box(.9, .52, .46, white); head.position.y = 1.27; inner.add(head); const top = box(.94, .1, .52, green); top.position.y = 1.58; inner.add(top);
+    for (const s of [-1, 1]) { const scr = new THREE.Mesh(new THREE.PlaneGeometry(.62, .3), new THREE.MeshStandardMaterial({ map: dispTex, roughness: .1, metalness: .3, emissive: '#0a1820' })); scr.position.set(0, 1.3, s * .232); if (s < 0) scr.rotation.y = Math.PI; inner.add(scr); }
+    const bars = []; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.PlaneGeometry(.5, .045), new THREE.MeshBasicMaterial({ color: ['#57d68c', '#5bc2f0', '#f0c64a'][i], toneMapped: false })); b.position.set(0, 1.38 - i * .075, s * .2335); if (s < 0) b.rotation.y = Math.PI; inner.add(b); bars.push(b); }
+    const hol = box(.12, .16, .07, dark); hol.position.set(-.2, .86, -.27); inner.add(hol);
+    // front door (on +z, hinge at -x) + meter behind it
+    const door = new THREE.Group(); door.position.set(-.44, .48, .252); inner.add(door); const dp = box(.86, .78, .015, std('#bfc3c0', { r: .4, m: .2 })); dp.position.x = .43; door.add(dp); const kn = box(.03, .06, .02, dark); kn.position.set(.8, 0, .012); door.add(kn);
+    const meter = new THREE.Group(); meter.position.set(0, .45, .12); inner.add(meter); meter.add(box(.26, .2, .16, std('#8d9296', { m: .7, r: .35 })));
+    const dial = new THREE.Group(); dial.position.set(0, .0, .085); meter.add(dial); { const dd = new THREE.Mesh(new THREE.CircleGeometry(.075, 28), std('#f2f2ee', { r: .3 })); dial.add(dd);
+      for (let i = 0; i < 8; i++) { const sp = box(.006, .065, .003, i ? std('#30343a') : red); sp.position.z = .002; sp.rotation.z = i / 8 * Math.PI * 2; sp.translateY(.035); dial.add(sp); } }
+    const pulser = cyl(.03, .03, .05, std('#3a6fb0', { m: .3 }), 12); pulser.rotation.x = Math.PI / 2; pulser.position.set(.18, .06, .02); meter.add(pulser);
+    const pin = cyl(.03, .03, .4, steel, 10); pin.position.set(0, .2, .06); inner.add(pin);
+    shadowed(d); bars.forEach(b => { b.castShadow = false; }); return { d, inner, door, dial, bars }; };
+  const DA = mkDisp(-.75), DB = mkDisp(1.55);
+  const hoseB = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(1.55, 1.8, 5.72), V3(1.55, 1.75, 5.5), V3(1.42, 1.1, 5.45), V3(1.35, .95, 5.6)].map(v => v.sub(V3(1.55, .18, 6.15)))), 20, .016, 6), dark); DB.d.add(hoseB);
+  const office = new THREE.Group(); g.add(office); { const pm = new THREE.MeshStandardMaterial({ map: gsPlasterTex(), roughness: .92 }), x0 = -8.5, x1 = -5.5, z0 = -1.0, z1 = 1.6;
+    holedWall(office, 'x', x0, x1, 0, 2.7, z1 - .15, z1, [[-7.6, -6.2, .9, 1.9], [-8.2, -7.75, 0, 2.05]], pm, 2); wbox(office, x0, x1, 0, 2.7, z0, z0 + .15, pm, 2); wbox(office, x0, x0 + .15, 0, 2.7, z0, z1, pm, 2); wbox(office, x1 - .15, x1, 0, 2.7, z0, z1, pm, 2);
+    wbox(office, x0 - .1, x1 + .1, 2.7, 2.86, z0 - .1, z1 + .15, std('#9aa0a3', { r: .6 })); wbox(office, -8.2, -7.75, 0, 2.05, z1 - .1, z1 - .06, std('#5a4a3a', { r: .6 }));
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0), new THREE.MeshStandardMaterial({ color: '#9fc4d6', transparent: true, opacity: .28, roughness: .05, metalness: .3, depthWrite: false })); gl.position.set(-6.9, 1.4, z1 - .05); office.add(gl);
+    wbox(office, -7.65, -6.15, .86, .9, z1 - .2, z1 + .06, std('#b9bcbe', { r: .5 })); wbox(office, -7.6, -6.2, 0, .75, z1 - .9, z1 - .3, std('#6d5a45', { r: .7 })); }
+  const screenG = new THREE.Group(); office.add(screenG); screenG.position.set(-6.9, 1.18, 1.2); screenG.add(box(.56, .36, .03, dark)); const scrM = new THREE.MeshBasicMaterial({ color: '#0d1a22', toneMapped: false });
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.5, .3), scrM); scr.position.z = .016; screenG.add(scr); const gaugeO = new THREE.Mesh(new THREE.PlaneGeometry(.16, .24), new THREE.MeshBasicMaterial({ color: '#7fd0ff', transparent: true, opacity: 0, toneMapped: false })); gaugeO.position.set(0, 0, .017); screenG.add(gaugeO);
+  const gaugeI = new THREE.Mesh(new THREE.PlaneGeometry(.13, .21), new THREE.MeshBasicMaterial({ color: '#0d1a22', toneMapped: false })); gaugeI.position.set(0, 0, .018); screenG.add(gaugeI);
+  const gaugeF = new THREE.Mesh(new THREE.PlaneGeometry(.13, 1), new THREE.MeshBasicMaterial({ color: '#f2b233', toneMapped: false })); gaugeF.position.set(0, 0, .019); screenG.add(gaugeF); screenG.add(add(box(.05, .12, .05, dark), 0, -.24, 0)); screenG.children[screenG.children.length - 1].position.set(0, -.24, 0);
+  const scrL = new THREE.PointLight(0x9fd8ff, 0, 2.2, 2); scrL.position.set(0, 0, .2); screenG.add(scrL);
+  // ---------- canopy, extinguishers, pylon ----------
+  const canopy = new THREE.Group(); g.add(canopy); const cols = []; for (const [x, z] of [[-3.2, 3.2], [3.8, 3.2], [-3.2, 6.7], [3.8, 6.7]]) { const c = box(.32, 4.6, .32, std('#b9bdbd', { m: .2, r: .4 })); c.position.set(x, 2.3, z); canopy.add(c); cols.push(c); }
+  const roof = new THREE.Group(); canopy.add(roof); wbox(roof, -3.7, 4.3, 4.6, 5.25, 2.75, 7.15, std('#c9ccc9', { r: .5 })); wbox(roof, -3.72, 4.32, 4.85, 5.0, 2.73, 7.17, green);
+  const lightM = new THREE.MeshStandardMaterial({ color: '#f6f6f0', emissive: '#fff6e0', emissiveIntensity: 0, roughness: .3 }); for (const x of [-2.2, -.4, 1.4, 3.1]) for (const z of [4.0, 5.9]) { const lp = new THREE.Mesh(new THREE.PlaneGeometry(.9, .5), lightM); lp.rotation.x = Math.PI / 2; lp.position.set(x, 4.595, z); roof.add(lp); }
+  const canL = [V3(-1.2, 4.3, 5.2), V3(2.4, 4.3, 5.2)].map(v => { const l = new THREE.PointLight(0xfff1d6, 0, 12, 1.6); l.position.copy(v); roof.add(l); return l; });
+  const ext = []; for (const x of [-1.5, 2.22]) { const e = new THREE.Group(); add(e, x, .18, 5.9); const bd = cyl(.085, .085, .48, std('#c4161c', { r: .35, m: .1 }), 16); bd.position.y = .24; e.add(bd); const tp = cyl(.03, .04, .06, dark, 10); tp.position.y = .51; e.add(tp);
+    const hd = box(.12, .025, .03, dark); hd.position.set(.03, .555, 0); e.add(hd); const ho = new THREE.Mesh(new THREE.TorusGeometry(.06, .009, 5, 10, Math.PI), dark); ho.position.set(.08, .4, 0); ho.rotation.z = -Math.PI / 2; e.add(ho); shadowed(e); ext.push(e); }
+  const pylon = new THREE.Group(); add(pylon, 5.0, 0, 6.2); pylon.add(add(box(.9, 4.4, .28, std('#c3c6c5', { r: .45 })), 0, 2.2, 0)); pylon.add(add(box(.92, .5, .3, green), 0, 4.2, 0));
+  const pyM = ['#57d68c', '#5bc2f0', '#f0c64a'].map(c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, transparent: true, opacity: .25 })); pyM.forEach((m, i) => { const pn = new THREE.Mesh(new THREE.PlaneGeometry(.66, .4), m); pn.position.set(0, 3.4 - i * .62, .145); pylon.add(pn); });
+  // ---------- demo tray (liquid does not burn, the vapour does) ----------
+  const demo = new THREE.Group(); add(demo, 3.05, .03, 6.62); { const tm = std('#8f9499', { m: .8, r: .3 }); demo.add(add(box(.5, .015, .34, tm), 0, .008, 0)); for (const [w, d, x, z] of [[.5, .01, 0, .17], [.5, .01, 0, -.17], [.01, .34, .25, 0], [.01, .34, -.25, 0]]) demo.add(add(box(w, .05, d, tm), x, .03, z));
+    const lq = new THREE.Mesh(new THREE.PlaneGeometry(.48, .32), new THREE.MeshStandardMaterial({ color: '#e7b12f', emissive: '#6a3f00', emissiveIntensity: .4, roughness: .02, metalness: .3 })); lq.rotation.x = -Math.PI / 2; lq.position.y = .035; demo.add(lq); }
+  demo.position.set(3.05, .03, 6.62);
+  // ---------- vehicles, nozzle + hose, hand tools ----------
+  const car = gsCar(p.carColor || '#5d6e86'); g.add(car.g);
+  const tk = gsTanker(); g.add(tk.g);
+  const noz = gsNozzle(); g.add(noz.g); let hoseA = null; const hoseM = std('#151617', { r: .55 });
+  const tankHose = [null, null]; const thM = [std('#141516', { r: .6 }), std('#c46a1e', { r: .5 })];
+  const shovel = new THREE.Group(); g.add(shovel); { const sh = cyl(.017, .017, 1.15, new THREE.MeshStandardMaterial({ map: grainTex(), color: col('#9a7a55'), roughness: .7 }), 8); sh.position.y = .575; shovel.add(sh);
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(.24, .28, .012), std('#6d7176', { m: .75, r: .4 })); bl.position.y = 1.29; shovel.add(bl); const gp = box(.13, .025, .03, std('#2b2b2b')); gp.position.y = 0; shovel.add(gp); }
+  const jerry = new THREE.Group(); g.add(jerry); { const jm = std('#b32019', { r: .4, m: .25 }); const jb = box(.17, .44, .34, jm); jb.position.y = -.22; jerry.add(jb); for (const z of [-.06, .06]) { const hb = box(.03, .03, .1, jm); hb.position.set(0, .02, z - .03); jerry.add(hb); }
+    const spout = cyl(.02, .02, .08, std('#2b2b2b'), 8); spout.position.set(0, -.02, .19); spout.rotation.x = .9; jerry.add(spout); }
+  const bucket = new THREE.Group(); g.add(bucket); { const bm = new THREE.MeshStandardMaterial({ color: '#a9aeb2', metalness: .8, roughness: .35, side: THREE.DoubleSide }); const pr = [[.11, 0], [.12, .02], [.145, .28], [.15, .29]].map(q => new THREE.Vector2(...q));
+    const b = new THREE.Mesh(new THREE.LatheGeometry(pr, 22), bm); b.position.y = -.31; bucket.add(b); const bt = new THREE.Mesh(new THREE.CircleGeometry(.11, 20), bm); bt.rotation.x = -Math.PI / 2; bt.position.y = -.3; bucket.add(bt);
+    const hd = new THREE.Mesh(new THREE.TorusGeometry(.15, .005, 4, 18, Math.PI), std('#6b6f73', { m: .8 })); hd.position.y = -.02; hd.scale.y = .2 / .15; bucket.add(hd); hd.position.y = -.2; hd.rotation.z = 0;
+    const bf = new THREE.Mesh(new THREE.CircleGeometry(.14, 20), fuelM); bf.rotation.x = -Math.PI / 2; bf.position.y = -.07; bf.name = 'bf'; bucket.add(bf); }
+  // ---------- particles ----------
+  const NDp = 170, drops = new THREE.InstancedMesh(new THREE.SphereGeometry(.014, 6, 4), new THREE.MeshStandardMaterial({ color: '#f0b22c', emissive: '#7a4a00', emissiveIntensity: .6, roughness: .05, transparent: true, opacity: .9 }), NDp); drops.frustumCulled = false; g.add(drops);
+  const NB = 230, beads = new THREE.InstancedMesh(new THREE.SphereGeometry(.022, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffb52a', toneMapped: false }), NB); beads.frustumCulled = false; g.add(beads);
+  const NV = 170, vbeads = new THREE.InstancedMesh(new THREE.SphereGeometry(.02, 8, 6), new THREE.MeshBasicMaterial({ color: '#bfe8ff', toneMapped: false, transparent: true, opacity: .95 }), NV); vbeads.frustumCulled = false; g.add(vbeads);
+  const Z0 = new THREE.Matrix4().makeScale(0, 0, 0); for (const im of [drops, beads, vbeads]) for (let i = 0; i < im.count; i++) im.setMatrixAt(i, Z0);
+  const wisps = Array.from({ length: 30 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: '#d6e4dc', transparent: true, depthWrite: false, opacity: 0 })); g.add(s); return { s, a: hr(i, 11), b: hr(i, 12), c: hr(i, 13) }; });
+  const flames = Array.from({ length: 9 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex(), color: '#ffffff', transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending })); g.add(s); return { s, a: hr(i, 21), b: hr(i, 22) }; });
+  const flameL = new THREE.PointLight(0xff8a2a, 0, 3, 2); g.add(flameL);
+  const mist = Array.from({ length: 8 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: '#f3d58a', transparent: true, depthWrite: false, opacity: 0 })); g.add(s); return { s, a: hr(i, 31) }; });
+  const puddle = new THREE.Mesh(new THREE.CircleGeometry(.5, 28), new THREE.MeshStandardMaterial({ color: '#c99a2a', emissive: '#4a2c00', roughness: .03, metalness: .4, transparent: true, opacity: .8, depthWrite: false })); puddle.rotation.x = -Math.PI / 2; g.add(puddle);
+  const puddleB = puddle.clone(); puddleB.material = puddle.material.clone(); g.add(puddleB);
+  // ---------- flow integrals (deterministic from t = 0) ----------
+  const DT = 1 / 30, NS = Math.ceil((p.dur || 120) / DT) + 2, ACC = new Float32Array(NS + 1); { let a = 0; for (let i = 0; i <= NS; i++) { ACC[i] = a; a += kv(p.flowA, i * DT, 0) * DT; } }
+  const acc = t => { const x = clamp(t / DT, 0, NS - 1), i = Math.floor(x); return lerp(ACC[i], ACC[i + 1], x - i); };
+  const pathKeys = (keys, t, fields) => { if (!keys) return null; let i = 0; while (i + 1 < keys.length && t >= keys[i + 1][0]) i++; const a = keys[i], b = keys[Math.min(i + 1, keys.length - 1)];
+    if (i + 1 >= keys.length || t <= a[0]) return a.slice(1); const u = sEase((t - a[0]) / Math.max(.001, b[0] - a[0])); return a.slice(1).map((v, k) => lerp(v, b[k + 1], u)); };
+  const distAlong = (keys, t) => { if (!keys) return 0; let d = 0; for (let i = 0; i + 1 < keys.length; i++) { const a = keys[i], b = keys[i + 1]; const L = Math.hypot(b[1] - a[1], (b[2] ?? 0) - (a[2] ?? 0)), fwd = Math.sign(((b[1] - a[1]) * Math.cos(a[3] || 0) - ((b[2] ?? 0) - (a[2] ?? 0)) * Math.sin(a[3] || 0)) || 1);
+    if (t >= b[0]) d += L * fwd; else { if (t > a[0]) d += L * fwd * sEase((t - a[0]) / (b[0] - a[0])); break; } } return d; };
+  const M4 = new THREE.Matrix4(), Qd = new THREE.Quaternion(), S1 = V3(1, 1, 1), P0 = V3(0, 0, 0);
+  const palm = (h) => { const L = LINK[p.by || 'att']; if (!L || !L.R) return null; return h === 'M' ? L.L.clone().add(L.R).multiplyScalar(.5) : L[h].clone(); };
+  const vis = (keys, t) => kv(keys, t, 0) > .5;
+  const HOL = V3(-.95, 1.0, 5.6), HOLD = V3(0, -.75, .66).normalize(), OUT = V3(-.75, 1.8, 5.7);
+  let lastHose = '';
+  g.userData.tick = t => {
+    const LKa = LINK[p.by || 'att'];
+    // --- pit fill, pool, plume, sheen, mound, contamination clean-up
+    const fTop = kv(p.fillTop, t, 0), fFront = kv(p.fillFront, t, ZF - .005), fHi = kv(p.fillHi, t, 0);
+    setFill(fillLo, N.y0 + .15, Math.min(fTop, -.95), fFront); setFill(fillHi, -.95, fTop, Math.max(fFront, fHi > .5 ? 5.95 : fFront)); if (fTop <= -.95) fillHi.visible = false;
+    const pk = kv(p.poolK, t, 0), pY = kv(p.poolY, t, fTop); pool.visible = pk > .01 && pY > fTop + .01; if (pool.visible) { pool.scale.set(N.x1 - N.x0 - .04, pY - fTop, ZF - N.z0 - .04); pool.position.set(0, (pY + fTop) / 2, (N.z0 + ZF) / 2); pool.material.opacity = .86 * pk; }
+    const sk = kv(p.seepK, t, 0), cl = kv(p.cleanK, t, 0), depth = Math.max(.01, (fTop - (-3.2)) * sk); plume.visible = sk > .01 && cl < .99; plume.scale.set(1, depth, 1); plume.position.set(0, fTop - depth / 2, ZF + .003); plume.material.opacity = .95 * (1 - cl);
+    const shk = kv(p.sheenK, t, 0) * (1 - cl); sheen.visible = shk > .01; sheen.scale.x = .5 + 5.5 * shk; sheen.material.opacity = .55 * clamp(shk * 2);
+    wTex.offset.x = -t * .03; const mk = kv(p.moundK, t, 0); mound.visible = mk > .02; mound.scale.set(mk, .55 * mk, mk);
+    // --- steel tank on the chain, rust, hole, leak
+    const sY = kv(p.steelY, t, 9); steelT.visible = sY < 8; steelT.position.set(C.x, sY, C.z); rustM.opacity = kv(p.rustK, t, 0); const hk = kv(p.holeK, t, 0); hole.visible = hk > .02; hole.scale.setScalar(Math.max(.01, hk));
+    stain.material.opacity = .7 * kv(p.leakK, t, 0) * (sY < C.y + .05 ? 1 : 0); stain.scale.setScalar(.3 + .9 * kv(p.leakK, t, 0));
+    const fY = kv(p.fgY, t, 9); fgT.visible = fY < 8; fgT.position.set(C.x, fY, C.z);
+    const hangY = Math.max(sY < 8 && sY > C.y + .02 ? sY : -99, fY < 8 && fY > C.y + .02 ? fY : -99); chain.visible = hangY > -50;
+    if (chain.visible) chain.children.forEach(c => { if (c.userData.top) c.position.set(0, hangY + 1.25 + 4, C.z); else if (c.userData.hook) c.position.set(0, hangY + 1.2, C.z); else { setPipe(c, V3(c.userData.s * .9, hangY + TR + .08, C.z), V3(0, hangY + 1.22, C.z)); } });
+    // --- fiberglass windows, fuel level, sensor, drop, alarm
+    const ck = kv(p.cutK, t, 0); fgT.updateWorldMatrix(true, false);
+    gsSetBox(plO, [-1.0, 1.0, -.5, .48, .12], ck, fgT.matrixWorld); gsSetBox(plI, [-.9, .9, -.3, .42, .18], ck, fgT.matrixWorld);
+    const lv = kv(p.fuelK, t, 0), yF = -.535 + 1.07 * lv; fuelIn.visible = fuelTop.visible = lv > .01; plF[0].set(V3(0, -1, 0), fY + yF); fuelTop.position.y = yF; fuelTop.scale.y = 2 * Math.sqrt(Math.max(0, .535 * .535 - yF * yF)) - .01;
+    const snk = kv(p.sensorK, t, 0), alk = kv(p.alarmK, t, 0), flash = alk * (.5 + .5 * Math.sign(Math.sin(t * 14))); senM.emissiveIntensity = .6 * snk + 3.5 * flash; senM.emissive.set(alk > .05 ? '#ff2a1a' : '#38ff7a');
+    const dk = kv(p.dropK, t, 0); drop.visible = dk > .02 && dk < .99; if (drop.visible) { const a = lerp(.35, Math.atan2(SEN.y, SEN.z), dk); drop.position.set(-.2, Math.sin(a) * .575, Math.cos(a) * .575); }
+    const bk = kv(p.beaconK, t, 0); beacon.visible = bk > .01; beacon.scale.setScalar(Math.max(.01, bk)); beM.emissiveIntensity = 3 * flash; beL.intensity = 6 * flash;
+    // --- pump, risers, pipes, valves, caps, rod + float, cable
+    const pmk = kv(p.pumpK, t, 0); pump.visible = pmk > .01; const pumpY = lerp(-1.0, PY0, pmk); pump.position.set(-.75, pumpY, PZ);
+    const topR = pumpY + .58; if (pmk > .01 && topR < C.y + TR + .09) setPipe(drop1, V3(-.75, topR, PZ), V3(-.75, C.y + TR + .1, PZ)); else drop1.visible = false;
+    const rk = kv(p.riserK, t, 0); const rTop = lerp(C.y + TR + .1, .2, rk); riserA.visible = rk > .01; if (rk > .01) setPipe(riserA, V3(-.75, C.y + TR + .1, PZ), V3(-.75, rTop, PZ));
+    const brk = kv(p.branchK, t, 0); branch.visible = riserB.visible = brk > .01; if (brk > .01) { setPipe(branch, V3(-.75, -.45, PZ), V3(lerp(-.75, 1.55, brk), -.45, PZ)); setPipe(riserB, V3(1.55, -.45, PZ), V3(1.55, lerp(-.45, .2, brk), PZ)); }
+    valA.v.visible = rk > .9; valB.v.visible = brk > .9; valB.h.rotation.z = -Math.PI / 2 * kv(p.valveB, t, 0) * (1 + .12 * Math.sin(clamp((t - (p.valveT || 0)) * 3) * Math.PI));
+    const vrk = kv(p.vretK, t, 0); vRet.visible = vrk > .01; if (vrk > .01) setPipe(vRet, V3(-.5, .2, PZ + .02), V3(-.5, lerp(.2, C.y + TR - .05, vrk), PZ + .02));
+    const fpk = kv(p.fillPK, t, 0); fillP.visible = fpk > .01; if (fpk > .01) setPipe(fillP, V3(.4, .2, PZ), V3(.4, lerp(.2, C.y - .45, fpk), PZ));
+    const vpk = kv(p.vapPK, t, 0); vapP.visible = vpk > .01; if (vpk > .01) setPipe(vapP, V3(.8, C.y + TR - .05, PZ), V3(.8, lerp(C.y + TR - .05, .2, vpk), PZ));
+    caps[0].visible = kv(p.rodCap, t, 0) > .5; caps[1].visible = fpk > .95; caps[2].visible = vpk > .95;
+    let rodTop = null; const rm = kv(p.rodMode, t, 0); // 0 hidden, 1 in the R palm (vertical below it), 2 set in the tank (slides to its seat)
+    if (rm > .5 && rm < 1.5) { const P = palm('R'); if (P) rodTop = P.clone(); } else if (rm >= 1.5) rodTop = V3(0, kv(p.rodY, t, .25), PZ);
+    rodM.visible = !!rodTop; if (rodTop) setPipe(rodM, rodTop, rodTop.clone().add(V3(0, -2.35, 0)));
+    const fl = fgT.position.y + yF; floatM.visible = !!rodTop && rodTop.y - 2.35 < fl && rodTop.y > fl; if (floatM.visible) floatM.position.set(rodTop.x, fl + .01, rodTop.z);
+    const cbk = kv(p.cableK, t, 0); cableG.visible = cbk > .01;
+    // --- forecourt pieces rising
+    const slk = kv(p.slabK, t, 0); slab.visible = slk > .01; slab.scale.set(1, Math.max(.01, slk), 1); slab.position.y = (1 - slk) * -.05;
+    const stk = kv(p.standK, t, 0); curb.visible = DA.d.visible = DB.d.visible = stk > .01; const pop = s => s < 1 ? s * (1 + .12 * Math.sin(s * Math.PI)) : 1;
+    curb.scale.y = Math.max(.01, clamp(stk * 2)); DA.d.scale.setScalar(Math.max(.01, pop(clamp(stk * 1.4 - .2)))); DB.d.scale.setScalar(Math.max(.01, pop(clamp(stk * 1.4 - .4))));
+    const ofk = kv(p.officeK, t, 0); office.visible = ofk > .01; office.scale.set(1, Math.max(.01, pop(ofk)), 1);
+    DA.door.rotation.y = -1.75 * kv(p.doorK, t, 0); const A = acc(t); DA.dial.rotation.z = -A * 9; DA.bars.forEach((b, i) => { const s = clamp(((A * [.9, .45, .3][i % 3]) % 1) + .02); b.scale.x = s; b.position.x = -.25 * (1 - s) * (i < 3 ? 1 : -1); });
+    DB.bars.forEach((b, i) => { b.scale.x = .6 - (i % 3) * .15; });
+    const tb = kv(p.tiltB, t, 0); DB.d.rotation.x = tb;
+    // --- car: path, wheels, door, cutaway, neck fuel
+    const cp = pathKeys(p.carK, t); car.g.visible = vis(p.carVis, t) && !!cp; if (cp) { car.g.position.set(cp[0], 0, cp[1]); car.g.rotation.y = cp[2] || 0; const d = distAlong(p.carK, t); car.wheels.forEach(w => { w.rotation.z = -d / .32; }); }
+    car.g.updateWorldMatrix(true, false); const cwk = kv(p.carCutK, t, 0); gsSetBox(car.pl, [-2.2, -1.2, .5, 1.0, .45], cwk, car.g.matrixWorld);
+    car.door.rotation.y = -1.3 * kv(p.fuelDoor, t, 0); const nfk = kv(p.neckK, t, 0); car.nFuel.visible = nfk > .02 && cwk > .05; if (car.nFuel.visible) { const L = .56 * nfk; car.nFuel.scale.set(1, L, 1); car.nFuel.position.copy(car.FL).addScaledVector(car.ND, .56 - L / 2); }
+    const Fw = car.g.localToWorld(car.FL.clone()), NDw = car.ND.clone().applyQuaternion(car.g.quaternion);
+    // --- nozzle: holster | 'R' palm | 'F' in the filler; trigger; hose rebuilt along a sag curve
+    const nk = p.nozzle || [[0, 'H']]; let i = 0; while (i + 1 < nk.length && t >= nk[i + 1][0]) i++;
+    const place = pl => { if (pl === 'F') { const z = NDw.clone(), q = gsBasis(z), tip = Fw.clone().addScaledVector(NDw, .1); return { tip, q }; }
+      if (pl === 'R' || pl === 'U') { const P = palm('R'); const yaw = LKa?.yaw || 0; if (P) { const z = pl === 'U' ? V3(Math.sin(yaw) * .7, .7, Math.cos(yaw) * .7) : V3(Math.sin(yaw) * .75, -.66, Math.cos(yaw) * .75); const q = gsBasis(z); return { tip: P.clone().sub(noz.GRIP.clone().applyQuaternion(q)), q }; } }
+      const q = gsBasis(HOLD); return { tip: HOL.clone(), q }; };
+    { const cur = place(nk[i][1]), prev = place(nk[Math.max(0, i - 1)][1]), e = i ? sEase((t - nk[i][0]) / (nk[i][2] || .35)) : 1; noz.g.position.copy(prev.tip).lerp(cur.tip, e); noz.g.quaternion.copy(prev.q).slerp(cur.q, e); }
+    noz.trig.rotation.x = -.35 * kv(p.trigK, t, 0); { const jt = [].concat(p.clickT || []).reduce((s0, c) => s0 + (t > c ? Math.exp(-(t - c) * 9) * Math.sin((t - c) * 40) : 0), 0); noz.g.translateY(.006 * jt); noz.trig.rotation.x += .12 * jt; }
+    noz.g.visible = stk > .3; const H = noz.g.localToWorld(noz.HOSE.clone()), tipW = noz.g.position.clone(), holeW = noz.g.localToWorld(noz.HOLE.clone());
+    let hoseCurve = null; if (noz.g.visible) { const P1 = OUT.clone().add(V3(0, .05, -.3)), P2 = OUT.clone().lerp(H, .55).add(V3(0, -.55, 0)); P2.y = Math.max(.12, P2.y); hoseCurve = new THREE.CatmullRomCurve3([OUT, P1, P2, H]);
+      const key = H.toArray().map(v => v.toFixed(3)).join(); if (key !== lastHose) { lastHose = key; if (hoseA) { g.remove(hoseA); hoseA.geometry.dispose(); } hoseA = new THREE.Mesh(new THREE.TubeGeometry(hoseCurve, 28, .016, 6), hoseM); hoseA.castShadow = true; g.add(hoseA); } } else if (hoseA) hoseA.visible = false;
+    if (hoseA) hoseA.visible = noz.g.visible;
+    // --- tanker + its hoses
+    const tp = pathKeys(p.tankK, t); tk.g.visible = vis(p.tankVis, t) && !!tp; if (tp) { tk.g.position.set(tp[0], 0, p.tankZ ?? 3.6); const d = distAlong(p.tankK.map(k => [k[0], k[1], 0, Math.PI]), t); tk.wheels.forEach(w => { w.rotation.y = -d / .5; }); }
+    tk.g.updateWorldMatrix(true, false); const TF = tk.g.localToWorld(tk.FILL.clone()), TV = tk.g.localToWorld(tk.VAP.clone()), CF = V3(.4, .23, PZ), CV = V3(.8, .23, PZ);
+    const thk = [kv(p.hose1K, t, 0), kv(p.hose2K, t, 0)]; const thC = [];
+    [[TF, CF], [TV, CV]].forEach(([a, b], k) => { const kk = thk[k]; if (tankHose[k]) { g.remove(tankHose[k]); tankHose[k].geometry.dispose(); tankHose[k] = null; } if (kk < .02 || !tk.g.visible) { thC.push(null); return; }
+      const end = a.clone().lerp(b, kk), mid = a.clone().lerp(end, .5); mid.y = Math.max(.07, Math.min(a.y, end.y) - .25); const crv = new THREE.CatmullRomCurve3([a, a.clone().add(V3(0, -.15, .25)), mid, end.clone().add(V3(0, .12, 0)), end]); thC.push(crv);
+      tankHose[k] = new THREE.Mesh(new THREE.TubeGeometry(crv, 24, k ? .035 : .045, 7), thM[k]); tankHose[k].castShadow = true; g.add(tankHose[k]); });
+    // --- canopy, lights, extinguishers, pylon, office screen
+    const cnk = kv(p.canopyK, t, 0); canopy.visible = cnk > .01; cols.forEach(c => { c.scale.y = Math.max(.01, clamp(cnk * 1.6)); c.position.y = 2.3 * c.scale.y; }); roof.visible = cnk > .55; roof.position.y = (1 - clamp((cnk - .55) / .45)) * 2.5;
+    const lk = kv(p.lightK, t, 0); lightM.emissiveIntensity = 2.2 * lk; canL.forEach(l => { l.intensity = 9 * lk; });
+    ext.forEach((e, k) => { const ek = kv(p.extK, t - k * .35, 0); e.visible = ek > .01; e.scale.setScalar(Math.max(.01, pop(ek))); });
+    const pyk = kv(p.pylonK, t, 0); pylon.visible = pyk > .01; pylon.scale.set(1, Math.max(.01, pop(pyk)), 1); pyM.forEach((m, k) => { m.opacity = .25 + .75 * clamp(kv(p.pylonLit, t - k * .25, 0)); });
+    const sck = kv(p.screenK, t, 0); scrM.color.set('#0d1a22').lerp(col('#123447'), sck); gaugeO.material.opacity = sck; gaugeF.visible = sck > .02; gaugeI.visible = sck > .02; gaugeF.scale.y = Math.max(.001, .21 * lv); gaugeF.position.y = -.105 + .105 * lv; scrL.intensity = 1.2 * sck;
+    const dmk = kv(p.demoK, t, 0); demo.visible = dmk > .01; demo.scale.setScalar(Math.max(.01, pop(dmk)));
+    // --- hand tools riding the palms
+    const shv = kv(p.shovelK, t, 0) > .5, M = palm('M'); shovel.visible = shv && !!M; if (shovel.visible) { const tg = V3(...(p.digAt || [-1.4, 0, 6.2])); tg.y = Math.max(fTop - .1, N.y0 + .3); const d = tg.clone().sub(M).normalize(); shovel.position.copy(M).addScaledVector(d, -.42); shovel.quaternion.setFromUnitVectors(V3(0, 1, 0), d); }
+    const jv = kv(p.jerryK, t, 0) > .5; jerry.visible = jv && !!M; let jSpout = null; if (jerry.visible) { jerry.position.copy(M); jerry.rotation.set(0, LKa.yaw, 0); jerry.rotateX(1.3 * kv(p.jerryPour, t, 0)); jerry.updateWorldMatrix(true, false); jSpout = jerry.localToWorld(V3(0, -.04, .24)); }
+    const bv = kv(p.bucketK, t, 0) > .5, PR = palm('R'); bucket.visible = bv && !!PR; let bLip = null; if (bucket.visible) { const pm = kv(p.bucketPour, t, 0); const at = pm > .02 ? palm('M') : PR; bucket.position.copy(at); bucket.rotation.set(0, LKa.yaw, 0); bucket.rotateX(1.5 * pm);
+      bucket.getObjectByName('bf').visible = kv(p.bucketFull, t, 0) > .5; bucket.updateWorldMatrix(true, false); bLip = pm > .5 ? bucket.localToWorld(V3(0, -.02, .15)) : null; }
+    // --- drops: [0,40) pour streams (jerrycan, bucket), [40,70) leak + overflow, [70,170) fountain
+    const setD = (k, P, s = 1) => drops.setMatrixAt(k, P ? M4.compose(P, Qd.identity(), V3(s, s * 1.6, s)) : Z0);
+    for (let k = 0; k < 40; k++) { let P = null; const u = (t * 2.2 + k / 40) % 1;
+      if (jSpout && kv(p.jerryPour, t, 0) > .6) { const yEnd = pY > fTop ? pY : fTop; P = jSpout.clone(); P.x += .25 * u; P.y = lerp(jSpout.y, yEnd, u * u); P.z += (hr(k, 1) - .5) * .02; }
+      else if (bLip) { P = bLip.clone().lerp(Fw, u); P.y -= .08 * u * (1 - u); P.x += (hr(k, 2) - .5) * .015; }
+      setD(k, P); }
+    steelT.updateWorldMatrix(true, false); const lkk = kv(p.leakK, t, 0) * (sY < C.y + .05 ? 1 : 0), ovk = kv(p.overK, t, 0);
+    for (let k = 40; k < 70; k++) { let P = null; const u = (t * 1.6 + (k - 40) / 30) % 1;
+      if (lkk > .05 && k < 52) { const h0 = steelT.localToWorld(hole.position.clone()); P = h0.clone(); P.y = lerp(h0.y, N.y0 + .16, u * u); P.z += .02; }
+      else if (ovk > .05 && k >= 52) { P = Fw.clone().add(V3((hr(k, 3) - .5) * .05, 0, .04)); P.y = lerp(Fw.y, .02, u * u); P.z += .05 * u; }
+      setD(k, P, .8); }
+    const fnk = kv(p.fountK, t, 0), SRC = V3(1.55, .25, PZ);
+    for (let k = 70; k < NDp; k++) { let P = null; if (fnk > .03) { const ph = hr(k, 4), u = (t * .9 + ph) % 1, life = u * 1.15 * (.6 + .4 * fnk), vy = 6.4 * (.75 + .3 * hr(k, 5)) * Math.sqrt(fnk), a = hr(k, 6) * 6.28, vh = .55 * hr(k, 7);
+      P = SRC.clone().add(V3(Math.cos(a) * vh * life, vy * life - 4.9 * life * life, Math.sin(a) * vh * life)); if (P.y < .03) P = null; } setD(k, P, 1.1); }
+    drops.instanceMatrix.needsUpdate = true;
+    mist.forEach(o => { const u = (t * .5 + o.a) % 1; o.s.position.set(SRC.x + (o.a - .5) * .6, SRC.y + .4 + u * 1.6, SRC.z + (hr(o.a * 9, 1) - .5) * .5); o.s.scale.setScalar(.3 + u * .7); o.s.material.opacity = .35 * fnk * (1 - u); });
+    const pdk = kv(p.puddleK, t, 0); puddle.visible = pdk > .01; puddle.position.set(Fw.x + .05, .035, Math.max(Fw.z + .25, 4.75)); puddle.scale.set(.25 + .85 * pdk, .25 + .55 * pdk, 1);
+    const pbk = kv(p.puddleBK, t, 0); puddleB.visible = pbk > .01; puddleB.position.set(1.55, .19, 6.4); puddleB.scale.set(.3 + 1.1 * pbk, .25 + .5 * pbk, 1);
+    // --- beads: fuel flow (pump -> riser -> meter -> hose -> nozzle), tanker fill; vapour return (nozzle -> hose -> pipe -> tank), tanker vapour
+    const pA = gsPath([[-.75, PY0 + .1, PZ + .07], [-.75, topR, PZ + .07], [-.75, .2, PZ + .07], [-.75, .62, 5.95], [-.75, 1.75, 5.75], OUT]);
+    let bi = 0; const putB = (im, P) => { if (bi < im.count) im.setMatrixAt(bi++, P ? M4.compose(P, Qd.identity(), S1) : Z0); };
+    const flowA = kv(p.flowA, t, 0), showA = kv(p.beadA, t, 0); if (showA > .02) { const reach = pA.L * clamp(showA); for (let k = 0; k < 70; k++) { const s = ((k / 70) * pA.L + A * 1.6) % pA.L; putB(beads, s <= reach ? pA.at(s) : null); }
+      if (hoseCurve && flowA > .05 && kv(p.trigK, t, 0) > .3) for (let k = 0; k < 24; k++) putB(beads, hoseCurve.getPoint(((k / 24) + A * .9) % 1)); }
+    const fk = kv(p.fillFlow, t, 0); if (fk > .02 && thC[0]) { for (let k = 0; k < 26; k++) putB(beads, thC[0].getPoint(((k / 26) + t * .7) % 1)); const dp = gsPath([CF, [.4, C.y - .4, PZ + .05]]); for (let k = 0; k < 18; k++) putB(beads, dp.at(((k / 18) + t * .9) % 1 * dp.L)); }
+    while (bi < NB) putB(beads, null); beads.instanceMatrix.needsUpdate = true; bi = 0;
+    const vk = kv(p.vapFlow, t, 0); if (vk > .02 && hoseCurve) { const reach = clamp(vk); for (let k = 0; k < 24; k++) { const u = ((k / 24) + t * .5) % 1; putB(vbeads, u <= reach ? hoseCurve.getPoint(1 - u) : null); }
+      const vp = gsPath([OUT, [-.5, 1.7, 5.75], [-.5, .2, PZ + .06], [-.5, C.y + TR - .1, PZ + .06]]); for (let k = 0; k < 30; k++) { const u = ((k / 30) + t * .45) % 1; putB(vbeads, u <= clamp(vk * 1.3 - .3) ? vp.at(u * vp.L) : null); } }
+    const vrt = kv(p.vapRet, t, 0); if (vrt > .02 && thC[1]) { const vp = gsPath([[.8, C.y + TR - .1, PZ + .05], [.8, .2, PZ + .05], CV]); for (let k = 0; k < 18; k++) putB(vbeads, vp.at(((k / 18) + t * .6) % 1 * vp.L)); for (let k = 0; k < 24; k++) putB(vbeads, thC[1].getPoint(1 - (((k / 24) + t * .6) % 1))); }
+    const pul = kv(p.pulseK, t, 0); if (pul > .02) for (let k = 0; k < 8; k++) { const u = ((t - (p.pulseT || 0)) * .45 + k * .035) % 1; putB(vbeads, u >= 0 ? cable.at(u * cable.L).add(V3(0, .03, .02)) : null); }
+    while (bi < NV) putB(vbeads, null); vbeads.instanceMatrix.needsUpdate = true;
+    // --- vapour wisps: from the filler to the face (vapK), sucked into the nozzle (suckK), pushed out of the fill cap (ventK), over the demo tray (demoVap)
+    const vpK = kv(p.vapK, t, 0), suK = kv(p.suckK, t, 0), veK = kv(p.ventK, t, 0), dvK = kv(p.demoVap, t, 0), face = LKa?.beak || Fw.clone().add(V3(0, .7, .4));
+    wisps.forEach((o, k) => { const u = (t * (.35 + .2 * o.c) + o.a) % 1; let P = null, op = 0, sc = .12;
+      if (k < 14 && (vpK > .02 || suK > .02)) { if (suK > .02) { P = holeW.clone().add(V3((o.b - .5) * .3 * (1 - u), .25 * (1 - u) + .02, (o.c - .5) * .3 * (1 - u))); op = .55 * suK * (.3 + .7 * (1 - u)) * (1 - vpK * 0); sc = .06 + .1 * (1 - u); }
+        else { P = Fw.clone().lerp(face, u * .9).add(V3((o.b - .5) * .18 * u, Math.sin(u * 3 + o.c * 6) * .04, (o.c - .5) * .15 * u)); op = .6 * vpK * Math.sin(u * Math.PI); sc = .07 + .2 * u; } }
+      else if (k >= 14 && k < 22 && veK > .02) { P = CF.clone().add(V3((o.b - .5) * .3 * u, .1 + u * 1.3, (o.c - .5) * .3 * u)); op = .55 * veK * (1 - u); sc = .12 + .35 * u; }
+      else if (k >= 22 && dvK > .02) { const dp = demo.position; P = V3(dp.x + (o.b - .5) * .55, dp.y + .07 + u * .22, dp.z + (o.c - .5) * .4); op = .45 * dvK * Math.sin(u * Math.PI); sc = .14 + .12 * u; }
+      o.s.visible = !!P && op > .01; if (P) { o.s.position.copy(P); o.s.scale.setScalar(sc); o.s.material.opacity = op; } });
+    const flk = kv(p.flameK, t, 0); flames.forEach((o, k) => { const u = (t * 2.3 + o.a) % 1; o.s.visible = flk > .02; o.s.position.set(demo.position.x + (o.a - .5) * .42, demo.position.y + .2 + u * .25 * flk, demo.position.z + (o.b - .5) * .28); o.s.scale.set(.12 * flk, (.22 + .1 * Math.sin(t * 9 + k)) * flk, 1); o.s.material.opacity = .9 * flk * (1 - u * .6); });
+    flameL.position.set(demo.position.x, demo.position.y + .35, demo.position.z); flameL.intensity = 4 * flk * (1 + .15 * Math.sin(t * 17));
+    // --- links for stickers and the camera
+    g.updateWorldMatrix(true, false);
+    LINK.gs = { pit: V3(0, fTop, 6.2), pool: V3(0, Math.max(pY, fTop), ZF), water: V3(0, -3.36, ZF), tank: V3(0, fgT.visible ? fY : sY, ZF - .3), hole: steelT.localToWorld(hole.position.clone()), gap: fgT.localToWorld(SEN.clone()),
+      beacon: V3(-2.55, 1.2, 6.85), pump: V3(-.75, pumpY + .3, PZ), riser: V3(-.75, -.4, PZ), meter: DA.inner.localToWorld(V3(0, .45, .25)), tip: tipW, hole2: holeW, filler: Fw, puddle: puddle.position.clone(),
+      vap: Fw.clone().lerp(face, .5), vpipe: V3(-.5, -.5, PZ), fountain: SRC.clone().add(V3(0, 1.4, 0)), valveB: V3(1.55, -.36, PZ + .05), float: V3(0, fl, PZ), screen: screenG.getWorldPosition(V3(0, 0, 0)),
+      fillCap: CF, ventCap: CV, grip: noz.g.localToWorld(noz.GRIP.clone()), rodTop: rodTop ? rodTop.clone() : null, demo: demo.position.clone().add(V3(0, .05, 0)), flame: demo.position.clone().add(V3(0, .32, 0)), canopy: V3(.3, 4.6, 5), extA: V3(-1.5, .7, 5.9), extB: V3(2.22, .7, 5.9),
+      dispA: V3(-.75, 1.9, 5.9), dispB: V3(1.55, 1.9, 5.9), office: V3(-7, 1.4, 1.6), tanker: tk.g.position.clone() };
+  };
+  shadowed(g); [plume, sheen, pool, water, drops, beads, vbeads, puddle, puddleB, stain, fuelTop, fuelIn].forEach(m => { m.castShadow = false; }); fgT.traverse(m => { if (m.isMesh) m.castShadow = false; });
+  return g; }
+Object.assign(ASSETS, { gas_station: gasStation });
+Object.assign(RIG_POSES, { // gas station (Worker 1.75 m); dig / nozzle / rod poses (checked with the palm probe for plans/gas_station.mjs)
+  digUp: { adL: 1.35, adR: 1.35, fL: .75, fR: .55, eL: .6, eR: .9, sp: .25, hd: .15, hold: 1 },
+  digDn: { adL: 1.35, adR: 1.35, fL: .35, fR: .2, eL: .3, eR: .6, sp: .75, hd: .35, hold: 1 },
+  nozA: { adR: 1.3, fR: .62, eR: .5, fL: .08, eL: .2, sp: .1, hd: .2 },
+  nozB: { adR: 1.25, fR: .75, eR: .35, fL: .08, eL: .2, sp: .12, hd: .25 },
+  rodHi: { adR: 1.35, fR: .9, eR: .55, fL: .1, eL: .2, sp: .08, hd: .35 },
+  rodLo: { adR: 1.3, fR: .55, eR: .15, fL: .1, eL: .2, sp: .6, hd: .4, hL: .5, hR: .5, kL: .8, kR: .8 },
+  nozUp: { adR: 1.0, fR: 1.1, eR: .6, fL: .1, eL: .3, ht: .2, sp: -.02 },
+  nozF1: { adR: 1.35, fR: .45, eR: .3, sp: .3, hd: .2, fL: .1, eL: .25 },
+  nozF2: { adR: 1.3, fR: .35, eR: .5, sp: .2, hd: .25, fL: .1, eL: .25 },
+  nozF3: { adR: 1.38, fR: .3, eR: .7, sp: .15, hd: .25, fL: .1, eL: .25 },
+  nozRecoil: { adR: 1.3, fR: .62, eR: .5, fL: .3, eL: .9, sp: -.1, hd: -.35, ht: .55 } });

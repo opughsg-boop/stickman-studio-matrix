@@ -352,3 +352,9 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** a mint close-up at elev .2 had 7.2 % of the frame above 205 (bright sky). **Fix:** elev .34.
 - Works: luma 81-144 on every beat; runner, snips, pot, basket, crates and the CTA hold read clearly.
 - Source: runs/mint_cabbage/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## Gas station (preview 2026-11-29, plans/gas_station.mjs)
+- **Mistake:** near-white materials (dispenser body #eef0ee, canopy, plaster, pale fiberglass) filling a close frame blew out 36-65 % of the pixels (luma 170-195) in 14 of 41 beats. **Fix:** keep large painted surfaces at or below #c9ccc9 and fuel emissive at .2; frame a 0.9 m dispenser at 3 m or more.
+- **Mistake:** 1.0-1.6 m side cameras on a nozzle held by a standing attendant put his forearm across the frame. **Fix:** 1.6-2.1 m from above (elev .4-.45, az .4-.75) so the neck cutaway and the tip read under the hand.
+- Works: palm probe put the nozzle grip 0.065 m from the right palm (pose nozF1); the bucket, shovel and rod ride the palms; the notch cutaway shows the soil layers and the water table clearly.
+- Source: runs/gas_station/sheet_preview.jpg (first pass) plus a per-frame luma count. Fixes applied after the one preview, not re-checked.

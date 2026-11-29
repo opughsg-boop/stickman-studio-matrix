@@ -121,6 +121,16 @@ for c in env_cfg.get('sfxCalls') or []:
     if c.get('dur'):                                                           # trim a long call, with a short fade-out
         clip = clip[:int(c['dur'] * SR)].copy(); fo = min(len(clip), int(SR * .25)); clip[-fo:] *= np.linspace(1, 0, fo)
     for t in c.get('times', []): put(clip, t, min(CALL_G, c.get('gain', CALL_G)))
+# electric pump hum (one plan only: env.sfxHum = [{start, end, gain}]): a soft low 100/150 Hz motor hum with slow wobble and
+# 0.6 s fades, low-passed by construction (pure low partials), capped at the bed level
+for c in env_cfg.get('sfxHum') or []:
+    s0, s1 = float(c['start']), float(c['end']); n = int(max(0, s1 - s0) * SR)
+    if n <= 0: continue
+    tt = np.arange(n) / SR; w = 1 + .04 * np.sin(2 * np.pi * .7 * tt)
+    hum = .6 * np.sin(2 * np.pi * 100 * tt * w) + .3 * np.sin(2 * np.pi * 150 * tt) + .12 * np.sin(2 * np.pi * 50 * tt)
+    f = min(n // 2, int(SR * .6)); env_ = np.ones(n); env_[:f] = np.linspace(0, 1, f); env_[-f:] = np.linspace(1, 0, f)
+    hum = hum * env_ / (np.max(np.abs(hum)) + 1e-9)
+    put(hum, s0, min(BED_G, c.get('gain', BED_G)))
 # hand sickle through clover stems (one plan only: env.sfxCuts = {times, gain}): a dark low swish plus a few fibrous snaps,
 # all low-passed, so it never turns into the rejected hissy whoosh
 def sickle_cut():
