@@ -10,7 +10,7 @@
     <application
         android:allowBackup="false"
         android:label="مواقيت الصلاة"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar"
+        android:theme="@style/Theme.AppCompat.NoActionBar"
         android:supportsRtl="true">
 
         <activity
