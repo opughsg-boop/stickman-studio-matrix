@@ -2600,7 +2600,8 @@ function rigPerson(p = {}) { const g = new THREE.Group(), mover = new THREE.Grou
     mover.rotation.z = st.gait === 'shuffle' ? .03 * Math.sin(st.dist / .5 * Math.PI * 2) : 0; rig.apply(P);
     if (p.link) { rig.w.updateWorldMatrix(true, true); const pa = s => { const h = rig.w.getObjectByName('Hand' + s), m = rig.w.getObjectByName('Middle2' + s); return h ? h.getWorldPosition(new THREE.Vector3()).lerp(m ? m.getWorldPosition(new THREE.Vector3()) : h.getWorldPosition(new THREE.Vector3()), .5) : null; };
       const hb = rig.w.getObjectByName('Head'), beak = hb ? hb.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(Math.sin(st.yaw) * .13, .02, Math.cos(st.yaw) * .13)) : null;
-      LINK[p.link] = { L: pa('L'), R: pa('R'), yaw: st.yaw, pos: st.pos.clone(), beak }; } // beak = mouth point (call_arcs when a person speaks) // palms for props carried between the hands (salt block)
+      LINK[p.link] = { L: pa('L'), R: pa('R'), yaw: st.yaw, pos: st.pos.clone(), beak };
+      if (p.backpack) { const cb = rig.w.getObjectByName('Chest'), nb = rig.w.getObjectByName('Neck'); if (cb && nb) { LINK[p.link].chest = cb.getWorldPosition(new THREE.Vector3()); LINK[p.link].neck = nb.getWorldPosition(new THREE.Vector3()); } } }  // backpack (opt-in, cotton sprayer) // beak = mouth point (call_arcs when a person speaks) // palms for props carried between the hands (salt block)
     const hid = kv(p.hideK, t, 0) > .5; mover.visible = !hid;
     if (csh) { csh.position.set(st.pos.x, st.pos.y + .015, st.pos.z); csh.visible = !hid && (!p.noShadowAbove || st.pos.y < p.noShadowAbove); } };
   return g; }
@@ -8456,9 +8457,9 @@ function brSack(p = {}) { const g = new THREE.Group(), W = p.w || .44, D = p.d |
   const fill = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshStandardMaterial({ color: col('#a97c48'), roughness: .9 })); fill.scale.set(W / 2 * .96, D / 2 * .96, 1); fill.rotation.x = -Math.PI / 2; fill.position.y = H - .04; g.add(fill);
   const pel = brPellets(260, 897, r => { const a = r() * 6.28, d = Math.sqrt(r()); return [Math.cos(a) * d * W / 2 * .9, H - .035 + (1 - d * d) * .025 + r() * .004, Math.sin(a) * d * D / 2 * .9]; }); g.add(pel);
   g.add(contactShadow(W * .62, D * .7, .45)); return shadowed(g); }
-const BR_KIND = { pellet: BR_FEED, soy: ['#c9a873', '#d6b882', '#b89660', '#dcc296'], maize: ['#e9b23a', '#f1c552', '#d99c2a', '#f3cf6a'], redmaize: ['#7a0f22', '#951a2e', '#62102a', '#a8263a', '#84153a'], premix: ['#e8e2cf', '#c94b6a', '#7fae4a', '#f0d24a', '#dcd5c0'] };
+const BR_KIND = { pellet: BR_FEED, soy: ['#c9a873', '#d6b882', '#b89660', '#dcc296'], maize: ['#e9b23a', '#f1c552', '#d99c2a', '#f3cf6a'], redmaize: ['#7a0f22', '#951a2e', '#62102a', '#a8263a', '#84153a'], premix: ['#e8e2cf', '#c94b6a', '#7fae4a', '#f0d24a', '#dcd5c0'], cottonseed: ['#ece7da', '#ddd6c4', '#cfc7b2', '#f3efe4', '#b9ae96'] };
 function brHeap(p = {}) { const g = new THREE.Group(), R = p.r || .15, Hh = p.h || .07, n = p.n || 520, kind = p.kind || 'pellet';
-  const sz = kind === 'pellet' ? [.0035, .0035, .007] : kind.endsWith('maize') ? [.004, .0028, .0045] : kind === 'soy' ? [.004, .0012, .005] : [.0022, .0022, .0022];
+  const sz = kind === 'pellet' ? [.0035, .0035, .007] : kind.endsWith('maize') ? [.004, .0028, .0045] : kind === 'soy' ? [.004, .0012, .005] : kind === 'cottonseed' ? [.0042, .0034, .0058] : [.0022, .0022, .0022];
   const pel = brPellets(n, p.seed || 899, r => { const a = r() * 6.28, d = R * Math.sqrt(r()); return [Math.cos(a) * d, Hh * Math.max(0, 1 - (d / R) ** 1.5) * (.55 + .45 * r()) + .002, Math.sin(a) * d * .85]; }, BR_KIND[kind], sz);
   g.add(pel); const sh = contactShadow(R * 1.15, R * 1.05, .35); g.add(sh);
   let dirt = null, ring = null; if (p.dirt) { dirt = brPellets(220, 901, r => { const a = r() * 6.28, d = R * 1.25 * Math.sqrt(r()); return [Math.cos(a) * d, Hh * .8 * Math.max(0, 1 - (d / R / 1.2) ** 1.5) * r() + .002, Math.sin(a) * d * .85]; }, ['#4d3d2a', '#5a4834', '#3e3122', '#ece8dc', '#6b5a44'], [.003, .003, .004]); g.add(dirt);
@@ -9075,3 +9076,199 @@ Object.assign(ASSETS, { basil_plant: basilPlant, basil_scent: basilScent, pest_f
 Object.assign(RIG_POSES, { // basil picking (Farmer 1.75 m, track y -.55, facing +z at yaw 0; tuned with the palm probe for plans/basil_tomato.mjs)
   basilPick: { adL: 1.4, fL: -.3, eL: .9, adR: 1.57, fR: .15, eR: .33, sp: 1.14, hd: -.4, kL: 2.3, kR: 2.3, hL: 1.0, hR: 1.0 },              // R (-.084, .268, .357) at a basil tip
   basilDrop: { adL: 1.4, fL: -.3, eL: .9, adR: 1.01, fR: -.17, eR: -.01, sp: 1.29, hd: -.4, tw: -.09, kL: 2.3, kR: 2.3, hL: 1.0, hR: 1.0 } }); // R (-.361, .241, .083) over a basket / a can on the soil
+
+// ================= Cotton pack (2026-11-29, plans/cotton_field.mjs) =================
+// Real sizes (Egyptian long-staple cotton, Gossypium barbadense): plant 0.8-1.2 m, a conical bush on a reddish lower stem; palmate
+//   3-5 lobed leaves 10-15 cm wide (heart base, entire margin, 5 main veins) on 4-10 cm petioles in a 3/8 spiral; sympodial fruiting
+//   branches zig-zag out from the middle nodes (longest low); cream-yellow flowers early in the season; green bolls 3-4 cm (egg-shaped,
+//   pointed) that open into 4 dry brown carpels holding white lint locks ~5-6 cm across. Rows on soil ridges 0.7 m apart, plants ~0.4 m.
+// Cotton leafworm larva (Spodoptera littoralis): ~1-1.5 cm young, 3.5-4 cm grown, ~5 mm thick, soft green-grey with a pale yellow side
+//   stripe and dark dorsal marks; it hides and feeds on the soft leaf underside (windows first, then ragged holes).
+// ct_field: the field. plants [{x, z, h, seed, lod:'hi'|'lo', az, straight, sway, leafK, chewK, droopK, sproutK, bollK, bollS}] (local)
+//   plus rows {x0, x1, dx, zs, h, jit, skip:[[x0,x1,z0,z1]]} (lo plants); ridges [[z, x0, x1]] (ridgeH). Keys on the field (leafK
+//   fraction of leaves left, chewK fraction chewed, droopK 0..1 tired/wilted, sproutK regrowth at the top, bollK 0 green .. 1 all open,
+//   bollS boll size, flowerK) are the default for every plant without its own; lag s/m delays field keys along +x (a wave).
+// ct_leaf: one hero leaf (close-ups) attached at its object pos (the stem): size (blade width), yaw, el, pet, pel; chewK 0..1 (damage
+//   stages), flipK 0..1 (a breeze turns the blade up so its underside faces +z), lift {by, hand, t0, t1} (the blade tip rides the palm
+//   and the leaf turns over), cat {x, z, yaw, len, side 'under'|'top', crawlK, chewK, posK [[t, x, z]], pick {by, hand, t0, t1}, hideK}.
+// ct_sprayer: a 16 L knapsack sprayer on LINK[by] (needs the rig_person param backpack:true): tank on the back, hose, lance in the R palm
+//   (holsterK 1 = lance hung down the tank side), sprayK mist from the nozzle that drifts up and away in the heat; showK.
+const CTREG = {}; window.__ct = () => CTREG;
+const CT_LOBES = [[0, 1], [.8, .9], [-.8, .9], [1.55, .6], [-1.55, .6]];
+function ctR(th) { let s = 0; for (const [a, k] of CT_LOBES) s = Math.max(s, k * Math.exp(-(((th - a) / .36) ** 2))); return (.36 + .64 * s) * (.22 + .78 * sEase(clamp((Math.PI - Math.abs(th)) / .55))); }
+function ctOutline(w, h) { const cx = w / 2, cy = h * .594, R = w * .547, path = new Path2D();
+  for (let i = 0; i <= 220; i++) { const th = -Math.PI + i / 220 * 2 * Math.PI, r = ctR(th) * R * (1 + .008 * Math.sin(i * 1.7)), x = cx + Math.sin(th) * r, y = cy - Math.cos(th) * r; i ? path.lineTo(x, y) : path.moveTo(x, y); }
+  path.closePath(); return { path, cx, cy, R, by: cy + ctR(Math.PI) * R }; }
+function ctLeafTex(kind = 'top', stage = 0) { const key = 'ctLeaf_' + kind + stage; return SPR[key] ||= canvasT(256, 256, (c, w, h) => {
+  const r = rng(1201), r2 = rng(1301), r3 = rng(1351), r4 = rng(1371), { path, cx, cy, R, by } = ctOutline(w, h), under = kind === 'under', young = kind === 'young';
+  c.clearRect(0, 0, w, h); const gr = c.createRadialGradient(cx, by, 6, cx, cy, R * 1.05);
+  if (under) { gr.addColorStop(0, '#a9c486'); gr.addColorStop(1, '#8fae6c'); } else if (young) { gr.addColorStop(0, '#a6d468'); gr.addColorStop(1, '#86c04a'); } else { gr.addColorStop(0, '#5a9a34'); gr.addColorStop(.65, '#468529'); gr.addColorStop(1, '#3a7422'); }
+  c.fillStyle = gr; c.fill(path); c.save(); c.clip(path);
+  for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${r() < .5 ? '25,55,12' : '175,220,120'},${.025 + r() * .05})`; c.beginPath(); c.arc(r() * w, r() * h, 1 + r() * 4, 0, 6.3); c.fill(); }
+  const vein = under ? 'rgba(232,244,210,.95)' : 'rgba(196,230,150,.8)';
+  for (const [a] of CT_LOBES) { const L = ctR(a) * R * .94, tx = cx + Math.sin(a) * L, ty = cy - Math.cos(a) * L;
+    c.strokeStyle = vein; c.lineWidth = under ? 4.5 : 3; c.beginPath(); c.moveTo(cx, by); c.quadraticCurveTo((cx + tx) / 2 + Math.sin(a) * 4, (by + ty) / 2 + 2, tx, ty); c.stroke();
+    c.lineWidth = under ? 2 : 1.4; for (let s = 1; s < 6; s++) { const f = s / 6.3, px = lerp(cx, tx, f), py = lerp(by, ty, f), ln = 26 * (1 - f * .55);
+      for (const sd of [-1, 1]) { const b = a + sd * .85; c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo(px + Math.sin(b) * ln * .45, py - Math.cos(b) * ln * .45, px + Math.sin(b - sd * .4) * ln, py - Math.cos(b - sd * .4) * ln); c.stroke(); } } }
+  c.strokeStyle = under ? 'rgba(220,235,195,.35)' : 'rgba(170,215,120,.22)'; c.lineWidth = .7;
+  for (let i = 0; i < 420; i++) { const x = r() * w, y = r() * h; c.beginPath(); c.moveTo(x, y); c.lineTo(x + (r() - .5) * 9, y + (r() - .5) * 9); c.stroke(); }
+  if (!under) { const hl = c.createRadialGradient(w * .4, h * .38, 4, w * .4, h * .38, w * .5); hl.addColorStop(0, 'rgba(255,255,225,.14)'); hl.addColorStop(1, 'rgba(255,255,225,0)'); c.fillStyle = hl; c.fillRect(0, 0, w, h); }
+  if (stage > 0) { // leafworm damage: pale skeletonised windows, then ragged holes with dry brown rims, bites from the margin
+    const holes = [], nh = [0, 6, 12, 19][stage], nb = [0, 2, 5, 8][stage];
+    for (let i = 0; i < nh; i++) { const a = (r2() - .5) * 3.4, d = (.22 + r2() * .58) * ctR(a) * R; holes.push([cx + Math.sin(a) * d, cy - Math.cos(a) * d, (5 + r2() * 9) * (1 + .25 * stage)]); }
+    for (let i = 0; i < nb; i++) { const a = (r3() - .5) * 3.6, d = ctR(a) * R; holes.push([cx + Math.sin(a) * d, cy - Math.cos(a) * d, 12 + r3() * 9 + 3 * stage]); }
+    for (let i = 0; i < stage * 4; i++) { const a = (r4() - .5) * 3, d = r4() * .7 * ctR(a) * R; c.fillStyle = 'rgba(214,222,170,.55)'; c.beginPath(); c.ellipse(cx + Math.sin(a) * d, cy - Math.cos(a) * d, 4 + r4() * 7, 3 + r4() * 5, r4() * 3, 0, 6.3); c.fill(); }
+    const blob = (x, y, rr, seed) => { const q = rng(seed); c.beginPath(); for (let k = 0; k <= 14; k++) { const an = k / 14 * 6.283, rq = rr * (.62 + .5 * q()); k ? c.lineTo(x + Math.cos(an) * rq, y + Math.sin(an) * rq) : c.moveTo(x + Math.cos(an) * rq, y + Math.sin(an) * rq); } c.closePath(); c.fill(); };
+    holes.forEach(([x, y, rr], i) => { c.fillStyle = 'rgba(122,96,48,.85)'; blob(x, y, rr + 2.4, 70 + i); });
+    c.restore(); c.save(); c.globalCompositeOperation = 'destination-out'; holes.forEach(([x, y, rr], i) => { c.fillStyle = '#000'; blob(x, y, rr, 70 + i); }); c.restore(); return; }
+  c.restore(); c.strokeStyle = under ? 'rgba(110,140,80,.5)' : 'rgba(30,70,15,.45)'; c.lineWidth = 2.5; c.stroke(path); }); }
+// unit blade: base (petiole join) at the origin, tip at +Z (.59), upper face +Y; width .81 -> scale = blade width / .81
+function ctLeafGeo(N = 10, cup = .12, droop = .25) { const key = 'ctLeafG' + N + '_' + cup + '_' + droop; if (SPR[key]) return SPR[key]; const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) { const u = j / N, v = i / N, x = u - .5, z = v - .363; pos.push(x, ctSurf(x, z, cup, droop), z); uv.push(u, v); }
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const a = i * (N + 1) + j, b = a + N + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  return SPR[key] = geo; }
+function ctSurf(x, z, cup = .12, droop = .25) { return cup * x * x * 2 - droop * Math.max(0, z) ** 2 + .01 * Math.sin(x * 17 + z * 11); }
+function ctLeafMat(stage = 0, young = false) { const key = 'ctLeafM' + stage + young; return SPR[key] ||= new THREE.MeshStandardMaterial({ map: ctLeafTex(young ? 'young' : 'top', stage), alphaTest: .45, side: THREE.DoubleSide, roughness: .55, emissive: col('#10240a'), emissiveIntensity: .25 }); }
+// fruits: green boll (pointed egg), burr (4 dry carpels curled open), lint (4 fluffy locks), flower (cream cup with 5 petals)
+function ctFruitGeos() { if (SPR.ctFruit) return SPR.ctFruit;
+  const boll = new THREE.SphereGeometry(.5, 12, 10); { const P = boll.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i), k = y > 0 ? 1 - .45 * (y / .5) ** 1.6 : 1; P.setXYZ(i, P.getX(i) * k * .82, y * 1.15, P.getZ(i) * k * .82); } boll.computeVertexNormals(); }
+  const burrParts = [], lintParts = [], R = rng(1401);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .3, c = new THREE.PlaneGeometry(.34, .55, 3, 5), P = c.attributes.position;
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i) + .275, f = y / .55, w = Math.sin(Math.PI * Math.min(1, f * 1.05 + .05)) * (1 - .5 * f); P.setXYZ(i, x * w * 1.6, y * .55 - .05, -.1 - y * .55 - .14 * f * f + .12 * x * x); }
+    c.rotateY(a); burrParts.push(c.toNonIndexed());
+    const l = new THREE.IcosahedronGeometry(.26, 2), Q = l.attributes.position; for (let i = 0; i < Q.count; i++) { const v = V3(Q.getX(i), Q.getY(i), Q.getZ(i)), n = 1 + .16 * Math.sin(v.x * 31 + k) * Math.sin(v.y * 27) + .1 * Math.sin(v.z * 41 + v.x * 13); v.multiplyScalar(n); Q.setXYZ(i, v.x * .95, v.y * 1.05 - .04, v.z * .95); }
+    l.translate(Math.sin(a) * .2, .05 + (k % 2) * .03, Math.cos(a) * .2); lintParts.push(l.toNonIndexed()); }
+  const burr = mergeGeometries(burrParts); burr.computeVertexNormals(); const lint = mergeGeometries(lintParts); lint.computeVertexNormals();
+  const flP = []; for (let k = 0; k < 5; k++) { const pg = new THREE.PlaneGeometry(.36, .5, 2, 3), P = pg.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i) + .25; P.setXYZ(i, x * (.6 + y), y * .9, .16 + y * .45 + .4 * x * x); } pg.rotateY(k * 1.2566); flP.push(pg.toNonIndexed()); }
+  const flower = mergeGeometries(flP); flower.computeVertexNormals();
+  return SPR.ctFruit = { boll, burr, lint, flower }; }
+function ctLintTex() { return SPR.ctLint ||= canvasT(64, 64, (c, w, h) => { const r = rng(1411); c.fillStyle = '#f4f2ec'; c.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { c.strokeStyle = `rgba(${r() < .5 ? '255,255,255' : '200,196,186'},${.3 + r() * .4})`; c.lineWidth = .6; c.beginPath(); const x = r() * w, y = r() * h; c.moveTo(x, y); c.quadraticCurveTo(x + (r() - .5) * 8, y + (r() - .5) * 8, x + (r() - .5) * 10, y + (r() - .5) * 10); c.stroke(); } }, [2, 2]); }
+function ctBurrTex() { return SPR.ctBurr ||= canvasT(64, 64, (c, w, h) => { const r = rng(1413), gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5a3a22'); gr.addColorStop(1, '#8a6038'); c.fillStyle = gr; c.fillRect(0, 0, w, h); for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(${r() < .5 ? '40,24,12' : '170,130,80'},${.1 + r() * .2})`; c.fillRect(r() * w, r() * h, 1 + r() * 2, 2 + r() * 6); } }); }
+function ctRidgeTex() { return SPR.ctRidge ||= canvasT(256, 64, (c, w, h) => { const r = rng(1421); c.fillStyle = '#7a5b3f'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1800; i++) { const v = r(); c.fillStyle = `rgba(${v < .5 ? '58,40,26' : '150,118,84'},${.12 + r() * .25})`; c.beginPath(); c.arc(r() * w, r() * h, .8 + r() * 2.6, 0, 6.3); c.fill(); }
+  for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(${r() < .5 ? '110,84,58' : '64,46,30'},.5)`; c.beginPath(); c.ellipse(r() * w, r() * h, 3 + r() * 6, 2 + r() * 4, r() * 3, 0, 6.3); c.fill(); } }, [6, 1]); }
+function ctPlantLayout(pl, hi) { const R = rng(pl.seed || 7), H = pl.h || 1.0, N = hi ? 14 : 8, az0 = pl.az ?? R() * 6.3, segs = [], leaves = [], fruits = [];
+  const lx = pl.straight ? 0 : (R() - .5) * .07, lz = pl.straight ? 0 : (R() - .5) * .07, stemPt = y => V3(lx * (y / H) ** 2 * H, y, lz * (y / H) ** 2 * H), yTop = H * .96, ns = hi ? 8 : 4;
+  for (let i = 0; i < ns; i++) segs.push({ a: stemPt(yTop * i / ns), b: stemPt(yTop * (i + 1) / ns), r: lerp(.009, .0028, i / ns) * Math.sqrt(H), red: i < ns * .55 });
+  for (let i = 0; i < N; i++) { const f = (i + .5) / N, y = H * (.1 + .82 * Math.pow(f, .95)), P = stemPt(y), az = az0 + i * 2.4 + (R() - .5) * .3;
+    leaves.push({ base: P, az, pel: lerp(.75, 1.1, f), pet: .04 + .06 * (1 - f), el: lerp(-.05, .3, f) + (R() - .5) * .15, w: .135 * (1 - .45 * f) * (.9 + R() * .2), roll: (R() - .5) * .3, th: R(), th2: R(), ph: R() * 6.3, young: false });
+    if (i >= 2 && i <= N - 3) { const bl = H * (.34 * (1 - f) + .06) * (.85 + R() * .3), nk = bl > .2 ? 3 : 2, ba = az + .5, up = .5 + f * .45; let A = P.clone();
+      for (let k = 0; k < nk; k++) { const zig = k % 2 ? .38 : -.38, dd = V3(Math.sin(ba + zig), up, Math.cos(ba + zig)).normalize(), B = A.clone().addScaledVector(dd, bl / nk);
+        segs.push({ a: A, b: B, r: lerp(.0042, .0022, k / nk) * Math.sqrt(H), red: false });
+        leaves.push({ base: B, az: ba + zig * 2.4, pel: .85, pet: .035, el: .05 + (R() - .5) * .2, w: .115 * (1 - .4 * f) * (.85 + R() * .2), roll: (R() - .5) * .3, th: R(), th2: R(), ph: R() * 6.3, young: false });
+        fruits.push({ at: B.clone().add(V3(0, -.012, 0)), th: R() * .85, sz: .9 + R() * .25, fl: R() < .35, rot: R() * 6.3, tilt: (R() - .5) * .5 }); A = B; } } }
+  const top = stemPt(yTop); for (let k = 0; k < 4; k++) leaves.push({ base: top, az: az0 + k * 1.57, pel: 1.25, pet: .012, el: .6, w: .045, roll: 0, th: 0, th2: 2, ph: R() * 6.3, young: true });
+  Object.assign(pl, { segs, leaves, fruits, H, ph: R() * 6.3, top }); }
+function ctField(p = {}) { const g = new THREE.Group(), R0 = rng(p.seed || 1501), PL = (p.plants || []).map(q => ({ ...q }));
+  if (p.rows) { const Rw = p.rows; for (const z of Rw.zs) for (let x = Rw.x0; x <= Rw.x1 + 1e-6; x += Rw.dx) { const jx = (R0() - .5) * (Rw.jit ?? .06), jz = (R0() - .5) * (Rw.jit ?? .06);
+    if ((Rw.skip || []).some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d)) continue; PL.push({ x: x + jx, z: z + jz, h: (Rw.h || 1.0) * (.88 + R0() * .22), seed: 1 + Math.floor(R0() * 9999), lod: 'lo' }); } }
+  const RH = p.ridgeH ?? .09, ridgeAt = (x, z) => { for (const [rz, x0, x1] of p.ridges || []) if (Math.abs(z - rz) < .2 && x > x0 - .1 && x < x1 + .1) return RH * Math.cos(Math.abs(z - rz) / .2 * Math.PI / 2); return 0; };
+  // soil ridges: low rounded earth banks the rows stand on
+  const rm = new THREE.MeshStandardMaterial({ map: ctRidgeTex(), color: col(p.ridgeTint || '#ffffff'), roughness: 1 });
+  for (const [z, x0, x1] of p.ridges || []) { const L = x1 - x0, geo = new THREE.CylinderGeometry(.2, .2, L, 12, 1, true, 0, Math.PI); geo.rotateZ(Math.PI / 2); const P = geo.attributes.position;
+    for (let i = 0; i < P.count; i++) P.setY(i, P.getY(i) * RH / .2 + .002); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, rm); m.position.set((x0 + x1) / 2, 0, z); m.receiveShadow = true; g.add(m); }
+  let nS = 0, nLh = 0, nLl = 0, nF = 0; PL.forEach((pl, i) => { const hi = pl.lod === 'hi'; ctPlantLayout(pl, hi); pl.hi = hi; pl.y0 = pl.y0 ?? ridgeAt(pl.x, pl.z); nS += pl.segs.length + pl.leaves.length; if (hi) nLh += pl.leaves.length; else nLl += pl.leaves.length; nF += pl.fruits.length; });
+  const mk = (geo, mat, n, sh = true) => { const im = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); im.frustumCulled = false; im.castShadow = sh; im.receiveShadow = true; for (let i = 0; i < im.count; i++) im.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); g.add(im); return im; };
+  const segIM = mk(new THREE.CylinderGeometry(1, 1, 1, 6), new THREE.MeshStandardMaterial({ roughness: .6 }), nS), C = new THREE.Color();
+  const LF = { hi: [mk(ctLeafGeo(10), ctLeafMat(0), nLh), mk(ctLeafGeo(10), ctLeafMat(2), nLh)], lo: [mk(ctLeafGeo(4), ctLeafMat(0), nLl), mk(ctLeafGeo(4), ctLeafMat(2), nLl)] };
+  const yLeafHi = mk(ctLeafGeo(6), ctLeafMat(0, true), PL.filter(q => q.hi).length * 4), yLeafLo = mk(ctLeafGeo(4), ctLeafMat(0, true), PL.filter(q => !q.hi).length * 4);
+  const FG = ctFruitGeos(), bollIM = mk(FG.boll, new THREE.MeshStandardMaterial({ color: col('#7aa13e'), roughness: .5 }), nF), burrIM = mk(FG.burr, new THREE.MeshStandardMaterial({ map: ctBurrTex(), roughness: .85, side: THREE.DoubleSide }), nF);
+  const lintIM = mk(FG.lint, new THREE.MeshStandardMaterial({ map: ctLintTex(), color: col('#ffffff'), roughness: .95, emissive: col('#2a2a28'), emissiveIntensity: .35 }), nF), flIM = mk(FG.flower, new THREE.MeshStandardMaterial({ color: col('#f2e6a6'), roughness: .55, side: THREE.DoubleSide, emissive: col('#3a3420'), emissiveIntensity: .3 }), nF, false);
+  { let si = 0; PL.forEach(pl => { pl.segs.forEach(s => segIM.setColorAt(si++, C.set(s.red ? '#8a4a32' : '#6f9440'))); pl.leaves.forEach(() => segIM.setColorAt(si++, C.set('#7d9c46'))); }); }
+  PL.forEach((pl, i) => pl.leaves.forEach((lf, k) => { lf.tint = ['#ffffff', '#f0f7e8', '#e4eedb', '#f7fbef'][(i + k) % 4]; }));
+  { let ih = 0, il = 0; PL.forEach(pl => pl.leaves.forEach(lf => { if (lf.young) return; const L = pl.hi ? LF.hi : LF.lo, j = pl.hi ? ih++ : il++; L[0].setColorAt(j, C.set(lf.tint)); L[1].setColorAt(j, C.set(lf.tint)); })); }
+  const W = V3(p.wind?.[0] ?? 1, 0, p.wind?.[1] ?? .25).normalize(), SIDE = V3(-W.z, 0, W.x), x0 = Math.min(...PL.map(q => q.x));
+  const Z = new THREE.Matrix4().makeScale(0, 0, 0), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = V3(1, 1, 1), BX = V3(0, 0, 0), BY = V3(0, 0, 0), BZ = V3(0, 0, 0), A2 = V3(0, 0, 0), B2 = V3(0, 0, 0), V = V3(0, 0, 0), RZ = new THREE.Matrix4();
+  const key = (pl, n, t, d) => pl[n] ? kv(pl[n], t, d) : kv(p[n], t - (pl.x - x0) * (p.lag || 0), d);
+  g.userData.tick = t => { const wind = kv(p.windK, t, 1); let si = 0, ih = 0, il = 0, yh = 0, yl = 0, fi = 0;
+    const seg = (A, B, r) => { V.copy(B).sub(A); const L = V.length(); if (L < 1e-5 || r <= 0) { segIM.setMatrixAt(si++, Z); return; } Q.setFromUnitVectors(Y_UP, V.divideScalar(L)); M.compose(BX.copy(A).add(B).multiplyScalar(.5), Q, S.set(r, L * 1.04, r)); segIM.setMatrixAt(si++, M); };
+    PL.forEach(pl => { const lk = clamp(key(pl, 'leafK', t, 1)), ck = clamp(key(pl, 'chewK', t, 0)), dk = clamp(key(pl, 'droopK', t, 0)), sk = clamp(key(pl, 'sproutK', t, 0)), bk = key(pl, 'bollK', t, 0), bs = key(pl, 'bollS', t, 1), fk = clamp(key(pl, 'flowerK', t, 0));
+      const amp = (pl.sway ?? 1) * wind, sw = amp * (.022 * Math.sin(t * 1.5 + pl.ph) + .01 * Math.sin(t * 2.9 + pl.ph * 2)), H = pl.H, O = V3(pl.x, pl.y0, pl.z);
+      const bend = P => { const h = clamp(P.y / H), k = Math.pow(h, 1.6) * H; return V3(O.x + P.x + W.x * k * sw + SIDE.x * k * dk * .07, O.y + P.y * (1 - .05 * dk * h), O.z + P.z + W.z * k * sw + SIDE.z * k * dk * .07); };
+      pl.segs.forEach(s => seg(A2.copy(bend(s.a)), B2.copy(bend(s.b)), s.r));
+      pl.leaves.forEach(lf => { const base = bend(lf.base), fl = .06 * Math.sin(t * (2.2 + lf.ph * .2) + lf.ph) * amp;
+        let vis = lf.young || lk > lf.th, w = lf.young ? lf.w * (1 + 1.3 * sk) : lf.w; if (!vis) { seg(base, base, 0); }
+        const pel = lf.pel - dk * .55, el = lf.el - dk * .85 + fl, pd = V3(Math.sin(lf.az) * Math.cos(pel), Math.sin(pel), Math.cos(lf.az) * Math.cos(pel)), E = base.clone().addScaledVector(pd, lf.pet * (w / .12));
+        if (vis) seg(base, E, lf.young ? .0012 : .0016);
+        BZ.set(Math.sin(lf.az) * Math.cos(el), Math.sin(el), Math.cos(lf.az) * Math.cos(el)); BX.crossVectors(Y_UP, BZ); if (BX.lengthSq() < 1e-5) BX.set(1, 0, 0); BX.normalize(); BY.crossVectors(BZ, BX); M.makeBasis(BX, BY, BZ);
+        M.multiply(RZ.makeRotationZ(lf.roll + .08 * Math.sin(t * 3.1 + lf.ph) * amp)); M.scale(S.setScalar(w / .81)); M.setPosition(E);
+        if (lf.young) { (pl.hi ? yLeafHi : yLeafLo).setMatrixAt(pl.hi ? yh++ : yl++, M); return; }
+        const L = pl.hi ? LF.hi : LF.lo, j = pl.hi ? ih++ : il++, chew = ck > lf.th2; L[0].setMatrixAt(j, vis && !chew ? M : Z); L[1].setMatrixAt(j, vis && chew ? M : Z); });
+      pl.fruits.forEach(fr => { const P = bend(fr.at), o = clamp((bk - fr.th) / .15), gsz = .034 * fr.sz * bs * (.62 + .38 * clamp(bk * 3)), osz = .05 * fr.sz * Math.max(.35, bs) * o;
+        Q.setFromAxisAngle(Y_UP, fr.rot); const q2 = new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), fr.tilt); Q.multiply(q2);
+        bollIM.setMatrixAt(fi, o < .98 ? M.compose(P.clone().add(V3(0, -gsz * .45, 0)), Q, S.setScalar(gsz * (1 - o))) : Z);
+        burrIM.setMatrixAt(fi, o > .02 ? M.compose(P, Q, S.setScalar(osz * 1.05)) : Z); lintIM.setMatrixAt(fi, o > .02 ? M.compose(P.clone().add(V3(0, osz * .12, 0)), Q, S.setScalar(osz * (.5 + .5 * o))) : Z);
+        flIM.setMatrixAt(fi, fr.fl && fk > .02 && o < .02 ? M.compose(P.clone().add(V3(0, gsz * .55, 0)), Q, S.setScalar(.05 * fk)) : Z); fi++; }); });
+    for (const im of [segIM, ...LF.hi, ...LF.lo, yLeafHi, yLeafLo, bollIM, burrIM, lintIM, flIM]) im.instanceMatrix.needsUpdate = true; };
+  return g; }
+// ---- cotton leafworm: 12 soft segments on an animated spine (peristaltic crawl wave, head dips to chew), prolegs and true legs
+function ctWormTex() { return SPR.ctWorm ||= canvasT(128, 64, (c, w, h) => { const r = rng(1431), gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#4f7a2e'); gr.addColorStop(.45, '#78a447'); gr.addColorStop(.62, '#a8c46e'); gr.addColorStop(1, '#b9cf8a'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+  c.fillStyle = 'rgba(246,228,140,.9)'; c.fillRect(0, h * .5, w, h * .09);
+  for (const u of [.12, .38, .62, .88]) { c.fillStyle = 'rgba(30,38,18,.75)'; c.beginPath(); c.ellipse(u * w, h * .3, 5, 3.5, 0, 0, 6.3); c.fill(); }
+  for (let i = 0; i < 300; i++) { c.fillStyle = `rgba(${r() < .5 ? '40,60,20' : '220,235,180'},${.08 + r() * .15})`; c.fillRect(r() * w, r() * h, 1, 1); } }); }
+function ctWorm(p = {}) { const g = new THREE.Group(), L = p.len || .035, NS = 12, r0 = L * .075, ds = L / NS;
+  const mat = new THREE.MeshPhysicalMaterial({ map: ctWormTex(), roughness: .42, clearcoat: .5, clearcoatRoughness: .35, sheen: .4, sheenColor: col('#eaffd0') });
+  const headM = new THREE.MeshStandardMaterial({ color: col('#6b6a2c'), roughness: .3 }), legM = new THREE.MeshStandardMaterial({ color: col('#4d5a2c'), roughness: .5 });
+  const sg = new THREE.SphereGeometry(1, 14, 10), segs = [], legs = [], PROF = [.55, .72, .86, .95, 1, 1, 1, 1, .98, .92, .84, .74];
+  for (let i = 0; i < NS; i++) { const m = new THREE.Mesh(sg, i === NS - 1 ? headM : mat); m.castShadow = true; g.add(m); segs.push(m); }
+  const legAt = [0, 3, 4, 5, 6, 9, 10, 11]; legAt.forEach(i => { for (const sd of [-1, 1]) { const m = new THREE.Mesh(sg, legM); g.add(m); legs.push({ m, i, sd }); } });
+  const eyes = [-1, 1].map(sd => { const m = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: col('#151510'), roughness: .2 })); g.add(m); return { m, sd }; });
+  g.userData.pose = (t, crawl = 0, chew = 0) => { const P = [];
+    for (let i = 0; i < NS; i++) { const wv = Math.sin(i * .95 - t * 5.5), z = i * ds + crawl * .16 * ds * wv, y = r0 * PROF[i] + crawl * .28 * r0 * Math.max(0, wv), x = .05 * L * Math.sin(i * .35 + t * .5); P.push(V3(x, y, z - L / 2)); }
+    const hd = P[NS - 1]; hd.y -= chew * r0 * (.35 + .35 * Math.sin(t * 13)); hd.z += chew * r0 * .15 * Math.sin(t * 13 + 1); hd.x += chew * r0 * .25 * Math.sin(t * 2.1);
+    for (let i = 0; i < NS; i++) { const r = r0 * PROF[i], m = segs[i]; m.position.copy(P[i]); m.scale.set(r, r * .9, ds * (i === NS - 1 ? .62 : .78)); const nb = P[Math.min(NS - 1, i + 1)].clone().sub(P[Math.max(0, i - 1)]); m.rotation.set(-Math.atan2(nb.y, Math.hypot(nb.x, nb.z)), Math.atan2(nb.x, nb.z), 0, 'YXZ'); }
+    legs.forEach(({ m, i, sd }) => { const rr = r0 * PROF[i]; m.position.set(P[i].x + sd * rr * .55, Math.max(r0 * .15, P[i].y - rr * .82), P[i].z); m.scale.setScalar(r0 * (i >= 9 ? .2 : .26)); });
+    eyes.forEach(({ m, sd }) => { m.position.set(hd.x + sd * r0 * .42, hd.y + r0 * .15, hd.z + ds * .25); m.scale.setScalar(r0 * .13); }); };
+  g.userData.pose(0); return g; }
+function ctLeaf(p = {}) { const g = new THREE.Group(), W0 = p.size || .13, s = W0 / .81, CUP = .12, DR = .25;
+  const geo = ctLeafGeo(14, CUP, DR), tops = [0, 1, 2, 3].map(k => new THREE.MeshStandardMaterial({ map: ctLeafTex('top', k), alphaTest: .45, side: THREE.FrontSide, roughness: .5, emissive: col('#10240a'), emissiveIntensity: .25 })),
+    unders = [0, 1, 2, 3].map(k => new THREE.MeshStandardMaterial({ map: ctLeafTex('under', k), alphaTest: .45, side: THREE.BackSide, roughness: .7, emissive: col('#1a2a10'), emissiveIntensity: .25 }));
+  const frame = new THREE.Group(); g.add(frame); const blade = new THREE.Group(); blade.scale.setScalar(s); frame.add(blade);
+  const top = new THREE.Mesh(geo, tops[0]), bot = new THREE.Mesh(geo, unders[0]); top.castShadow = true; top.receiveShadow = bot.receiveShadow = true; blade.add(top, bot);
+  const pet = new THREE.Mesh(new THREE.CylinderGeometry(.0017, .0024, 1, 6), new THREE.MeshStandardMaterial({ color: col('#6f9440'), roughness: .6 })); pet.castShadow = true; g.add(pet);
+  const cat = p.cat ? ctWorm({ len: p.cat.len || .035 }) : null; if (cat) frame.add(cat);
+  const yaw = p.yaw || 0, el0 = p.el ?? .1, PL = p.pet || .07, pel = p.pel ?? .8, ph = (p.seed || 1) * 1.7, D = V3(0, 0, 0), PD = V3(Math.sin(yaw) * Math.cos(pel), Math.sin(pel), Math.cos(yaw) * Math.cos(pel));
+  const BX = V3(0, 0, 0), BY = V3(0, 0, 0), M = new THREE.Matrix4(), st = { tip: V3(0, 0, 0), cat: V3(0, 0, 0), mid: V3(0, 0, 0) }; if (p.reg) CTREG[p.reg] = st;
+  const cposK = p.cat?.posK ? [1, 2].map(j => p.cat.posK.map(q => [q[0], q[j]])) : null;
+  g.userData.tick = t => { const hid = kv(p.hideK, t, 0) > .5; g.visible = !hid; if (hid) return;
+    const stage = Math.min(3, Math.floor(clamp(kv(p.chewK, t, 0)) * 3.999)); top.material = tops[stage]; bot.material = unders[stage];
+    const fk = clamp(kv(p.flipK, t, 0)), fl = .05 * Math.sin(t * 2.3 + ph) * (1 - fk * .6), E = PD.clone().multiplyScalar(PL);
+    let el = el0 + fl + fk * (1.28 - el0), az = yaw + .04 * Math.sin(t * 1.7 + ph), roll = .04 * Math.sin(t * 2.9 + ph);
+    D.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    const lf = p.lift, Lk = lf && LINK[lf.by || 'farmer'], palm = Lk?.[lf.hand || 'R']; let shift = null;
+    if (palm && t > lf.t0 - .05 && t < lf.t1 + .45) { const k = t < lf.t1 ? sEase((t - lf.t0) / .35) : 1 - sEase((t - lf.t1) / .45); g.updateWorldMatrix(true, false); const lp = g.worldToLocal(palm.clone()), want = lp.clone().sub(E), dist = want.length();
+      D.lerp(want.normalize(), k).normalize(); roll += k * Math.PI; const reach = .59 * s; shift = D.clone().multiplyScalar(clamp(dist - reach, -.05, .05) * k); }
+    frame.position.copy(E); if (shift) frame.position.add(shift); BX.crossVectors(Y_UP, D); if (BX.lengthSq() < 1e-5) BX.set(1, 0, 0); BX.normalize(); BY.crossVectors(D, BX); M.makeBasis(BX, BY, D); M.multiply(new THREE.Matrix4().makeRotationZ(roll)); frame.quaternion.setFromRotationMatrix(M);
+    const mid = frame.position.clone().multiplyScalar(.5); pet.position.copy(mid); pet.scale.set(1, frame.position.length() * 1.05, 1); pet.quaternion.setFromUnitVectors(Y_UP, frame.position.clone().normalize());
+    if (cat) { const c = p.cat, ch = kv(c.hideK, t, 0) > .5; cat.visible = !ch; const cx = cposK ? kv(cposK[0], t) : (c.x ?? .1), cz = cposK ? kv(cposK[1], t) : (c.z ?? .3), under = c.side !== 'top';
+      const ys = ctSurf(cx, cz, CUP, DR) * s; cat.position.set(cx * s, ys + (under ? -.0004 : .0004), cz * s); cat.rotation.set(under ? Math.PI : 0, c.yaw || 0, 0); cat.userData.pose(t, clamp(kv(c.crawlK, t, 0)), clamp(kv(c.chewK, t, 0)));
+      const pk = c.pick, PLk = pk && LINK[pk.by || 'farmer'], pp = PLk?.[pk.hand || 'R'];
+      if (pp && t > pk.t0) { if (t > pk.t1) cat.visible = false; else { frame.updateWorldMatrix(true, false); const lp = frame.worldToLocal(pp.clone()), k = sEase((t - pk.t0) / .3); cat.position.lerp(lp, k); cat.rotation.x = lerp(cat.rotation.x, 0, k); } } }
+    g.updateWorldMatrix(true, true); st.tip.copy(frame.localToWorld(V3(0, ctSurf(0, .59) * s, .59 * s))); st.mid.copy(frame.localToWorld(V3(0, 0, .27 * s))); if (cat) cat.getWorldPosition(st.cat); };
+  return g; }
+function ctSprayer(p = {}) { const g = new THREE.Group(), add = (m, par = g) => { m.castShadow = true; par.add(m); return m; };
+  const tank = new THREE.Group(); g.add(tank); const plast = new THREE.MeshStandardMaterial({ color: col(p.color || '#e8e4d6'), roughness: .45 }), dark = new THREE.MeshStandardMaterial({ color: col('#2c2c2a'), roughness: .7 }), steel = new THREE.MeshStandardMaterial({ color: col('#a9adb0'), metalness: .75, roughness: .3 });
+  const body = add(new THREE.Mesh(new THREE.CapsuleGeometry(.075, .3, 6, 12), plast), tank); body.scale.set(2.1, 1, 1);
+  const lid = add(new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .03, 16), new THREE.MeshStandardMaterial({ color: col('#c0392b'), roughness: .5 })), tank); lid.position.set(.05, .24, 0);
+  for (const sd of [-1, 1]) { const strap = add(new THREE.Mesh(new THREE.BoxGeometry(.035, .44, .012), dark), tank); strap.position.set(sd * .1, 0, .085); }
+  const lever = add(new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .5, 6), dark), tank); lever.position.set(-.19, -.12, .05); lever.rotation.z = .25;
+  const lance = new THREE.Group(); g.add(lance); const tube = add(new THREE.Mesh(new THREE.CylinderGeometry(.006, .006, .62, 8), steel), lance); tube.rotation.x = Math.PI / 2; tube.position.z = .31;
+  const grip = add(new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .1, 10), dark), lance); grip.rotation.x = Math.PI / 2; const noz = add(new THREE.Mesh(new THREE.ConeGeometry(.012, .035, 10), new THREE.MeshStandardMaterial({ color: col('#c39a3c'), metalness: .8, roughness: .3 })), lance); noz.rotation.x = Math.PI / 2; noz.position.z = .63;
+  const hoseM = new THREE.MeshStandardMaterial({ color: col('#2d2f31'), roughness: .5 }); let hose = null, last = V3(0, -9, 0);
+  const puffs = Array.from({ length: 16 }, (_, i) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: col('#f4f8fa'), transparent: true, opacity: 0, depthWrite: false })); g.add(sp); return { sp, ph: i / 16, a: Math.sin(i * 2.3), b: Math.cos(i * 1.7) }; });
+  const f = V3(0, 0, 0), up = V3(0, 1, 0), side = V3(0, 0, 0), Mm = new THREE.Matrix4();
+  g.userData.tick = t => { const on = kv(p.showK, t, 1) > .5, Lk = LINK[p.by || 'farmer']; g.visible = on && !!Lk?.chest; if (!g.visible) return; g.updateWorldMatrix(true, false);
+    const ch = g.worldToLocal(Lk.chest.clone()), nk = g.worldToLocal(Lk.neck.clone()); f.set(Math.sin(Lk.yaw), 0, Math.cos(Lk.yaw)); up.copy(nk).sub(ch).normalize(); side.crossVectors(up, f).normalize(); const fw = V3(0, 0, 0).crossVectors(side, up).normalize();
+    tank.position.copy(ch).lerp(nk, .35).addScaledVector(fw, -.2).addScaledVector(up, -.02); Mm.makeBasis(side, up, fw); tank.quaternion.setFromRotationMatrix(Mm);
+    const hk = clamp(kv(p.holsterK, t, 0)), palm = g.worldToLocal(Lk[p.hand || 'R'].clone()), hol = tank.position.clone().addScaledVector(side, .2).addScaledVector(up, .05);
+    const P = palm.clone().lerp(hol, hk), dir = f.clone().addScaledVector(Y_UP, -.55).addScaledVector(side, .12).normalize().lerp(V3(0, -1, 0), hk).normalize();
+    lance.position.copy(P); lance.quaternion.setFromUnitVectors(V3(0, 0, 1), dir);
+    if (P.distanceTo(last) > .004) { last.copy(P); if (hose) { g.remove(hose); hose.geometry.dispose(); } const T0 = tank.position.clone().addScaledVector(up, -.2).addScaledVector(side, .1);
+      hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([T0, T0.clone().addScaledVector(up, -.1).addScaledVector(fw, .05), P.clone().addScaledVector(up, -.18).addScaledVector(fw, -.05), P.clone().addScaledVector(dir, -.05)]), 24, .006, 6), hoseM); hose.castShadow = true; g.add(hose); }
+    const sk = clamp(kv(p.sprayK, t, 0)), N0 = P.clone().addScaledVector(dir, .66), heat = p.heat ?? 1;
+    puffs.forEach(o => { const a = ((t * .7 + o.ph) % 1); if (sk < .05) { o.sp.material.opacity = 0; return; } o.sp.position.copy(N0).addScaledVector(dir, a * .45).add(V3(o.a * .14 * a, a * a * .5 * heat, o.b * .14 * a)); o.sp.scale.setScalar(.05 + a * .32); o.sp.material.opacity = .4 * Math.sin(Math.PI * Math.min(1, a * 1.3)) * sk * (1 - .35 * heat * a); }); };
+  return g; }
+Object.assign(ASSETS, { ct_field: ctField, ct_leaf: ctLeaf, ct_sprayer: ctSprayer });
+Object.assign(RIG_POSES, { // cotton (Farmer 1.75 m): lance held forward at the hip, the left hand on the pump lever (not probe-tuned)
+  ctSpray: { adR: 1.45, fR: .55, eR: .6, adL: 1.32, fL: -.1, eL: .9, sp: .06, hd: .2 } });
