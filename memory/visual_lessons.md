@@ -344,3 +344,11 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** scent wisps 2 cm wide at 0.5 opacity read as wide grass ribbons at 1 m. **Fix:** 0.4-1 cm wide, opacity .42, close camera 1.3 m.
 - Works: probe-tuned basilPick / basilDrop poses (palm error < 6 mm), basil leaves 0.50 m clear of the tomato stems.
 - Source: runs/basil_tomato/sheet_preview.jpg (first pass) plus a per-frame luma count. Fixes applied after the one preview, not re-checked by eye.
+
+## Mint cabbage (preview 2026-11-29, plans/mint_cabbage.mjs)
+- **Mistake (repeated):** side cameras at az .95-1.05 and 1.3-2.5 m on a farmer squatting or standing in front of the row and facing -z put his back and arm across the whole frame (lines 4 and 6). **Fix:** az .4-.5 at 2.3-2.8 m, elev .32-.4, or a high camera from his other side (az -.75, elev .7) for the hands-in-soil close-up.
+- **Mistake:** a 0.62 m camera on a 0.22 m head with a 5 cm butterfly on it showed only the head. **Fix:** 0.85 m.
+- **Mistake:** the new butterfly had its forewings behind its hindwings (plane rotated the wrong way) and the mirrored left wing flapped down while the right flapped up. **Fix:** rotateX(+pi/2) so the canvas top is the leading edge, and wing angle times the mirror sign.
+- **Mistake:** a mint close-up at elev .2 had 7.2 % of the frame above 205 (bright sky). **Fix:** elev .34.
+- Works: luma 81-144 on every beat; runner, snips, pot, basket, crates and the CTA hold read clearly.
+- Source: runs/mint_cabbage/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
