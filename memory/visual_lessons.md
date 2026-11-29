@@ -352,3 +352,6 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** a mint close-up at elev .2 had 7.2 % of the frame above 205 (bright sky). **Fix:** elev .34.
 - Works: luma 81-144 on every beat; runner, snips, pot, basket, crates and the CTA hold read clearly.
 - Source: runs/mint_cabbage/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## Cotton field (2026-11-29)
+- Mistake: beat 8 of the cotton video added nothing new on screen (dead beat). Fix: every beat needs a new visible action; check in the preview sheet before the full render. Source: the pipeline review of runs/cotton_field/report.json.
