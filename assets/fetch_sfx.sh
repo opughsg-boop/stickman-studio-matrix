@@ -25,3 +25,6 @@ fetch_cat forest 8
 fetch_cat bird 8
 fetch_cat rain 8
 fetch_cat bubbles 8   # aquarium beds (goldfish video): idx 2 = 1321 "Deep water bubbles"
+fetch_cat sheep 4   # sheep bleats (sheep_thorns line 4); the plan skips the call if the category is empty
+# street bed (gas station video): Mixkit 2465 "Urban ambient sound"
+mkdir -p assets/sfx/street; [ -s assets/sfx/street/2465.mp3 ] || curl -s -m 60 -A "$UA" -o assets/sfx/street/2465.mp3 "https://assets.mixkit.co/active_storage/sfx/2465/2465-preview.mp3" || true

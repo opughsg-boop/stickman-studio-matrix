@@ -331,3 +331,30 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** a 0.56 m close camera on a 0.22 m head filled the frame and hid the plant. **Fix:** 0.7 m for a head + its wrapper leaves (head about half the frame width).
 - Works: palms probe-tuned poses `cabHold` (palms +-.123 m at 1.06 m) and `cabLower` (squat, +-.124 m at .46 m) hold a 0.22 m head with 1.3 cm per side; squatReach R palm lands on a seedling hole at (+.404, .157, +.048) from the farmer.
 - Source: runs/cabbage_cold/sheet_preview.jpg (first pass) plus per-frame luma checks after the fix. Not re-checked by eye.
+
+## Sheep thorns (preview 2026-11-28, plans/sheep_thorns.mjs)
+- **Mistake:** mouth close-ups at 0.46-0.62 m filled the 9:16 frame with the brown head; the bush 0.3 m beside the nose and the twig were out of frame. **Fix:** 0.8-0.95 m for muzzle + bush, 0.7 m for the cheek window, 0.8 m for the open mouth.
+- **Mistake:** `cover:'high'` put dense tall green cover across a "dry pasture" and hid low plants. **Fix:** `cover:'low', coverTint:'dry'` for dry pasture.
+- **Mistake:** a 1.25 m camera from az -.75 sat inside the hay rack post (frame luma 53, a brown wall). **Fix:** check that the camera position is clear of every prop box; shoot the rack beat from az .2 at 1.5 m.
+- Works: cheek window reads clearly as a pink lining in the head; farmer staff follows the palm; every other still luma 100-141 with under 5 % above 205.
+- Source: runs/sheep_thorns/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## Basil tomato (preview 2026-11-28, plans/basil_tomato.mjs)
+- **Mistake:** an InstancedMesh created with `Math.max(1, n)` instances and n = 0 (basil without flowers, aphids without wings) kept its default identity matrix: a 1 m white sphere / disc at the plant origin filled close frames as white slabs (luma 222-229, 74-82 % above 205). **Fix:** set every instance to a zero-scale matrix at creation; never leave an unset instance in a clamped-count mesh.
+- **Mistake:** scent wisps 2 cm wide at 0.5 opacity read as wide grass ribbons at 1 m. **Fix:** 0.4-1 cm wide, opacity .42, close camera 1.3 m.
+- Works: probe-tuned basilPick / basilDrop poses (palm error < 6 mm), basil leaves 0.50 m clear of the tomato stems.
+- Source: runs/basil_tomato/sheet_preview.jpg (first pass) plus a per-frame luma count. Fixes applied after the one preview, not re-checked by eye.
+
+## Mint cabbage (preview 2026-11-29, plans/mint_cabbage.mjs)
+- **Mistake (repeated):** side cameras at az .95-1.05 and 1.3-2.5 m on a farmer squatting or standing in front of the row and facing -z put his back and arm across the whole frame (lines 4 and 6). **Fix:** az .4-.5 at 2.3-2.8 m, elev .32-.4, or a high camera from his other side (az -.75, elev .7) for the hands-in-soil close-up.
+- **Mistake:** a 0.62 m camera on a 0.22 m head with a 5 cm butterfly on it showed only the head. **Fix:** 0.85 m.
+- **Mistake:** the new butterfly had its forewings behind its hindwings (plane rotated the wrong way) and the mirrored left wing flapped down while the right flapped up. **Fix:** rotateX(+pi/2) so the canvas top is the leading edge, and wing angle times the mirror sign.
+- **Mistake:** a mint close-up at elev .2 had 7.2 % of the frame above 205 (bright sky). **Fix:** elev .34.
+- Works: luma 81-144 on every beat; runner, snips, pot, basket, crates and the CTA hold read clearly.
+- Source: runs/mint_cabbage/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## Gas station (preview 2026-11-29, plans/gas_station.mjs)
+- **Mistake:** near-white materials (dispenser body #eef0ee, canopy, plaster, pale fiberglass) filling a close frame blew out 36-65 % of the pixels (luma 170-195) in 14 of 41 beats. **Fix:** keep large painted surfaces at or below #c9ccc9 and fuel emissive at .2; frame a 0.9 m dispenser at 3 m or more.
+- **Mistake:** 1.0-1.6 m side cameras on a nozzle held by a standing attendant put his forearm across the frame. **Fix:** 1.6-2.1 m from above (elev .4-.45, az .4-.75) so the neck cutaway and the tip read under the hand.
+- Works: palm probe put the nozzle grip 0.065 m from the right palm (pose nozF1); the bucket, shovel and rod ride the palms; the notch cutaway shows the soil layers and the water table clearly.
+- Source: runs/gas_station/sheet_preview.jpg (first pass) plus a per-frame luma count. Fixes applied after the one preview, not re-checked.
