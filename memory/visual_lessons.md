@@ -283,3 +283,78 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** five side palms showed as bare leaning trunks across the sky in low shots. **Fix:** four palms only, 6-8 m back and 5-8 m to the sides.
 - Works: auto-tuned rig poses (coordinate search on palm targets) put both palms on the cane within 0.03 m, on the stem at 0.1 m, on the fruit at 0.05-0.07 m.
 - Source: runs/tomato_stake/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## Peanut peg (preview 2026-11-26, plans/peanut_peg.mjs)
+- **Mistake:** the procedural groundnut read as bare green sticks in close-ups (6-8 leaves per stem, leaflets 3.6-4.3 cm). **Fix:** 9 + 12 leaves per stem, leaflets 4.3-5 cm long and 2.6-2.9 cm wide, thinner stems (5-6 mm). Real peanut: a dense low canopy of tetrafoliate leaves that hides the stems.
+- **Mistake:** root laterals on the soil section ran almost horizontal and straight (wires). **Fix:** laterals 4-10 cm angled 25-45 degrees downward and tapering. Real peanut roots: a taproot with fine laterals spreading down and out.
+- Works: peg curve rotating from upright to the soil and extending underground, pod forming horizontally at the tip on the island face, plant riding the palm mid when pulled, luma 106-156 on every frame with under 4 % above 205.
+- Source: runs/peanut_peg/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## Arugula hot (preview 2026-11-26, plans/arugula_hot.mjs)
+- **Mistake:** line 5-6 cameras at az .35-.6 behind a farmer who faces -z showed only his back filling the frame (seedling, hose spray, picked leaf and the old plant hidden). **Fix:** shoot a worker from his side (az 1.15-1.45 from outside the shade net) when he faces away from the default +z camera.
+- **Mistake:** a low dry-patch camera (elev .1) put 14 % of the frame above luma 205 (bright sky). **Fix:** elev .24, target y .15.
+- **Mistake:** a trio of plants 0.76 m wide framed at dist 1.25 showed one plant. **Fix:** dist 2.0-2.3 for a 0.8 m wide subject in 9:16.
+- Contact by probe: knife edge 0.012 m from the cut line, seedling palm 0.11 m, hose pick-up palm 0.16 m, picked-leaf palm 0.105 m.
+- Source: runs/arugula_hot/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## Horse care (preview 2026-11-26, plans/horse_care.mjs)
+- **Mistake:** close cameras (1.3-2.4 m) on a squatting farmer, farrier or person who sits between the lens and the hoof or bucket filled the frame with his back (blue/orange blobs). **Fix:** shoot hoof and bucket work from the side the worker is NOT on (az 1.35-1.75 from +x when he squats on the +z side), dist 1.9-3.0.
+- **Mistake:** a 2.35 m horse framed at 3-6 m showed only a body part in 9:16 (head cut). **Fix:** about 1.25x those distances (whole horse 7-8 m, head and shoulders 4-5 m).
+- **Mistake (repeated):** `kind: 'problem'|'solution'` corner badges doubled the check/cross stickers. **Fix:** all beats `info` when the plan places its own stickers.
+- **Mistake:** a horse standing at a station on the camera line (mud pen) blocked the city shot later. **Fix:** remove station actors once their line is done.
+- Probe: horse glb at height 2.35 is centred: body z -1.36..1.34 m from its origin, flank surface 0.3 m from the centre line, muzzle y 1.72-1.94 in Idle; cheek teeth sit about 0.85-1.15 m ahead of the origin.
+- Source: runs/horse_care/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## Donkey load (preview 2026-11-26, plans/donkey_load.mjs)
+- **Mistake (repeated from tomato_stake):** palms 6-8 m back at the sides showed as bare curved trunks across the upper frame in low shots. **Fix:** only two palms, 11 m out to the sides and 8.5 m back.
+- **Mistake:** a coarse high-contrast jute weave (4 px threads, bump 1.2, pale yellow) read as wicker baskets. **Fix:** 2 px threads at low contrast, 3x repeat, bump .5, tan-brown tint. Real jute sacks: fine dull brown weave, soft folds.
+- **Mistake:** an emissive-only muscle glow (0.4) vanished on the light grey donkey in sun. **Fix:** tint the diffuse toward muscle red as well (up to 80 %), glow strength .85.
+- **Mistake:** a 1.9 m close-up on the sore showed only a blank grey flank; the line-6 camera behind the farmer showed his back. **Fix:** 2.7 m at az .4 (saddle + sore in one frame); side camera az 1.15 for the farmer facing -z.
+- Works: Donkey glb at height 1.95 = 1.3 m at the withers (Torso3 bone ~1.06 m, back top ~1.27 m); a saddle anchored 0.2 m above the Torso2 bone sits on the back; sacks riding the palm mid point keep hand contact by construction; mean luma 112-130 on every beat (exposure lowered to 1.0 after 4 frames had 5-6 % above 205).
+- Source: runs/donkey_load/sheet_preview.jpg (first pass) plus a luma count on the preview frames. Fixes applied after the one preview, not re-checked by eye.
+
+## Bee hive story (preview 2026-11-27, plans/bee_hive_story.mjs)
+- **Mistake:** a solid "cut edge" box sized to the cutaway window covered the opening, so the honey and cluster shots showed a flat tan panel. **Fix:** a cut edge is four thin strips round the opening, never one solid box.
+- **Mistake:** side cameras at 1.0-1.4 m on a farmer kneeling in front of the entrance had him on the line of sight (legs and arms filled the frame). **Fix:** shoot from pure +x (az ~1.5) with the target at the entrance z, at 1.7-2.9 m, so he stays beside the line.
+- Source: runs/bee_hive_story/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## Dairy cow (preview 2026-11-27, plans/dairy_cow.mjs)
+- **Mistake:** `rig_person` `hideK` was written as 1 = visible; it is 1 = HIDDEN. The farmer and the vet were invisible in every frame while the pail and the bag they carry floated in the air. **Fix:** hideK [[0, 1], [tIn, 1], [tIn + .05, 0], ...] (as in bee_hive_story).
+- **Mistake:** cameras at 1.4-3 m on a 2.6 m cow showed only a brown flank; beats shorter than the .6 s camera ease never reached their framing. **Fix:** in 9:16 (horizontal fov ~23 deg) use about 7 m for the whole cow, 6-6.5 m for cow + calf or farmer, 3-3.8 m for head + manger, 2.2-2.6 m for the udder; merge beats under ~.8 s into the previous one (sticker delay instead).
+- **Mistake:** the trough at the cow's front-left was hidden behind her body from the usual +z camera, and the manger's back board filled the frame. **Fix:** shoot drinking from in front of the cow (az ~1.75, elev .3); shoot milking from behind her (az ~-1.15) so the squatting milker on the near flank is in profile, not in front of the udder.
+- Probe facts: library Cow at height 1.48 = 1.45 m withers, body x +-1.32 m, half-width .37 m; its own udder is a low-poly lump (pink 'Muzzle' verts) at .57 m behind the centre, bottom .58 m. The walker's neck reach is fixed-length: a mouth reaches about 1.3 m ahead of the centre at .9 m (manger front must be at ~1.2 m), drink point .6 m high (trough 0.65 m). A newborn calf (height .8) reaches a near-side teat within .25 m only when angled (yaw -2.45) with its shoulder against the flank (~.1 m into the conservative band).
+- Source: runs/dairy_cow/sheet_preview.jpg (first pass) plus the vertex/contact probe. Fixes applied after the one preview, not re-checked by eye.
+
+## Cabbage cold (preview 2026-11-28, plans/cabbage_cold.mjs)
+- **Mistake:** the new cab_plant leaves rendered glowing white (beat 1 mean luma 209, 59 % of pixels above 205): the per-vertex colour helper was handed the same THREE.Color it writes into (`C.copy(base)` with base === C), so every vertex multiplied the colour again and it ran far above 1. **Fix:** a separate base colour object (BC) for vertex-colour ramps; never pass the scratch colour as the input. After the fix every beat measured luma 112-161 with 1-3 % above 205 (5.8 % only in the sun look-up beat).
+- **Mistake:** growth keys written with `T.l5` (start of line 6) instead of `T.l4` (start of line 5), so the line-5 time-lapse showed a bare seedling. **Fix:** in these plans `T.lN` is the start of spoken line N+1; check each key against the line it belongs to.
+- **Mistake:** a 0.56 m close camera on a 0.22 m head filled the frame and hid the plant. **Fix:** 0.7 m for a head + its wrapper leaves (head about half the frame width).
+- Works: palms probe-tuned poses `cabHold` (palms +-.123 m at 1.06 m) and `cabLower` (squat, +-.124 m at .46 m) hold a 0.22 m head with 1.3 cm per side; squatReach R palm lands on a seedling hole at (+.404, .157, +.048) from the farmer.
+- Source: runs/cabbage_cold/sheet_preview.jpg (first pass) plus per-frame luma checks after the fix. Not re-checked by eye.
+
+## Sheep thorns (preview 2026-11-28, plans/sheep_thorns.mjs)
+- **Mistake:** mouth close-ups at 0.46-0.62 m filled the 9:16 frame with the brown head; the bush 0.3 m beside the nose and the twig were out of frame. **Fix:** 0.8-0.95 m for muzzle + bush, 0.7 m for the cheek window, 0.8 m for the open mouth.
+- **Mistake:** `cover:'high'` put dense tall green cover across a "dry pasture" and hid low plants. **Fix:** `cover:'low', coverTint:'dry'` for dry pasture.
+- **Mistake:** a 1.25 m camera from az -.75 sat inside the hay rack post (frame luma 53, a brown wall). **Fix:** check that the camera position is clear of every prop box; shoot the rack beat from az .2 at 1.5 m.
+- Works: cheek window reads clearly as a pink lining in the head; farmer staff follows the palm; every other still luma 100-141 with under 5 % above 205.
+- Source: runs/sheep_thorns/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## Basil tomato (preview 2026-11-28, plans/basil_tomato.mjs)
+- **Mistake:** an InstancedMesh created with `Math.max(1, n)` instances and n = 0 (basil without flowers, aphids without wings) kept its default identity matrix: a 1 m white sphere / disc at the plant origin filled close frames as white slabs (luma 222-229, 74-82 % above 205). **Fix:** set every instance to a zero-scale matrix at creation; never leave an unset instance in a clamped-count mesh.
+- **Mistake:** scent wisps 2 cm wide at 0.5 opacity read as wide grass ribbons at 1 m. **Fix:** 0.4-1 cm wide, opacity .42, close camera 1.3 m.
+- Works: probe-tuned basilPick / basilDrop poses (palm error < 6 mm), basil leaves 0.50 m clear of the tomato stems.
+- Source: runs/basil_tomato/sheet_preview.jpg (first pass) plus a per-frame luma count. Fixes applied after the one preview, not re-checked by eye.
+
+## Mint cabbage (preview 2026-11-29, plans/mint_cabbage.mjs)
+- **Mistake (repeated):** side cameras at az .95-1.05 and 1.3-2.5 m on a farmer squatting or standing in front of the row and facing -z put his back and arm across the whole frame (lines 4 and 6). **Fix:** az .4-.5 at 2.3-2.8 m, elev .32-.4, or a high camera from his other side (az -.75, elev .7) for the hands-in-soil close-up.
+- **Mistake:** a 0.62 m camera on a 0.22 m head with a 5 cm butterfly on it showed only the head. **Fix:** 0.85 m.
+- **Mistake:** the new butterfly had its forewings behind its hindwings (plane rotated the wrong way) and the mirrored left wing flapped down while the right flapped up. **Fix:** rotateX(+pi/2) so the canvas top is the leading edge, and wing angle times the mirror sign.
+- **Mistake:** a mint close-up at elev .2 had 7.2 % of the frame above 205 (bright sky). **Fix:** elev .34.
+- Works: luma 81-144 on every beat; runner, snips, pot, basket, crates and the CTA hold read clearly.
+- Source: runs/mint_cabbage/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## Gas station (preview 2026-11-29, plans/gas_station.mjs)
+- **Mistake:** near-white materials (dispenser body #eef0ee, canopy, plaster, pale fiberglass) filling a close frame blew out 36-65 % of the pixels (luma 170-195) in 14 of 41 beats. **Fix:** keep large painted surfaces at or below #c9ccc9 and fuel emissive at .2; frame a 0.9 m dispenser at 3 m or more.
+- **Mistake:** 1.0-1.6 m side cameras on a nozzle held by a standing attendant put his forearm across the frame. **Fix:** 1.6-2.1 m from above (elev .4-.45, az .4-.75) so the neck cutaway and the tip read under the hand.
+- Works: palm probe put the nozzle grip 0.065 m from the right palm (pose nozF1); the bucket, shovel and rod ride the palms; the notch cutaway shows the soil layers and the water table clearly.
+- Source: runs/gas_station/sheet_preview.jpg (first pass) plus a per-frame luma count. Fixes applied after the one preview, not re-checked.

@@ -109,6 +109,10 @@ for c in env_cfg.get('sfxBeds') or []:
     reps = int(np.ceil((D + 1) * SR / len(bed))) + 1
     loop = np.tile(bed, reps)[:int((D + 1) * SR)]
     fade = int(SR * .6); loop[:fade] *= np.linspace(0, 1, fade); loop[-fade:] *= np.linspace(1, 0, fade)
+    # optional window (seconds): the bed fades in after `start` and out before `end` (rain that stops, birds that arrive)
+    if c.get('start') or c.get('end'):
+        tt = np.arange(len(loop)) / SR; s0, s1, fw = c.get('start', 0), c.get('end', D + 1), c.get('fade', 1.0)
+        loop *= np.clip((tt - s0) / fw + (1 if not c.get('start') else 0), 0, 1) * np.clip((s1 - tt) / fw, 0, 1)
     put(loop, 0, min(BED_G, c.get('gain', BED_G)))
 for c in env_cfg.get('sfxCalls') or []:
     clip = lib_clip(c['cat'], c.get('idx', 0))
@@ -117,6 +121,16 @@ for c in env_cfg.get('sfxCalls') or []:
     if c.get('dur'):                                                           # trim a long call, with a short fade-out
         clip = clip[:int(c['dur'] * SR)].copy(); fo = min(len(clip), int(SR * .25)); clip[-fo:] *= np.linspace(1, 0, fo)
     for t in c.get('times', []): put(clip, t, min(CALL_G, c.get('gain', CALL_G)))
+# electric pump hum (one plan only: env.sfxHum = [{start, end, gain}]): a soft low 100/150 Hz motor hum with slow wobble and
+# 0.6 s fades, low-passed by construction (pure low partials), capped at the bed level
+for c in env_cfg.get('sfxHum') or []:
+    s0, s1 = float(c['start']), float(c['end']); n = int(max(0, s1 - s0) * SR)
+    if n <= 0: continue
+    tt = np.arange(n) / SR; w = 1 + .04 * np.sin(2 * np.pi * .7 * tt)
+    hum = .6 * np.sin(2 * np.pi * 100 * tt * w) + .3 * np.sin(2 * np.pi * 150 * tt) + .12 * np.sin(2 * np.pi * 50 * tt)
+    f = min(n // 2, int(SR * .6)); env_ = np.ones(n); env_[:f] = np.linspace(0, 1, f); env_[-f:] = np.linspace(1, 0, f)
+    hum = hum * env_ / (np.max(np.abs(hum)) + 1e-9)
+    put(hum, s0, min(BED_G, c.get('gain', BED_G)))
 # hand sickle through clover stems (one plan only: env.sfxCuts = {times, gain}): a dark low swish plus a few fibrous snaps,
 # all low-passed, so it never turns into the rejected hissy whoosh
 def sickle_cut():
