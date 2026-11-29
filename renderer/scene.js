@@ -9150,11 +9150,12 @@ function pierisWingTex(fore) { const k = fore ? 'pierisF' : 'pierisH'; return SP
   else { x.fillStyle = 'rgba(60,60,60,.7)'; x.beginPath(); x.arc(44, 30, 4, 0, 6.3); x.fill(); }
   x.restore(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(); }
 function mcButterfly(p = {}) { const g = new THREE.Group(), b = new THREE.Group(); g.add(b); const S = (p.span || .05) / 2, ph = (p.seed || 1) * 1.7;
-  const wingGeo = (w, h, dz) => { const geo = new THREE.PlaneGeometry(w, h); geo.rotateX(-Math.PI / 2); geo.translate(w / 2, 0, dz); return geo; };
+  const wingGeo = (w, h, dz) => { const geo = new THREE.PlaneGeometry(w, h); geo.rotateX(Math.PI / 2);   // canvas top = leading edge (+z, forward)
+  geo.translate(w / 2, 0, dz); return geo; };
   const fM = new THREE.MeshStandardMaterial({ map: pierisWingTex(true), alphaTest: .5, side: THREE.DoubleSide, roughness: .8, emissive: col('#2a2a26'), emissiveIntensity: .2 });
   const hM = new THREE.MeshStandardMaterial({ map: pierisWingTex(false), alphaTest: .5, side: THREE.DoubleSide, roughness: .8, color: col('#f4f2dc'), emissive: col('#2a2a20'), emissiveIntensity: .2 });
   const wings = []; for (const sd of [1, -1]) { const hinge = new THREE.Group(); hinge.scale.x = sd; b.add(hinge);
-    const fw = new THREE.Mesh(wingGeo(S, S * .82, -S * .28), fM), hw = new THREE.Mesh(wingGeo(S * .78, S * .7, S * .28), hM); fw.rotation.y = -.15; hw.rotation.y = .2; fw.castShadow = hw.castShadow = true; hinge.add(fw, hw); wings.push(hinge); }
+    const fw = new THREE.Mesh(wingGeo(S, S * .82, S * .2), fM), hw = new THREE.Mesh(wingGeo(S * .78, S * .7, -S * .3), hM); fw.rotation.y = -.15; hw.rotation.y = .2; fw.castShadow = hw.castShadow = true; hinge.add(fw, hw); hinge.userData.sd = sd; wings.push(hinge); }
   const bm = std('#3c3b36', { r: .7 }), abd = new THREE.Group(); b.add(abd);
   const ab = new THREE.Mesh(new THREE.CapsuleGeometry(S * .07, S * .5, 4, 8), bm); ab.rotation.x = Math.PI / 2; ab.position.z = -S * .34; abd.add(ab);
   const th = new THREE.Mesh(new THREE.SphereGeometry(S * .1, 10, 8), std('#55544c', { r: .9 })); th.scale.set(1, 1, 1.4); b.add(th);
@@ -9174,7 +9175,7 @@ function mcButterfly(p = {}) { const g = new THREE.Group(), b = new THREE.Group(
     P.add(V3(wob * Math.sin(t * 3.1 + ph), fly * (-.005 * w) + wob * .6 * Math.sin(t * 4.3 + ph * 2), wob * Math.cos(t * 2.7 + ph)));
     g.updateWorldMatrix(true, false); b.position.copy(g.worldToLocal(P)); b.rotation.set(-.25 * fly + .05 * w * fly, yaw, .08 * fly * Math.sin(t * 2.2 + ph));
     const open = land > .5 ? 1.45 - .6 * Math.pow(Math.max(0, Math.sin(t * .9 + ph)), 6) : .45 + 1.0 * w; const a = lerp(.45 + 1.0 * w, open, land);
-    wings.forEach(h => { h.rotation.z = a; }); abd.rotation.x = .55 * clamp(kv(p.layK, t, 0)) * (1 + .15 * Math.sin(t * 3)) - .1 * fly * w; };
+    wings.forEach(h => { h.rotation.z = a * h.userData.sd; }); abd.rotation.x = .55 * clamp(kv(p.layK, t, 0)) * (1 + .15 * Math.sin(t * 3)) - .1 * fly * w; };
   return g; }
 function mcEggs(p = {}) { const g = new THREE.Group(), pts = p.pts || [], h = p.h || .0011, r = p.r || .00042;
   const prof = [[0, 0], [r * .8, h * .05], [r, h * .3], [r * .95, h * .6], [r * .6, h * .9], [r * .25, h], [0, h]].map(([x, y]) => new THREE.Vector2(x, y));

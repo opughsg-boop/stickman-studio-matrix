@@ -156,7 +156,7 @@ const beats = [
     camera: { target: [PAIR[0], .2, PAIR[2]], dist: 1.75, elev: .3, az: .12, zoom: 'in' } },
   // 2 the strong minty scent rises (point-down on the mint) ...
   { t: T.l1, kind: 'info', remove: ['ring1'], add: [stk('pt2', 'point_down', [M1[0], .48, M1[1] + .03], .1, { delay: T.smell2 - T.l1 })],
-    camera: { target: [M1[0] + .08, .26, M1[1] - .05], dist: 1.05, elev: .2, az: .15, zoom: 'in' } },
+    camera: { target: [M1[0] + .08, .24, M1[1] - .05], dist: 1.1, elev: .34, az: .15, zoom: 'in' } },
   //   ... a white butterfly flies in at the cabbage, hesitates in the wisps and turns back; a second one from the left ...
   { t: T.fly2 - .5, kind: 'info', remove: ['pt2'],
     camera: { target: [.6, .32, 5.86], dist: 1.25, elev: .15, az: .22, zoom: 'in' } },
@@ -165,22 +165,22 @@ const beats = [
     camera: { target: [.55, .34, 5.85], dist: 1.75, elev: .18, az: .05, zoom: 'out' } },
   // 3 the lone cabbage with no mint near: a butterfly lands and lays small yellow eggs (cross, this beat only) ...
   { t: T.l2, kind: 'info', remove: ['ok2'], add: [stk('x3', 'cross', [TF[0] + .17, .38, TF[1] + .1], .1, { delay: T.notSure3 - T.l2 + .3, pulse: true })],
-    camera: { target: [TFC[0] + .01, TFC[1] + .05, TFC[2] + .02], dist: .62, elev: .42, az: .3, zoom: 'in' } },
+    camera: { target: [TFC[0] + .01, TFC[1] + .05, TFC[2] + .02], dist: .85, elev: .4, az: .3, zoom: 'in' } },
   //   ... back at the pair: the wisps drift over the cabbage across the short gap (arrow from the mint to the cabbage)
   { t: T.close3 - .45, kind: 'info', remove: ['x3'], add: [stk('ar3', 'arrow_right', [(M1[0] + H1[0]) / 2, .3, 6.0], .11, { delay: .65 })],
     camera: { target: [PAIR[0], .26, PAIR[2]], dist: 1.6, elev: .26, az: -.1, zoom: 'out' } },
   // 4 the farmer walks in with the cutting, squats in front of the row (shot from his right side) ...
   { t: T.l3, kind: 'info', remove: ['ar3'],
-    camera: { target: [SD[0] - .2, .42, SD[1] + .25], dist: 2.5, elev: .28, az: .95, zoom: 'in' } },
+    camera: { target: [SD[0] - .1, .4, SD[1] + .2], dist: 2.8, elev: .32, az: .4, zoom: 'in' } },
   //   ... close on the palm and the cutting going in, the soil pressed
   { t: TP - .5, kind: 'info',
-    camera: { target: [SD[0], .1, SD[1]], dist: 1.05, elev: .5, az: .95, zoom: 'in' } },
+    camera: { target: [SD[0], .1, SD[1]], dist: 1.2, elev: .7, az: -.75, zoom: 'in' } },
   //   ... wide: mint round and between the cabbages; he reaches the can
   { t: TP + .75, kind: 'info',
     camera: { target: [0, .25, 5.85], dist: 3.6, elev: .62, az: .25, zoom: 'out' } },
   //   ... he waters the cutting and the cabbage foot (water drop, check)
   { t: T.water4 - .3, kind: 'info', add: [stk('wd4', 'water_drop', [SD[0] + .05, .45, SD[1] - .05], .1, { delay: .45 }), stk('ok4', 'check', [SD[0] + .3, .5, SD[1] - .1], .1, { delay: T.l4 - .4 - (T.water4 - .3) })],
-    camera: { target: [SD[0] + .05, .42, SD[1] + .1], dist: 2.0, elev: .24, az: 1.0, zoom: 'in' } },
+    camera: { target: [SD[0] + .05, .45, SD[1] + .1], dist: 2.5, elev: .36, az: .42, zoom: 'in' } },
   // 5 a runner creeps over the soil toward the cabbage, rooting at the nodes (point-down on it) ...
   { t: T.l4, kind: 'info', remove: ['wd4', 'ok4'], add: [stk('pt5', 'point_down', [CUTP[0] + .06, .13, CUTP[2] - .02], .07, { delay: T.spread5 - T.l4 })],
     camera: { target: [M3[0] + .2, .04, M3[1] - .08], dist: .85, elev: .5, az: .25, zoom: 'in' } },
@@ -195,10 +195,10 @@ const beats = [
     camera: { target: [1.45, .15, 6.1], dist: 1.9, elev: .35, az: .15, zoom: 'out' } },
   // 6 he pinches mint tips into a basket (shot from his right side) ...
   { t: T.l5, kind: 'info',
-    camera: { target: [F6[0] + .2, .3, F6[1] - .15], dist: 1.6, elev: .26, az: 1.05, zoom: 'in' } },
+    camera: { target: [F6[0] + .2, .3, F6[1] - .2], dist: 2.3, elev: .4, az: .45, zoom: 'in' } },
   //   ... stands, the raffia winds round the bunch (thumbs-up on the bunch)
   { t: lift + .25, kind: 'info', add: [stk('tu6', 'thumbs_up', [BUN[0] + .05, BUN[1] + .3, BUN[2] + .05], .12, { delay: Math.max(.1, T.sold6 - lift - .25) })],
-    camera: { target: [BUN[0], BUN[1] - .05, BUN[2] + .05], dist: 1.3, elev: .08, az: 1.0, zoom: 'out' } },
+    camera: { target: [BUN[0], BUN[1] - .1, BUN[2] + .05], dist: 2.2, elev: .12, az: .5, zoom: 'out' } },
   // 7 wide: the two crates side by side; he walks over and lifts a head (ring round the two crops)
   { t: T.l6, kind: 'info', remove: ['tu6'], add: [stk('ring7', 'circle_ring', [(CR[0] + MC[0]) / 2, .22, CR[1]], 1.15, { delay: T.two7 - T.l6 })],
     camera: { target: [-.05, .45, 7.1], dist: 3.5, elev: .3, az: .12, zoom: 'out' } },
