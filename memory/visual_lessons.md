@@ -358,3 +358,11 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** 1.0-1.6 m side cameras on a nozzle held by a standing attendant put his forearm across the frame. **Fix:** 1.6-2.1 m from above (elev .4-.45, az .4-.75) so the neck cutaway and the tip read under the hand.
 - Works: palm probe put the nozzle grip 0.065 m from the right palm (pose nozF1); the bucket, shovel and rod ride the palms; the notch cutaway shows the soil layers and the water table clearly.
 - Source: runs/gas_station/sheet_preview.jpg (first pass) plus a per-frame luma count. Fixes applied after the one preview, not re-checked.
+
+## Soap pot (preview 2026-11-30, plans/soap_pot.mjs)
+- **Mistake:** a cream paste (#cdbf98), cream bars and a lime wall tinted #d2c7b2 under exposure 1.0 put 10-24 % of the pixels above 205 in 15 of 23 beats (luma up to 169). **Fix:** paste #bfae84, bars #b6a26c-#beb492, wall #b3a690, exposure .86: every beat then measured luma 90-153 with 0.8-5.6 % above 205.
+- **Mistake:** the pour ran late (tilt still on at the "rest" beat), so the farmer's gloved arms and the pot crossed the mould close-up. **Fix:** finish the pour and take the pot away before the rest beat starts; shoot the resting mould from the far side (az 3.0), with the worker in the background.
+- **Mistake:** a 0.62 m circle_ring on a 0.52 m pot at 1.35 m filled the hook frame; stickers at +-.085 m beside a 10 cm bar at 0.45 m sat outside the 9:16 frame (about +-.09 m wide). **Fix:** ring .42 m at 1.5 m; close-up stickers within +-.04 m of the subject.
+- **Mistake:** pots held by side handles and tipped forward swing their bottom toward the body (about .37 m at 40 degrees); a sideways tip pours onto the lower hand. **Fix:** forward tip with the palms .54 m out (pose soapPourFwd) and the mould under the far rim; probe the bottom edge against the abdomen.
+- Works: paddle axis through both palms (palms .00-.04 m off the axis, blade clamped inside the wall, shaft .20 m from the axis at the rim vs .243 m inner radius); glove-pulling palm .06 m from the sliding cuff; pot handles .002-.005 m from the palms while carried.
+- Source: runs/soap_pot/sheet_preview.jpg (first pass) plus a per-beat luma re-measure after the fix. Not re-checked by eye.

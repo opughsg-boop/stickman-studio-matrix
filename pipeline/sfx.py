@@ -131,6 +131,18 @@ for c in env_cfg.get('sfxHum') or []:
     f = min(n // 2, int(SR * .6)); env_ = np.ones(n); env_[:f] = np.linspace(0, 1, f); env_[-f:] = np.linspace(1, 0, f)
     hum = hum * env_ / (np.max(np.abs(hum)) + 1e-9)
     put(hum, s0, min(BED_G, c.get('gain', BED_G)))
+# gas ring (one plan only: env.sfxHiss = [{start, end, gain, level:[[t, k], ..]}]): a soft, dark burner rush: white noise through a
+# one-pole low-pass (~700 Hz) with a slow flicker, 0.8 s fades, capped at the bed level (it sits under the voice like the wind bed)
+for c in env_cfg.get('sfxHiss') or []:
+    s0, s1 = float(c['start']), float(c['end']); n = int(max(0, s1 - s0) * SR)
+    if n <= 0: continue
+    rs = np.random.RandomState(1301); x = rs.randn(n); a = np.exp(-2 * np.pi * 700 / SR); y = np.zeros(n); acc = 0.0
+    for i in range(n): acc = a * acc + (1 - a) * x[i]; y[i] = acc
+    tt = np.arange(n) / SR; y *= 1 + .12 * np.sin(2 * np.pi * 3.1 * tt) + .06 * np.sin(2 * np.pi * 7.3 * tt + 1)
+    if c.get('level'): y *= np.interp(tt + s0, [k[0] for k in c['level']], [k[1] for k in c['level']])
+    f = min(n // 2, int(SR * .8)); env_ = np.ones(n); env_[:f] = np.linspace(0, 1, f); env_[-f:] = np.linspace(1, 0, f)
+    y = y * env_ / (np.max(np.abs(y)) + 1e-9)
+    put(y, s0, min(BED_G, c.get('gain', BED_G)))
 # hand sickle through clover stems (one plan only: env.sfxCuts = {times, gain}): a dark low swish plus a few fibrous snaps,
 # all low-passed, so it never turns into the rejected hissy whoosh
 def sickle_cut():

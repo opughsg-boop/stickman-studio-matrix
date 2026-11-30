@@ -2570,7 +2570,7 @@ const RIG_POSES = {
 const GAIT = { walk: { stride: 1.45, v: 1.1, hip: .42, knee: .6, arm: .35, bob: .025 }, run: { stride: 2.3, v: 3.2, hip: .78, knee: 1.35, arm: .6, bob: .055 },
   shuffle: { stride: .5, v: .3, abd: .22, bob: .012 } };
 function poseOf(n) { return { ...RIG0, ...(RIG_POSES[n] || {}) }; }
-function blendPose(a, b, k) { const o = {}; for (const key in RIG0) o[key] = lerp(a[key], b[key], k); o.shake = lerp(a.shake || 0, b.shake || 0, k); return o; }
+function blendPose(a, b, k) { const o = {}; for (const key in RIG0) o[key] = lerp(a[key], b[key], k); o.shake = lerp(a.shake || 0, b.shake || 0, k); o.stir = lerp(a.stir || 0, b.stir || 0, k); return o; }
 function makeRig(model, height) { const w = ASSETS.glb({ model, height, arms: 0 }), B = {}, q = new THREE.Quaternion(), AX = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   for (const n of ['Torso', 'Chest', 'Neck', 'Head', 'UpperArmL', 'UpperArmR', 'LowerArmL', 'LowerArmR', 'UpperLegL', 'UpperLegR', 'LowerLegL', 'LowerLegR']) { const b = w.getObjectByName(n); if (b) B[n] = { b, rest: b.quaternion.clone() }; }
   const bend = (n, ax, a) => { if (B[n] && a) bendBone(B[n].b, AX[ax], a); };
@@ -2601,17 +2601,21 @@ function gaitAdd(P, st, t) { const G = GAIT[st.gait]; let bob = 0; if (!G) retur
   P.fL -= G.arm * s * a * (1 - P.hold); P.fR += G.arm * s * a * (1 - P.hold); P.tw += .08 * s * a; bob = G.bob * Math.abs(c) * a; return bob; }
 function rigPerson(p = {}) { const g = new THREE.Group(), mover = new THREE.Group(); g.add(mover);
   const rig = makeRig(p.model || 'modular_men/Casual', p.height || 1.75); mover.add(rig.w); const csh = p.shadow === false ? null : contactShadow(.3, .3, .32); if (csh) g.add(csh);
-  const TR = rigTrack(p.track || [[0, 0, 0, 0, 0, p.pose || 'stand']]), ph = (p.seed || 1) * .37;
+  const TR = rigTrack(p.track || [[0, 0, 0, 0, 0, p.pose || 'stand']]), ph = (p.seed || 1) * .37, gl = p.gloves ? rigGloveMeshes(g, p.gloves) : null;
   g.userData.tick = t => { const st = TR(t), P = blendPose(poseOf(st.A), poseOf(st.B), st.pk);
     P.sp += .015 * Math.sin(t * 1.7 + ph); P.ht += .05 * Math.sin(t * .45 + ph) * (st.gait ? 0 : 1);                     // breathing, small glances
     if (P.shake) { P.fR += .07 * Math.sin(t * 21) * P.shake; P.eR += .05 * Math.sin(t * 21 + 1) * P.shake; P.sp += .02 * Math.sin(t * 21) * P.shake; }
+    if (P.stir) { const w = t * (p.stirHz || .55) * Math.PI * 2; P.tw += .1 * P.stir * Math.sin(w); P.fR += .09 * P.stir * Math.cos(w); P.fL += .09 * P.stir * Math.cos(w); P.sp += .035 * P.stir * Math.sin(w + .6); } // slow stir: torso + arms circle (soap pot)
     const bob = gaitAdd(P, st, t); mover.position.set(st.pos.x, st.pos.y + bob, st.pos.z); mover.rotation.y = st.yaw;
     mover.rotation.z = st.gait === 'shuffle' ? .03 * Math.sin(st.dist / .5 * Math.PI * 2) : 0; rig.apply(P);
     if (p.link) { rig.w.updateWorldMatrix(true, true); const pa = s => { const h = rig.w.getObjectByName('Hand' + s), m = rig.w.getObjectByName('Middle2' + s); return h ? h.getWorldPosition(new THREE.Vector3()).lerp(m ? m.getWorldPosition(new THREE.Vector3()) : h.getWorldPosition(new THREE.Vector3()), .5) : null; };
       const hb = rig.w.getObjectByName('Head'), beak = hb ? hb.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(Math.sin(st.yaw) * .13, .02, Math.cos(st.yaw) * .13)) : null;
       LINK[p.link] = { L: pa('L'), R: pa('R'), yaw: st.yaw, pos: st.pos.clone(), beak };
+      { const bw = n => { const b = rig.w.getObjectByName(n); return b ? b.getWorldPosition(new THREE.Vector3()) : null; }; const Lk = LINK[p.link];   // wrists / fingertips / knuckles (gloves, soap pack)
+        for (const s of ['L', 'R']) { Lk['w' + s] = bw('Hand' + s); Lk['t' + s] = bw('Middle4' + s); Lk['i' + s] = bw('Index2' + s); Lk['k' + s] = bw('Pinky2' + s); Lk['th' + s] = bw('Thumb3' + s); } }
+      if (p.gloves) rigGloves(gl, p.gloves, LINK[p.link], t);
       if (p.backpack) { const cb = rig.w.getObjectByName('Chest'), nb = rig.w.getObjectByName('Neck'); if (cb && nb) { LINK[p.link].chest = cb.getWorldPosition(new THREE.Vector3()); LINK[p.link].neck = nb.getWorldPosition(new THREE.Vector3()); } } }  // backpack (opt-in, cotton sprayer) // beak = mouth point (call_arcs when a person speaks) // palms for props carried between the hands (salt block)
-    const hid = kv(p.hideK, t, 0) > .5; mover.visible = !hid;
+    const hid = kv(p.hideK, t, 0) > .5; mover.visible = !hid; if (gl && hid) gl.forEach(q => q.parts.forEach(m => { m.visible = false; }));
     if (csh) { csh.position.set(st.pos.x, st.pos.y + .015, st.pos.z); csh.visible = !hid && (!p.noShadowAbove || st.pos.y < p.noShadowAbove); } };
   return g; }
 
@@ -9795,3 +9799,281 @@ Object.assign(RIG_POSES, { // gas station (Worker 1.75 m); dig / nozzle / rod po
   nozF2: { adR: 1.3, fR: .35, eR: .5, sp: .2, hd: .25, fL: .1, eL: .25 },
   nozF3: { adR: 1.38, fR: .3, eR: .7, sp: .15, hd: .25, fL: .1, eL: .25 },
   nozRecoil: { adR: 1.3, fR: .62, eR: .5, fL: .3, eL: .9, sp: -.1, hd: -.35, ht: .55 } });
+
+// ================= soap pack (plans/soap_pot.mjs, 2026-11-30) =================
+// Village cold-pot soap at real size. Every prop is placed in WORLD metres (the plan adds them at pos [0,0,0]) and props in hands ride the
+// palms of LINK[p.by || 'farmer'] (contact by construction), so the plan must add the farmer BEFORE these props (objects tick in add order).
+//   soap_stove : cast-iron three-leg gas ring (top .22 m) with blue jets (flameK), a hose and a 0.6 m gas cylinder (cyl [x, z]).
+//   soap_pot   : aluminium pot 0.52 m across, 0.34 m deep, side handles on +-z; contents state stateK 0 golden oil -> .5 cloudy -> 1 cream paste,
+//                levelK (m above the pot floor), cloudK (milky swirl where the solution lands), bubK, steamK; at [[t, 'stove'|'hands']],
+//                tiltK [[t, rad]] (pour over the far rim), pourK [[t, 0|1]] stream to LINK soap.mould top. Publishes SOAP.pot.
+//   soap_paddle: 1 m wooden paddle; at [[t, 'lean'|'hands'|[x,y,z,yaw]]]: in hands its axis runs through BOTH palms (both hands on it),
+//                the blade tip goes into the pot (clamped inside the wall). Publishes SOAP.tip.
+//   soap_bottle / soap_jug : 1 L clear bottle (closed cap, capOffK) and a 2 L jug; at [[t, 'R'|'L'|[x,y,z,yaw]]], pourK to a target.
+//   soap_table / soap_bench : plank tables (gloves lying until glovesOffT); soap_mould: wooden mould .3 x .2 x .1 lined with paper, fillK,
+//                setK (glossy -> matte firm), sweepK (time-lapse shadow passes). soap_rack: drying rack with cured bars on edge; hero bar
+//                hardenK, dropK (water drops evaporating), sweepK; pick bar rides LINK[by].R by pickAt keys.
+//   soap_yard  : lime-washed mud-brick courtyard walls (tinted down so they never blow out).
+const SOAP = {}; window.__soap = () => SOAP;
+function rigGloveMeshes(g, cfg) { const m = new THREE.MeshStandardMaterial({ color: col(cfg.color || '#d9ad16'), roughness: .34, metalness: 0 }), mc = m.clone(); mc.side = THREE.DoubleSide;
+  const sph = new THREE.SphereGeometry(1, 18, 12), cap = new THREE.CapsuleGeometry(1, 1, 4, 10), cu = new THREE.CylinderGeometry(1, 1, 1, 18, 1, true);
+  return ['L', 'R'].map(s => { const palm = new THREE.Mesh(sph, m), cuff = new THREE.Mesh(cu, mc), fing = [0, 1, 2, 3, 4].map(() => new THREE.Mesh(cap, m));
+    const parts = [palm, cuff, ...fing]; parts.forEach(x => { x.castShadow = true; x.visible = false; g.add(x); }); return { s, palm, cuff, fing, parts }; }); }
+function rigGloves(gl, cfg, Lk, t) { const BASIS = new THREE.Matrix4();
+  for (const G of gl) { const s = G.s, k = clamp(kv(cfg[s], t, 0)), W = Lk['w' + s], T = Lk['t' + s], I = Lk['i' + s], K = Lk['k' + s], TH = Lk['th' + s];
+    if (k < .01 || !W || !T || !I || !K) { G.parts.forEach(x => { x.visible = false; }); continue; }
+    const u = T.clone().sub(W), L = u.length(); u.divideScalar(L); const lat = I.clone().sub(K); lat.addScaledVector(u, -lat.dot(u)).normalize(); const n = u.clone().cross(lat);
+    const off = u.clone().multiplyScalar((1 - k) * .17);                                    // the glove slides on from beyond the fingertips
+    BASIS.makeBasis(lat, n, u); const q = new THREE.Quaternion().setFromRotationMatrix(BASIS);
+    G.palm.visible = true; G.palm.quaternion.copy(q); G.palm.position.copy(W).addScaledVector(u, L * .36).add(off); G.palm.scale.set(.05, .026, L * .45);
+    const cq = new THREE.Quaternion().setFromUnitVectors(Y_UP, u); G.cuff.visible = true; G.cuff.quaternion.copy(cq); G.cuff.position.copy(W).addScaledVector(u, -.045).add(off); G.cuff.scale.set(.047, .1, .047);
+    const fingers = [['Index', .36], ['Middle', .12], ['Ring', -.12], ['Pinky', -.36]];   // four fingers across the knuckle line, then the thumb
+    fingers.forEach(([nm, a], i) => { const base = W.clone().addScaledVector(u, L * .62).addScaledVector(lat, a * .062), tip = base.clone().addScaledVector(u, L * (i === 3 ? .46 : .56)).addScaledVector(lat, a * .012).addScaledVector(n, -.014);
+      const f = G.fing[i], d = tip.clone().sub(base), dl = d.length(); f.visible = true; f.quaternion.setFromUnitVectors(Y_UP, d.normalize()); f.position.copy(base).lerp(tip, .5).add(off); f.scale.set(.0105, dl / 2, .0105); });
+    const th = G.fing[4]; if (TH) { const base = W.clone().addScaledVector(u, L * .25).addScaledVector(lat, .045), d = TH.clone().sub(base), dl = Math.max(.03, d.length()); th.visible = k > .6; th.quaternion.setFromUnitVectors(Y_UP, d.normalize()); th.position.copy(base).lerp(TH, .55).add(off); th.scale.set(.012, dl / 2, .012); } else th.visible = false; } }
+function soapMetalTex() { return SPR.soapAlu ||= canvasT(128, 256, (c, w, h) => { const r = rng(1201); const gr = c.createLinearGradient(0, h, 0, 0);
+  gr.addColorStop(0, '#24201c'); gr.addColorStop(.18, '#3d3833'); gr.addColorStop(.34, '#8f8f8a'); gr.addColorStop(1, '#b4b6b2'); c.fillStyle = gr; c.fillRect(0, 0, w, h);   // soot at the bottom, dull aluminium above
+  for (let i = 0; i < 1600; i++) { const y = r() * h; c.fillStyle = `rgba(${r() < .5 ? '255,255,250' : '40,36,32'},${.04 + r() * .08})`; c.beginPath(); c.ellipse(r() * w, y, 2 + r() * 5, 1.5 + r() * 3, 0, 0, 7); c.fill(); } // hammer dents
+  for (let i = 0; i < 40; i++) { const x = r() * w; c.fillStyle = 'rgba(30,26,22,.18)'; c.fillRect(x, h * (.62 + r() * .2), 1 + r() * 2, h * .4); } }); }
+function soapSurfTex() { return SPR.soapSurf ||= (() => { const t = canvasT(256, 256, (c, w, h) => { const r = rng(1203); c.fillStyle = '#e8e8e8'; c.fillRect(0, 0, w, h);
+  for (let k = 0; k < 9; k++) { c.strokeStyle = `rgba(${r() < .5 ? '255,255,255' : '150,140,120'},${.25 + r() * .3})`; c.lineWidth = 2 + r() * 5; c.beginPath();       // swirl trails (trace)
+    for (let a = 0; a < 9; a += .08) { const rr = 18 + k * 12 + a * 3 + Math.sin(a * 3 + k) * 4, x = w / 2 + Math.cos(a + k) * rr, y = h / 2 + Math.sin(a + k) * rr; a ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+  for (let i = 0; i < 1500; i++) { c.fillStyle = `rgba(255,255,255,${r() * .12})`; c.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); } }); return t; })(); }
+function soapStove(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 1211), iron = std('#26231f', { r: .7, m: .5 }), TOP = .22;
+  const base = new THREE.Mesh(new THREE.TorusGeometry(.19, .014, 6, 28), iron); base.rotation.x = Math.PI / 2; base.position.y = .014; g.add(base);
+  const topR = new THREE.Mesh(new THREE.TorusGeometry(.16, .012, 6, 28), iron); topR.rotation.x = Math.PI / 2; topR.position.y = TOP - .02; g.add(topR);
+  for (let k = 0; k < 3; k++) { const a = k * 2.094 + .3, A = V3(Math.cos(a) * .19, .014, Math.sin(a) * .19), B = V3(Math.cos(a) * .16, TOP - .02, Math.sin(a) * .16), d = B.clone().sub(A), m = cyl(.012, .012, d.length(), iron, 8);
+    m.position.copy(A).lerp(B, .5); m.quaternion.setFromUnitVectors(Y_UP, d.normalize()); g.add(m); const pr = box(.09, .025, .016, iron); pr.position.set(Math.cos(a) * .12, TOP - .005, Math.sin(a) * .12); pr.rotation.y = -a; g.add(pr); }
+  for (let k = 0; k < 3; k++) { const a = k * 2.094 + 1.35, pr = box(.08, .03, .014, iron); pr.position.set(Math.cos(a) * .125, TOP - .008, Math.sin(a) * .125); pr.rotation.y = -a; g.add(pr); } // pot supports
+  const head = cyl(.075, .085, .05, std('#1d1b19', { r: .55, m: .6 }), 24); head.position.y = .1; g.add(head); const neck = cyl(.022, .022, .08, iron, 10); neck.position.y = .05; g.add(neck);
+  const valve = cyl(.016, .016, .2, std('#8f7a3d', { m: .8, r: .35 }), 10); valve.rotation.z = Math.PI / 2; valve.position.set(.12, .05, 0); g.add(valve);
+  const knob = cyl(.025, .025, .02, std('#1a1a1a', { r: .5 }), 14); knob.rotation.z = Math.PI / 2; knob.position.set(.225, .05, 0); g.add(knob);
+  // flames: blue jets round the burner head, orange tips (flameK 0..1.3)
+  const jetM = new THREE.MeshBasicMaterial({ color: col('#3f78ff'), transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }), tipM = jetM.clone(); tipM.color = col('#ff9a3c'); tipM.opacity = .45;
+  const jets = []; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, j = new THREE.Mesh(new THREE.ConeGeometry(.009, 1, 6, 1, true), jetM), tp = new THREE.Mesh(new THREE.ConeGeometry(.005, 1, 5, 1, true), tipM);
+    j.position.set(Math.cos(a) * .07, .125, Math.sin(a) * .07); tp.position.copy(j.position); g.add(j, tp); jets.push({ j, tp, a, ph: r() * 6 }); }
+  const glow = new THREE.PointLight('#6f8cff', .25, .8, 2); glow.position.y = .14; g.add(glow);
+  // hose + gas cylinder
+  const C = p.cyl || [.6, -.72], cylG = new THREE.Group(); cylG.position.set(C[0], 0, C[1]); g.add(cylG);
+  const paint = new THREE.MeshStandardMaterial({ map: canvasT(128, 128, (c, w, h) => { const rr = rng(1213); c.fillStyle = '#4f6475'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${rr() < .6 ? '120,104,86' : '40,44,48'},${.15 + rr() * .4})`; c.beginPath(); c.ellipse(rr() * w, rr() * h, 1 + rr() * 6, 1 + rr() * 3, 0, 0, 7); c.fill(); } }), metalness: .45, roughness: .55 });
+  const body = cyl(.15, .15, .46, paint, 28); body.position.y = .32; cylG.add(body); for (const y of [.09, .55]) { const cp = new THREE.Mesh(new THREE.SphereGeometry(.15, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), paint); cp.scale.y = .45; cp.position.y = y; if (y < .3) cp.rotation.x = Math.PI; cylG.add(cp); }
+  const foot = cyl(.13, .14, .08, std('#2f3337', { m: .5, r: .6 }), 20); foot.position.y = .04; cylG.add(foot); const collar = cyl(.075, .075, .1, std('#3c4247', { m: .55, r: .5 }), 16); collar.position.y = .66; cylG.add(collar);
+  const reg = cyl(.03, .03, .05, std('#9b8443', { m: .8, r: .3 }), 12); reg.position.y = .66; cylG.add(reg);
+  const hp = [V3(.235, .05, 0), V3(.33, .02, -.1), V3(C[0] * .6, .015, C[1] * .4), V3(C[0] - .12, .1, C[1] + .1), V3(C[0], .64, C[1] + .02)];
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hp), 40, .009, 7), std('#1e1e1e', { r: .6 })); g.add(hose);
+  shadowed(g); jets.forEach(q => { q.j.castShadow = q.tp.castShadow = false; });
+  g.userData.tick = t => { const f = kv(p.flameK, t, 1); jets.forEach(q => { const fl = f * (1 + .18 * Math.sin(t * 23 + q.ph) + .1 * Math.sin(t * 41 + q.ph * 2)), h = .045 * fl;
+      q.j.visible = q.tp.visible = f > .02; q.j.scale.set(1, h, 1); q.j.position.y = .125 + h / 2; q.j.rotation.set(Math.sin(q.a) * .35, 0, -Math.cos(q.a) * .35); q.tp.scale.set(1, h * .5, 1); q.tp.position.set(Math.cos(q.a) * (.07 + h * .3), .125 + h * .95, Math.sin(q.a) * (.07 + h * .3)); });
+    glow.intensity = .25 * f; };
+  return g; }
+// place by keys: spec 'hands' (pot between both palms), 'R'/'L' (one palm), 'stove' / [x, y, z, yaw] (world); .4 s blend at each change
+function soapKeyPlace(K, t, one) { let i = 0; while (i + 1 < K.length && t >= K[i + 1][0]) i++; const cur = one(K[i][1]); if (i === 0) return cur;
+  const k = sEase((t - K[i][0]) / .4); if (k >= 1) return cur; const prev = one(K[i - 1][1]); return { pos: prev.pos.lerp(cur.pos, k), q: prev.q.slerp(cur.q, k), held: cur.held }; }
+const soapCol = (a, b, c, s) => s < .5 ? col(a).lerp(col(b), s / .5) : col(b).lerp(col(c), (s - .5) / .5);
+function soapPot(p = {}) { const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); const r = rng(p.seed || 1221);
+  const ST = p.stove || [0, 0], Y0 = p.y0 ?? .225, R0 = .235, R1 = .26, H = .34, HY = H - .045, HZ = R1 + .045, rAt = y => R0 + (R1 - R0) * y / H - .006;
+  const outM = new THREE.MeshStandardMaterial({ map: soapMetalTex(), metalness: .5, roughness: .45 }), inM = new THREE.MeshStandardMaterial({ color: col('#8a8984'), metalness: .5, roughness: .42, side: THREE.BackSide });
+  const prof = [[0, 0], [R0 - .02, 0], [R0, .02], [R1 - .004, H - .01], [R1, H]].map(([x, y]) => new THREE.Vector2(x, y));
+  inner.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 48), outM)); inner.add(new THREE.Mesh(new THREE.LatheGeometry(prof.map(v => new THREE.Vector2(Math.max(0, v.x - .004), v.y + .003)), 48), inM));
+  const rimM = std('#b9bbb7', { r: .35, m: .65 }), rim = new THREE.Mesh(new THREE.TorusGeometry(R1, .008, 6, 48), rimM); rim.rotation.x = Math.PI / 2; rim.position.y = H; inner.add(rim);
+  for (const s of [-1, 1]) { const c = new THREE.CatmullRomCurve3([V3(0, HY + .032, s * (R1 - .003)), V3(0, HY + .025, s * (HZ - .004)), V3(0, HY - .012, s * (HZ + .002)), V3(0, HY - .03, s * (R1 - .003))]);
+    inner.add(new THREE.Mesh(new THREE.TubeGeometry(c, 16, .0075, 7), rimM)); }
+  // contents: a displaced disc (golden oil -> cloudy -> cream paste) + a milky cloud + bubbles + steam
+  const sg = new THREE.RingGeometry(.001, 1, 48, 10), SP = sg.attributes.position, S0 = SP.array.slice();
+  const surfM = new THREE.MeshPhysicalMaterial({ color: col('#a8740f'), roughness: .06, clearcoat: .8, clearcoatRoughness: .08, emissive: col('#3a2604'), emissiveIntensity: .35 });
+  const surf = new THREE.Mesh(sg, surfM); surf.rotation.x = -Math.PI / 2; surf.receiveShadow = true; inner.add(surf); const tex = soapSurfTex(); tex.center.set(.5, .5); let mapOn = false;
+  const cloudT = SPR.soapCloud ||= canvasT(128, 128, (c, w) => { const g2 = c.createRadialGradient(64, 64, 0, 64, 64, 64); g2.addColorStop(0, 'rgba(236,226,196,.95)'); g2.addColorStop(.5, 'rgba(230,218,186,.6)'); g2.addColorStop(1, 'rgba(230,218,186,0)'); c.fillStyle = g2; c.fillRect(0, 0, w, w);
+    const rr = rng(1225); c.strokeStyle = 'rgba(250,244,226,.7)'; c.lineWidth = 3; for (let k = 0; k < 5; k++) { c.beginPath(); for (let a = 0; a < 7; a += .1) { const q = 10 + a * 6 + k * 3; a ? c.lineTo(64 + Math.cos(a + k * 1.3) * q, 64 + Math.sin(a + k * 1.3) * q) : c.moveTo(64, 64); } c.stroke(); } });
+  const cloud = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshStandardMaterial({ map: cloudT, transparent: true, opacity: 0, depthWrite: false, roughness: .3 })); cloud.rotation.x = -Math.PI / 2; inner.add(cloud);
+  const NB = 28, bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: col('#e9d9a6'), roughness: .1, clearcoat: 1, transparent: true, opacity: .85 }), NB); bub.frustumCulled = false; inner.add(bub);
+  const BD = Array.from({ length: NB }, () => { const a = r() * 6.3, d = Math.sqrt(r()) * .85; return { x: Math.cos(a) * d, z: Math.sin(a) * d, ph: r(), sp: .6 + r() * .9 }; });
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: rippleRingTex(), transparent: true, opacity: 0, depthWrite: false, color: col('#fff4d8') })); ring.rotation.x = -Math.PI / 2; inner.add(ring);
+  const steam = []; for (let i = 0; i < 12; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: col('#f4f1ea'), transparent: true, depthWrite: false, opacity: 0, fog: false })); g.add(m); steam.push({ m, x: (r() - .5) * .34, z: (r() - .5) * .34, ph: r(), sp: .28 + r() * .18 }); }
+  const sm = new THREE.MeshPhysicalMaterial({ color: col('#cbb98a'), roughness: .2, clearcoat: .7 }), NS = 18;
+  const stream = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(V3(0, 0, 0), V3(0, -1, 0)), NS, .01, 8), sm); stream.frustumCulled = false; stream.visible = false; g.add(stream);
+  inner.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); [surf, cloud, bub, ring].forEach(m => { m.castShadow = false; });
+  const cs = contactShadow(.3, .3, .4); g.add(cs);
+  const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), BAS = new THREE.Matrix4(); let rot = 0, tPrev = null;
+  const one = spec => { const Lk = LINK[p.by || 'farmer'];
+    if (spec === 'hands' && Lk?.L && Lk?.R) { const th = kv(p.tiltK, tNow, 0), a = Lk.R.clone().sub(Lk.L); a.y = 0; a.normalize(); const fF = V3(Math.sin(Lk.yaw || 0), 0, Math.cos(Lk.yaw || 0));
+      let fw = a.clone().cross(Y_UP); if (fw.dot(fF) < 0) fw.negate(); const up = Y_UP.clone().multiplyScalar(Math.cos(th)).addScaledVector(fw, Math.sin(th)), xA = up.clone().cross(a);
+      BAS.makeBasis(xA, up, a); const q = new THREE.Quaternion().setFromRotationMatrix(BAS), mid = Lk.L.clone().add(Lk.R).multiplyScalar(.5); return { pos: mid.addScaledVector(up, -HY), q, held: true }; }
+    const s = spec === 'stove' || !Array.isArray(spec) ? [ST[0], Y0, ST[1], 0] : spec; return { pos: V3(s[0], s[1], s[2]), q: new THREE.Quaternion().setFromAxisAngle(Y_UP, s[3] || 0), held: false }; };
+  let tNow = 0;
+  g.userData.tick = t => { tNow = t; const dt = tPrev == null ? 0 : clamp(t - tPrev, 0, .1); tPrev = t;
+    const pl = soapKeyPlace(p.at || [[0, 'stove']], t, one); inner.position.copy(pl.pos); inner.quaternion.copy(pl.q); cs.visible = !pl.held; cs.position.set(pl.pos.x, .012, pl.pos.z);
+    const st = clamp(kv(p.stateK, t, 0)), lv = kv(p.levelK, t, .14), rI = rAt(lv), stir = kv(p.stirK, t, 0);
+    rot += dt * stir * 2.2; tex.rotation = rot;                                                       // the trails turn with the paddle
+    surfM.color.copy(soapCol('#a8740f', '#b89b52', '#bfae84', st)); surfM.roughness = lerp(.05, .3, st); surfM.clearcoat = lerp(.9, .55, st); surfM.emissive.copy(soapCol('#3a2604', '#3a311c', '#36301f', st)); surfM.emissiveIntensity = lerp(.4, .25, st);
+    const wantMap = st > .3; if (wantMap !== mapOn) { surfM.map = wantMap ? tex : null; surfM.needsUpdate = true; mapOn = wantMap; }
+    surf.position.y = lv; surf.scale.setScalar(rI);
+    const tip = SOAP.tip && Math.abs((SOAP.tipT ?? -9) - t) < .2 ? inner.worldToLocal(SOAP.tip.clone()) : null, hit = SOAP.jugHit && SOAP.jugHit.on && Math.abs(SOAP.jugHit.t - t) < .2 ? inner.worldToLocal(SOAP.jugHit.p.clone()) : null;
+    const thick = st, amp = lerp(.0022, .0006, thick);
+    for (let i = 0; i < SP.count; i++) { const x = S0[i * 3] * rI, y = S0[i * 3 + 1] * rI, d = Math.hypot(x, y); let z = amp * Math.sin(d * 70 - t * 6) * (1 - d / rI) + amp * .6 * Math.sin(x * 45 + t * 2.3) * Math.cos(y * 39 - t * 1.9);
+      if (tip) { const dx = x - tip.x, dy = -y - tip.z, dd = dx * dx + dy * dy; z += lerp(-.004, -.012, thick) * Math.exp(-dd / .0012) + lerp(.0015, .01, thick) * Math.exp(-dd / .006) * (1 - Math.exp(-dd / .0012)); }
+      if (hit) { const dd = (x - hit.x) ** 2 + (-y - hit.z) ** 2; z += -.006 * Math.exp(-dd / .0008) + .002 * Math.sin(Math.sqrt(dd) * 120 - t * 14) * Math.exp(-Math.sqrt(dd) * 14); }
+      if (thick > .55) z += (thick - .55) * .018 * Math.sin(Math.atan2(y, x) * 3 + d * 30 - rot) * (d / rI) * (1 - d / rI) * 4;      // soft paste ridges
+      SP.setZ(i, z / rI); } SP.needsUpdate = true; sg.computeVertexNormals();
+    const ck = clamp(kv(p.cloudK, t, 0)); cloud.visible = ck > .01 && st < .9; cloud.material.opacity = ck * (1 - st) * 1.1; cloud.position.y = lv + .003; cloud.rotation.z = rot * .8 + t * .05; cloud.scale.setScalar(rI * clamp(.3 + ck));
+    if (hit && ck < .99) cloud.position.set(lerp(hit.x, 0, ck), lv + .003, lerp(hit.z, 0, ck)); else cloud.position.set(0, lv + .003, 0);
+    const bk = kv(p.bubK, t, 0); for (let i = 0; i < NB; i++) { const b = BD[i], slow = lerp(1, .35, thick), u = fr01(t * b.sp * slow + b.ph), s = (u < .8 ? u / .8 : 1 - (u - .8) / .2) * lerp(.006, .016, thick) * bk * (i < NB * lerp(1, .4, thick) ? 1 : 0);
+      M4.compose(V3(b.x * rI * .92, lv + .0005, b.z * rI * .92), Q.identity(), V3(s, s * .7, s)); bub.setMatrixAt(i, M4); } bub.instanceMatrix.needsUpdate = true;
+    if (hit) { const u = fr01(t * 2.2); ring.material.opacity = .55 * (1 - u); ring.position.set(hit.x, lv + .004, hit.z); ring.scale.setScalar(.03 + .1 * u); }
+    else if (tip && stir > .1) { const u = fr01(t * 1.1); ring.material.opacity = .3 * (1 - u) * (1 - thick); ring.position.set(tip.x, lv + .004, tip.z); ring.scale.setScalar(.04 + .12 * u); } else ring.material.opacity = 0;
+    inner.updateMatrixWorld(true); const sk = kv(p.steamK, t, 1);
+    steam.forEach(s => { const u = fr01(t * s.sp + s.ph), P = inner.localToWorld(V3(s.x * .9, lv + .02, s.z * .9)); s.m.position.set(P.x + .05 * Math.sin(t + s.ph * 9), P.y + u * .55, P.z + u * .04); s.m.scale.setScalar(.07 + u * .26); s.m.material.opacity = .26 * Math.sin(Math.PI * u) * sk; });
+    // pour out over the lowest rim point into the mould
+    const pk = kv(p.pourK, t, 0), M = SOAP.mould; stream.visible = false;
+    if (pl.held && pk > .05 && M?.top) { let lip = null; for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2, w = inner.localToWorld(V3(Math.cos(a) * R1, H, Math.sin(a) * R1)); if (!lip || w.y < lip.y) lip = w; }
+      const tgt = M.top.clone(), mid = lip.clone().lerp(tgt, .5); mid.y = lip.y - .02; const wob = .003 * Math.sin(t * 17);
+      stream.geometry.dispose(); stream.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(lip.clone().add(V3(0, -.005, 0)), mid.add(V3(wob, 0, 0)), tgt), NS, .011 * clamp(pk), 8); stream.visible = true; SOAP.lip = lip; }
+    SOAP.pot = { c: inner.localToWorld(V3(0, lv, 0)), y: inner.localToWorld(V3(0, lv, 0)).y, rI, rim: inner.localToWorld(V3(0, H, 0)), R1, H, held: pl.held, t,
+      hL: inner.localToWorld(V3(0, HY, -HZ)), hR: inner.localToWorld(V3(0, HY, HZ)), up: V3(0, 1, 0).applyQuaternion(pl.q), base: inner.position.clone() }; };
+  return g; }
+function soapWoodM() { return SPR.soapWood ||= new THREE.MeshStandardMaterial({ map: canvasT(64, 512, (c, w, h) => { const r = rng(1231); c.fillStyle = '#9a7449'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 60; i++) { c.strokeStyle = `rgba(${r() < .5 ? '70,46,24' : '190,150,100'},${.12 + r() * .25})`; c.lineWidth = .6 + r() * 1.8; const x = r() * w; c.beginPath(); c.moveTo(x, 0); c.bezierCurveTo(x + (r() - .5) * 8, h * .3, x + (r() - .5) * 8, h * .7, x + (r() - .5) * 6, h); c.stroke(); }
+  const g2 = c.createLinearGradient(0, h * .78, 0, h); g2.addColorStop(0, 'rgba(90,70,40,0)'); g2.addColorStop(1, 'rgba(120,95,55,.55)'); c.fillStyle = g2; c.fillRect(0, h * .78, w, h * .22); }), roughness: .78 }); } // pale soap-stained blade end
+function soapPaddle(p = {}) { const g = new THREE.Group(), pad = new THREE.Group(); g.add(pad); const wm = soapWoodM(), LEN = 1.0, BL = .17;
+  const shaft = cyl(.0155, .0155, LEN - BL, wm, 10); shaft.position.y = BL + (LEN - BL) / 2; pad.add(shaft);
+  const blade = box(.075, BL, .014, wm); blade.position.y = BL / 2; pad.add(blade); const neck = cyl(.016, .03, .04, wm, 10); neck.position.y = BL + .01; neck.scale.z = .5; pad.add(neck);
+  const coat = box(.077, .1, .016, new THREE.MeshPhysicalMaterial({ color: col('#cdbf98'), roughness: .3, clearcoat: .5, transparent: true, opacity: 0 })); coat.position.y = .05; pad.add(coat); shadowed(pad);
+  const LEAN = [V3(0, .06, .06), V3(0, .659, -.752).normalize()]; let tNow = 0;
+  const one = spec => { const Lk = LINK[p.by || 'farmer'], P = SOAP.pot;
+    if (spec === 'hands' && Lk?.L && Lk?.R && P) { const lo = Lk.L.y < Lk.R.y ? Lk.L : Lk.R, hi = lo === Lk.L ? Lk.R : Lk.L; let d = hi.clone().sub(lo).normalize(); if (d.y < .25) d = V3(d.x, .25, d.z).normalize();
+      const ty = P.base.y + .07; let tip = lo.clone().addScaledVector(d, -(lo.y - ty) / d.y); const c = P.c, dx = tip.x - c.x, dz = tip.z - c.z, rr = Math.hypot(dx, dz), rm = P.rI - .05;
+      let clampD = 0; if (rr > rm) { tip.x = c.x + dx / rr * rm; tip.z = c.z + dz / rr * rm; d = hi.clone().sub(tip).normalize(); clampD = rr - rm; }
+      return { tip, d, held: true, clampD, gapL: 0 }; }
+    if (spec === 'lean' && P) { const base = P.base, tip = base.clone().add(LEAN[0]); return { tip, d: LEAN[1].clone(), held: false }; }
+    const s = Array.isArray(spec) ? spec : [0, 0, 0, 0]; return { tip: V3(s[0], s[1], s[2]), d: V3(Math.cos(s[3] || 0), .02, -Math.sin(s[3] || 0)).normalize(), held: false }; };
+  g.userData.tick = t => { tNow = t; const K = p.at || [[0, 'lean']]; let i = 0; while (i + 1 < K.length && t >= K[i + 1][0]) i++; let cur = one(K[i][1]);
+    if (i > 0) { const k = sEase((t - K[i][0]) / .4); if (k < 1) { const pr = one(K[i - 1][1]); cur = { ...cur, tip: pr.tip.lerp(cur.tip, k), d: pr.d.lerp(cur.d, k).normalize() }; } }
+    pad.position.copy(cur.tip); const hz = V3(cur.d.z, 0, -cur.d.x); const xA = hz.lengthSq() > 1e-6 ? hz.normalize() : V3(1, 0, 0), zA = xA.clone().cross(cur.d);
+    pad.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xA, cur.d, zA)); coat.material.opacity = clamp(kv(p.coatK, t, 0)) * .95;
+    SOAP.tip = cur.tip.clone(); SOAP.tipT = t; SOAP.paddle = { tip: cur.tip.clone(), d: cur.d.clone(), held: cur.held, clampD: cur.clampD || 0 }; };
+  return g; }
+// clear 1 L bottle (no label), closed cap; and a 2 L clear jug with a handle
+function soapBottle(p = {}) { const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); const HB = .27, GRIP = .11;
+  const prof = [[0, 0], [.038, 0], [.042, .01], [.042, .19], [.03, .225], [.015, .245], [.014, .27]].map(([x, y]) => new THREE.Vector2(x, y));
+  const bm = new THREE.MeshPhysicalMaterial({ color: col('#dfe9ec'), roughness: .06, clearcoat: 1, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide });
+  inner.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 28), bm));
+  const liq = new THREE.Mesh(new THREE.CylinderGeometry(.037, .037, 1, 24), new THREE.MeshStandardMaterial({ color: col('#c9dde3'), roughness: .1, transparent: true, opacity: .55, depthWrite: false })); inner.add(liq);
+  const cap = cyl(.016, .016, .02, std('#3f6f8f', { r: .45 }), 16); g.add(cap);
+  const NS = 14, stream = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(V3(0, 0, 0), V3(0, -1, 0)), NS, .004, 6), new THREE.MeshPhysicalMaterial({ color: col('#e3eef2'), roughness: .05, clearcoat: 1, transparent: true, opacity: .7 })); stream.frustumCulled = false; g.add(stream);
+  const one = spec => { const Lk = LINK[p.by || 'farmer']; if (typeof spec === 'string') { const palm = Lk?.[spec]; if (!palm) return { pos: V3(0, -50, 0), q: new THREE.Quaternion(), held: false };
+      const T = p.target && SOAP[p.target]?.mouth, yaw = T ? Math.atan2(T.x - palm.x, T.z - palm.z) : (Lk.yaw || 0), q = new THREE.Quaternion().setFromAxisAngle(Y_UP, yaw).multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), sEase(kv(p.pourK, tNow, 0)) * 2.05));
+      return { pos: palm.clone().sub(V3(0, GRIP, 0).applyQuaternion(q)), q, held: true }; }
+    return { pos: V3(spec[0], spec[1], spec[2]), q: new THREE.Quaternion().setFromAxisAngle(Y_UP, spec[3] || 0), held: false }; };
+  let tNow = 0;
+  g.userData.tick = t => { tNow = t; const pl = soapKeyPlace(p.at || [[0, [0, 0, 0, 0]]], t, one); inner.position.copy(pl.pos); inner.quaternion.copy(pl.q); inner.updateMatrixWorld(true);
+    const f = kv(p.levelK, t, .8); liq.scale.set(1, .19 * f, 1); liq.position.y = .005 + .19 * f / 2;
+    const off = kv(p.capOffK, t, 0) > .5; if (off && p.capRest) { cap.position.set(...p.capRest); cap.quaternion.setFromAxisAngle(V3(1, 0, 0), Math.PI / 2); } else { cap.position.copy(inner.localToWorld(V3(0, .275, 0))); cap.quaternion.copy(pl.q); }
+    const mouth = inner.localToWorld(V3(0, HB, 0)), pk = kv(p.pourK, t, 0), T = p.target && SOAP[p.target]?.mouth; stream.visible = pk > .6 && !!T && off;
+    if (stream.visible) { const mid = mouth.clone().lerp(T, .5); mid.y = mouth.y - .01; stream.geometry.dispose(); stream.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(mouth, mid, T.clone().add(V3(.003 * Math.sin(t * 29), -.02, 0))), NS, .0035, 6); }
+    SOAP[p.link || 'bottle'] = { mouth, t, pouring: stream.visible }; };
+  return g; }
+function soapJug(p = {}) { const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner); const r = rng(1241), HJ = .2, GRIP = V3(0, .12, -.095);
+  const prof = [[0, 0], [.062, 0], [.066, .01], [.07, .19], [.074, HJ]].map(([x, y]) => new THREE.Vector2(x, y));
+  const jm = new THREE.MeshPhysicalMaterial({ color: col('#e4ecee'), roughness: .1, clearcoat: .8, transparent: true, opacity: .4, depthWrite: false, side: THREE.DoubleSide });
+  inner.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 30), jm)); const lipM = std('#d4dcdf', { r: .3 }); const lip = new THREE.Mesh(new THREE.TorusGeometry(.074, .004, 6, 30), lipM); lip.rotation.x = Math.PI / 2; lip.position.y = HJ; inner.add(lip);
+  const spout = box(.04, .012, .03, jm); spout.position.set(0, HJ - .004, .082); spout.rotation.x = -.35; inner.add(spout);
+  const hc = new THREE.CatmullRomCurve3([V3(0, .175, -.068), V3(0, .17, -.1), V3(0, .12, -.108), V3(0, .06, -.096), V3(0, .045, -.066)]); inner.add(new THREE.Mesh(new THREE.TubeGeometry(hc, 14, .009, 7), std('#c7d0d3', { r: .35 })));
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(.064, .061, 1, 26), new THREE.MeshStandardMaterial({ color: col('#a9c9d4'), roughness: .1, transparent: true, opacity: .6, depthWrite: false })); inner.add(water);
+  const wisps = []; for (let i = 0; i < 5; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: col('#f0f0ec'), transparent: true, depthWrite: false, opacity: 0, fog: false })); g.add(m); wisps.push({ m, ph: r(), x: (r() - .5) * .06 }); }
+  const NS = 16, stream = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(V3(0, 0, 0), V3(0, -1, 0)), NS, .007, 7), new THREE.MeshPhysicalMaterial({ color: col('#d9e6ea'), roughness: .05, clearcoat: 1, transparent: true, opacity: .75 })); stream.frustumCulled = false; g.add(stream);
+  let tNow = 0;
+  const one = spec => { const Lk = LINK[p.by || 'farmer']; if (typeof spec === 'string') { const palm = Lk?.[spec]; if (!palm) return { pos: V3(0, -50, 0), q: new THREE.Quaternion(), held: false };
+      const P = SOAP.pot, T = kv(p.pourK, tNow, 0) > .01 && P ? P.c : null, yaw = T ? Math.atan2(T.x - palm.x, T.z - palm.z) : (Lk.yaw || 0), q = new THREE.Quaternion().setFromAxisAngle(Y_UP, yaw).multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), sEase(kv(p.pourK, tNow, 0)) * 1.6));
+      return { pos: palm.clone().sub(GRIP.clone().applyQuaternion(q)), q, held: true }; }
+    return { pos: V3(spec[0], spec[1], spec[2]), q: new THREE.Quaternion().setFromAxisAngle(Y_UP, spec[3] || 0), held: false }; };
+  g.userData.tick = t => { tNow = t; const pl = soapKeyPlace(p.at || [[0, [0, 0, 0, 0]]], t, one); inner.position.copy(pl.pos); inner.quaternion.copy(pl.q); inner.updateMatrixWorld(true);
+    const f = kv(p.levelK, t, .6), tilt = sEase(kv(p.pourK, t, 0)) * 1.6; water.scale.set(1, Math.max(.002, (HJ - .01) * f * (1 - .5 * tilt / 1.6)), 1); water.position.y = .006 + water.scale.y / 2;
+    const mouth = inner.localToWorld(V3(0, HJ - .02, 0)); const wk = kv(p.warmK, t, 0); wisps.forEach(w => { const u = fr01(t * .35 + w.ph); w.m.position.set(mouth.x + w.x + .02 * Math.sin(t + w.ph * 7), mouth.y + .02 + u * .3, mouth.z); w.m.scale.setScalar(.04 + u * .12); w.m.material.opacity = .22 * Math.sin(Math.PI * u) * wk; });
+    const pk = kv(p.pourK, t, 0), P = SOAP.pot; stream.visible = pk > .55 && !!P; SOAP.jugHit = { on: stream.visible, t, p: P ? P.c.clone() : V3(0, 0, 0) };
+    if (stream.visible) { const sp = inner.localToWorld(V3(0, HJ, .09)), tgt = P.c.clone().lerp(sp, .25); tgt.y = P.y; SOAP.jugHit.p = tgt.clone(); const mid = sp.clone().lerp(tgt, .5); mid.y = sp.y;
+      stream.geometry.dispose(); stream.geometry = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(sp, mid, tgt.clone().add(V3(.003 * Math.sin(t * 31), 0, 0))), NS, .0065 * clamp((pk - .55) / .2), 7); }
+    SOAP[p.link || 'jug'] = { mouth, t }; };
+  return g; }
+function soapTable(p = {}) { const g = silkTable({ w: p.w || .55, d: p.d || .95, h: p.h || .75, tint: p.tint || '#8a6a46', shelf: p.shelf }), H = p.h || .75;
+  if (p.gloves) { const gm = std('#d9ad16', { r: .34 }), gls = []; for (const [x, z, a] of p.gloves) { const gg = new THREE.Group(); gg.position.set(x, H + .008, z); gg.rotation.y = a; g.add(gg);
+      const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), gm); palm.scale.set(.05, .012, .075); gg.add(palm); const cuff = cyl(.05, .046, .1, gm, 14); cuff.scale.y = .2; cuff.rotation.x = Math.PI / 2; cuff.position.set(0, 0, -.11); cuff.scale.set(1, .25, 1); gg.add(cuff);
+      for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(.01, .06, 3, 8), gm); f.rotation.x = Math.PI / 2; f.position.set(-.03 + i * .02, 0, .1 + (i === 0 || i === 3 ? -.01 : 0)); gg.add(f); }
+      shadowed(gg); gls.push(gg); }
+    g.userData.tick = t => { gls.forEach((q, i) => { q.visible = t < (p.glovesOff?.[i] ?? 1e9); }); }; }
+  if (p.cloth) { const c = box(.22, .012, .16, std('#3f5f86', { r: .95 })); c.position.set(p.cloth[0], H + .006, p.cloth[1]); c.rotation.y = .3; c.castShadow = c.receiveShadow = true; g.add(c); }
+  return g; }
+function soapPasteM() { return new THREE.MeshPhysicalMaterial({ color: col('#bfae84'), roughness: .28, clearcoat: .45, clearcoatRoughness: .2, emissive: col('#2c271b'), emissiveIntensity: .2 }); }
+function soapSweep(par, w, d) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: SPR.soapSweep ||= canvasT(256, 16, (c, W) => { const g2 = c.createLinearGradient(0, 0, W, 0);
+  g2.addColorStop(0, 'rgba(10,14,24,0)'); g2.addColorStop(.35, 'rgba(10,14,24,.85)'); g2.addColorStop(.65, 'rgba(10,14,24,.85)'); g2.addColorStop(1, 'rgba(10,14,24,0)'); c.fillStyle = g2; c.fillRect(0, 0, W, 16); }), transparent: true, opacity: 0, depthWrite: false, fog: false }));
+  m.rotation.x = -Math.PI / 2; m.renderOrder = 3; par.add(m); return (k, y) => { const f = fr01(k), on = k > .001 && k < (Math.floor(k) + .999); m.visible = on; m.material.opacity = .42 * Math.sin(Math.PI * f); m.position.set((f - .5) * w * 1.6, y, 0); m.scale.set(.5, 1, 1); }; }
+function soapMould(p = {}) { const g = new THREE.Group(), W = .3, D = .2, Hm = .1, T = .016, B = p.base ?? .5, wm = soapWoodM();
+  const wb = (w, h, d, x, y, z) => { const m = box(w, h, d, wm); m.position.set(x, B + y, z); m.castShadow = m.receiveShadow = true; g.add(m); };
+  wb(W, .014, D, 0, .007, 0); wb(W, Hm, T, 0, Hm / 2, D / 2 - T / 2); wb(W, Hm, T, 0, Hm / 2, -D / 2 + T / 2); wb(T, Hm, D - 2 * T, W / 2 - T / 2, Hm / 2, 0); wb(T, Hm, D - 2 * T, -W / 2 + T / 2, Hm / 2, 0);
+  const liner = new THREE.Mesh(new THREE.BoxGeometry(W - 2 * T - .002, Hm - .016, D - 2 * T - .002), new THREE.MeshStandardMaterial({ color: col('#c4bba6'), roughness: .9, side: THREE.BackSide })); liner.position.y = B + .014 + (Hm - .016) / 2; liner.receiveShadow = true; g.add(liner);
+  const IW = W - 2 * T - .004, ID = D - 2 * T - .004, pg = new THREE.PlaneGeometry(IW, ID, 24, 16), PP = pg.attributes.position, P0 = PP.array.slice(), pm = soapPasteM();
+  const top = new THREE.Mesh(pg, pm); top.rotation.x = -Math.PI / 2; top.receiveShadow = true; g.add(top); const side = new THREE.Mesh(new THREE.BoxGeometry(IW, 1, ID), pm); side.receiveShadow = true; g.add(side);
+  const sweep = soapSweep(g, W + .2, D + .2);
+  g.userData.tick = t => { const f = clamp(kv(p.fillK, t, 0)), s = clamp(kv(p.setK, t, 0)), dep = .068 * f, y = B + .014 + dep;
+    top.visible = side.visible = f > .01; top.position.y = y; side.scale.y = Math.max(.001, dep - .001); side.position.y = B + .014 + dep / 2;
+    pm.roughness = lerp(.25, .78, s); pm.clearcoat = lerp(.6, 0, s); pm.color.copy(col('#bfae84').lerp(col('#c1b694'), s));
+    const pouring = SOAP.lip && SOAP.pot?.held && Math.abs((SOAP.pot.t ?? -9) - t) < .2 && kv(p.fillK, t + .1, 0) > f + .001;
+    for (let i = 0; i < PP.count; i++) { const x = P0[i * 3], z = P0[i * 3 + 1], d = Math.hypot(x, z); let h = (1 - s) * .002 * Math.sin(x * 60 + t * 2) * Math.cos(z * 50 - t * 1.7);
+      if (pouring) h += .012 * Math.exp(-d * d / .002) + .002 * Math.sin(d * 140 - t * 12) * Math.exp(-d * 18); h += .004 * (1 - s) * Math.exp(-d * d / .01) * (f < .99 ? 1 : .3); PP.setZ(i, h); }
+    PP.needsUpdate = true; pg.computeVertexNormals(); sweep(kv(p.sweepK, t, 0), B + Hm + .05);
+    g.updateWorldMatrix(true, false); SOAP.mould = { top: g.localToWorld(V3(0, y + .005, 0)), t }; };
+  return g; }
+function soapBarGeo() { return SPR.soapBarG ||= (() => { const w = .1, h = .065, rr = .008, s = new THREE.Shape(); s.moveTo(-w / 2 + rr, 0); s.lineTo(w / 2 - rr, 0); s.quadraticCurveTo(w / 2, 0, w / 2, rr); s.lineTo(w / 2, h - rr); s.quadraticCurveTo(w / 2, h, w / 2 - rr, h);
+  s.lineTo(-w / 2 + rr, h); s.quadraticCurveTo(-w / 2, h, -w / 2, h - rr); s.lineTo(-w / 2, rr); s.quadraticCurveTo(-w / 2, 0, -w / 2 + rr, 0); const g = new THREE.ExtrudeGeometry(s, { depth: .037, bevelEnabled: true, bevelThickness: .004, bevelSize: .003, bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -.0225); return g; })(); }
+function soapBarTex() { return SPR.soapBarT ||= canvasT(128, 128, (c, w, h) => { const r = rng(1251); c.fillStyle = '#eeeeee'; c.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${r() < .5 ? '255,255,255' : '140,128,100'},${r() * .14})`; c.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 2); }
+  for (let i = 0; i < 6; i++) { c.strokeStyle = 'rgba(150,135,105,.12)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, r() * h); c.lineTo(w, r() * h); c.stroke(); } }, [1, 1]); }
+function soapRack(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 1261), W = p.w || 1.0, D = p.d || .36, SH = p.shelves || [.32, .62, .92, 1.22], HT = 1.32, wm = soapWoodM();
+  const wb = (w, h, d, x, y, z) => { const m = box(w, h, d, wm); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) wb(.045, HT, .045, sx * (W / 2 - .022), HT / 2, sz * (D / 2 - .022));
+  SH.forEach(y => { for (let k = 0; k < 5; k++) wb(W - .02, .018, D / 5 - .012, 0, y - .009, -D / 2 + (k + .5) * D / 5); for (const sz of [-1, 1]) wb(W, .04, .02, 0, y - .03, sz * (D / 2 - .01)); });
+  wb(.02, .02, D, -W / 2 + .022, .12, 0); wb(.02, .02, D, W / 2 - .022, .12, 0);
+  const bt = soapBarTex(), mats = ['#b6a26c', '#baa978', '#bcb08b', '#beb492'].map(c => new THREE.MeshStandardMaterial({ color: col(c), map: bt, roughness: .8 }));
+  const bars = []; SH.forEach((y, si) => { for (const z of [.09, -.09]) for (let k = 0; k < 7; k++) { const x = -W / 2 + .1 + k * ((W - .2) / 6); bars.push({ x, y, z, si, m: mats[(si + k + (z > 0 ? 1 : 0)) % 4] }); } });
+  const hero = p.hero ? bars.find(b => b.si === p.hero[0] && b.z > 0 && Math.abs(b.x - p.hero[1]) < .05) : null, pick = p.pick ? bars.find(b => b.si === p.pick[0] && b.z > 0 && Math.abs(b.x - p.pick[1]) < .05) : null;
+  const geo = soapBarGeo(); bars.forEach(b => { if (b === hero || b === pick) return; const m = new THREE.Mesh(geo, b.m); m.position.set(b.x + (r() - .5) * .006, b.y, b.z); m.rotation.y = (r() - .5) * .05; m.castShadow = m.receiveShadow = true; g.add(m); });
+  let heroM = null, heroMat = null, drops = null, wisps = [], sweep = null; const DR = [];
+  if (hero) { heroMat = new THREE.MeshPhysicalMaterial({ color: col('#c7ae6a'), map: bt, roughness: .3, clearcoat: .6, clearcoatRoughness: .25 }); heroM = new THREE.Mesh(geo, heroMat); heroM.position.set(hero.x, hero.y, hero.z); heroM.castShadow = heroM.receiveShadow = true; g.add(heroM);
+    const ND = 22; drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7), new THREE.MeshPhysicalMaterial({ color: col('#eef4f6'), roughness: .02, clearcoat: 1, transparent: true, opacity: .8 }), ND); drops.frustumCulled = false; g.add(drops);
+    for (let i = 0; i < ND; i++) { const onTop = i < 9; DR.push(onTop ? [hero.x + (r() - .5) * .085, hero.y + .069, hero.z + (r() - .5) * .03, .0022 + r() * .0022, r()] : [hero.x + (r() - .5) * .085, hero.y + .008 + r() * .05, hero.z + .0225 + .0035, .002 + r() * .0022, r()]); }
+    for (let i = 0; i < 4; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: col('#f2f2ee'), transparent: true, depthWrite: false, opacity: 0, fog: false })); g.add(m); wisps.push({ m, ph: r(), x: (r() - .5) * .07 }); }
+    sweep = soapSweep(g, W + .3, D + .1); }
+  let pickM = null; if (pick) { pickM = new THREE.Mesh(geo, pick.m); pickM.castShadow = true; g.add(pickM); }
+  const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion();
+  g.userData.tick = t => { g.updateWorldMatrix(true, false);
+    if (heroM) { const h = clamp(kv(p.hardenK, t, 0)), dk = clamp(kv(p.dropK, t, 1)); heroMat.color.copy(col('#bba15c').lerp(col('#c0b694'), h)); heroMat.roughness = lerp(.3, .85, h); heroMat.clearcoat = lerp(.6, 0, h);
+      const sc = 1 - .04 * h; heroM.scale.set(sc, sc, sc);
+      DR.forEach(([x, y, z, s, ph], i) => { const life = clamp(dk * 1.25 - ph * .25), ss = s * life; M4.compose(V3(x, (y - hero.y) * sc + hero.y, z), Q.identity(), V3(ss, ss * (i < 9 ? .55 : .9), ss * (i < 9 ? 1 : .6))); drops.setMatrixAt(i, M4); }); drops.instanceMatrix.needsUpdate = true;
+      const ev = kv(p.evapK, t, 0); wisps.forEach(w => { const u = fr01(t * .5 + w.ph); w.m.position.set(hero.x + w.x + .01 * Math.sin(t * 2 + w.ph * 5), hero.y + .08 + u * .14, hero.z); w.m.scale.setScalar(.025 + u * .05); w.m.material.opacity = .3 * Math.sin(Math.PI * u) * ev; });
+      sweep(kv(p.sweepK, t, 0), hero.y + .12); SOAP.hero = { pos: g.localToWorld(V3(hero.x, hero.y + .035, hero.z)), t }; }
+    if (pickM) { const K = p.pickAt || [[0, 'shelf']]; let i = 0; while (i + 1 < K.length && t >= K[i + 1][0]) i++; const Lk = LINK[p.by || 'farmer'];
+      const at = spec => { if (spec === 'shelf' || !Lk?.R) return { pos: V3(pick.x, pick.y, pick.z), q: new THREE.Quaternion() }; const pos = g.worldToLocal(Lk.R.clone()).add(V3(0, -.03, 0));
+        return { pos, q: new THREE.Quaternion().setFromAxisAngle(Y_UP, (Lk.yaw || 0) - (g.parent?.rotation.y || 0)) }; };
+      let cur = at(K[i][1]); if (i > 0) { const k = sEase((t - K[i][0]) / .3); if (k < 1) { const pr = at(K[i - 1][1]); cur = { pos: pr.pos.lerp(cur.pos, k), q: pr.q.slerp(cur.q, k) }; } }
+      pickM.position.copy(cur.pos); pickM.quaternion.copy(cur.q); SOAP.pick = { pos: g.localToWorld(cur.pos.clone().add(V3(0, .035, 0))), t }; } };
+  return g; }
+function soapYard(p = {}) { const g = new THREE.Group(), L = p.len || 6.4, H = p.h || 2.3, SD = p.side || 3.2, T = .28;
+  const lt = dLimeTex().clone(); lt.needsUpdate = true; lt.wrapS = lt.wrapT = THREE.RepeatWrapping; lt.repeat.set(L / 2.6, H / 1.3); const wm = new THREE.MeshStandardMaterial({ map: lt, color: col('#b3a690'), roughness: .95 });
+  const back = box(L, H, T, wm); back.position.set(0, H / 2, -T / 2); g.add(back);
+  const lt2 = lt.clone(); lt2.needsUpdate = true; lt2.repeat.set(SD / 2.6, H / 1.3); const side = box(T, H, SD, new THREE.MeshStandardMaterial({ map: lt2, color: col('#b3a690'), roughness: .95 })); side.position.set(-L / 2 + T / 2, H / 2, SD / 2); g.add(side);
+  const cap = box(L + .04, .06, T + .06, std('#b9ae9a', { r: .9 })); cap.position.set(0, H + .03, -T / 2); g.add(cap); const cap2 = box(T + .06, .06, SD, std('#b9ae9a', { r: .9 })); cap2.position.set(-L / 2 + T / 2, H + .03, SD / 2); g.add(cap2);
+  const band = box(L, .32, .01, std('#8f7d66', { r: 1 })); band.position.set(0, .16, .006); g.add(band);   // dirt splash band at the foot of the wall
+  return shadowed(g); }
+Object.assign(ASSETS, { soap_stove: soapStove, soap_pot: soapPot, soap_paddle: soapPaddle, soap_bottle: soapBottle, soap_jug: soapJug, soap_table: soapTable, soap_mould: soapMould, soap_rack: soapRack, soap_yard: soapYard });
+// soap work poses (Farmer 1.75 m; tuned with a palm probe, body frame facing +z, L palm at +x; errors 3-22 mm except gloves 65 mm)
+Object.assign(RIG_POSES, {
+  soapStir: { adL: 1.675, adR: 1.894, fL: .289, fR: .208, eL: -.377, eR: 1.431, sp: .578, hd: .45, tw: -.328, hold: 1, stir: 1 },   // L palm (0, .91, .35), R (-.02, 1.14, .28): paddle line to (0, .3, .53)
+  soapCarry: { adL: 1.123, adR: 1.123, fL: .906, fR: .906, eL: -.276, eR: -.276, sp: .741, hd: .1, hold: 1 },                    // palms +-.303 at 1.0 m, .45 forward (pot handles)
+  soapPourFwd: { adL: 1.084, adR: 1.084, fL: 1.15, fR: 1.15, eL: -.364, eR: -.364, sp: 1.261, hd: .35, hold: 1 },               // palms +-.30 at .96 m, .54 forward (tip over the far rim)
+  soapGrab: { adL: 1.081, adR: 1.081, fL: 1.087, fR: 1.087, eL: -.3, eR: -.3, sp: 1.716, hd: -.3, hL: .93, hR: .93, kL: 1.58, kR: 1.58, hold: 1 }, // track y -.3: palms at the handles on the stove (.52 m)
+  soapJugPick: { adR: 1.533, fR: .533, eR: -.123, sp: .688, hd: .3, tw: -.133 },                                                // R palm (-.15, .88, .29): jug handle / table
+  soapBottlePick: { adR: 1.119, fR: .494, eR: .056, sp: 1.031, hd: .3, tw: -.078 },                                             // R palm (-.32, .88, .37): bottle on the table
+  soapBottlePour: { adR: 1.564, fR: .73, eR: .514, sp: -.178, hd: .5, tw: -.25 },                                               // R palm (-.15, 1.1, .25): bottle over the jug
+  soapJugPour: { adR: 1.689, fR: .063, eR: .008, sp: .731, hd: .4, tw: .203 },                                                 // R palm (0, .87, .31): jug over the pot
+  soapGloveR: { adL: 2.125, adR: 1.511, fL: .833, fR: -.139, eL: .381, eR: .978, sp: .633, hd: .35, tw: .269 },                 // L palm at the R wrist cuff
+  soapGloveL: { adL: 1.511, adR: 2.125, fL: -.139, fR: .833, eL: .978, eR: .381, sp: .633, hd: .35, tw: -.269 },               // mirror
+  soapBarPick: { adR: 1.814, fR: .631, eR: -.131, sp: .498, hd: .3, tw: .031 },                                                 // R palm (0, .99, .37)
+  soapBarShow: { adR: 1.603, fR: 1.016, eR: .919, hd: -.1, tw: -.375, ht: -.15 } });                                           // R palm (-.13, 1.28, .30)
