@@ -368,3 +368,10 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** pots held by side handles and tipped forward swing their bottom toward the body (about .37 m at 40 degrees); a sideways tip pours onto the lower hand. **Fix:** forward tip with the palms .54 m out (pose soapPourFwd) and the mould under the far rim; probe the bottom edge against the abdomen.
 - Works: paddle axis through both palms (palms .00-.04 m off the axis, blade clamped inside the wall, shaft .20 m from the axis at the rim vs .243 m inner radius); glove-pulling palm .06 m from the sliding cuff; pot handles .002-.005 m from the palms while carried.
 - Source: runs/soap_pot/sheet_preview.jpg (first pass) plus a per-beat luma re-measure after the fix. Not re-checked by eye.
+
+## Cane sugar (preview 2026-11-30, plans/cane_sugar.mjs)
+- **Mistake:** a parked 7 m truck at the start of its path sat right behind the hook subject and filled the background. **Fix:** start a vehicle that only moves in a later beat outside every earlier camera's frame (x -14 here).
+- **Mistake:** a cane stack shot from above (elev .33) read as a flat tiled floor. **Fix:** shoot stacks low (elev .2) from the cut-end side so the round ends, sour colour and froth read.
+- **Mistake:** a vacuum-pan sight window with a 2.2 lamp over a pale syrup put 6.4 % of the frame above 205. **Fix:** lamp 1.2, darker syrup (#a0641a), camera 2.3 m so the window frame shows.
+- Works: 13 shots for 45.6 s, every beat luma 85-138; library cow foot-locked walk with the path phase solved to arrive on the eating beat; the Eating head lands in a trough 1.25 m ahead of the cow centre.
+- Source: runs/cane_sugar/sheet_preview.jpg (first pass) plus a per-beat luma count. Fixes applied after the one preview, not re-checked by eye.
