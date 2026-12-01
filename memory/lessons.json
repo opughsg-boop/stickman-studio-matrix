@@ -2,9 +2,9 @@
  {
   "code": "loudness",
   "rule": "Normalize audio to -14 LUFS.",
-  "count": 7,
+  "count": 8,
   "last_seen": "2026-11-30",
-  "example": "integrated loudness -16.2 LUFS (target -14)"
+  "example": "integrated loudness -15.6 LUFS (target -14)"
  },
  {
   "code": "too_dark",
@@ -100,9 +100,9 @@
  {
   "code": "dead_beat",
   "rule": "Each beat must add an object, change a character mode, add an effect or change the camera.",
-  "count": 242,
+  "count": 243,
   "last_seen": "2026-11-30",
-  "example": "beat 1 adds nothing new visually"
+  "example": "beat 9 adds nothing new visually"
  },
  {
   "code": "flat_primitive_water",

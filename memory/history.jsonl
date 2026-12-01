@@ -110,3 +110,4 @@
 {"run": "gas_station", "time": "2026-11-29 15:36", "score": 20, "issues": 16, "codes": ["dead_beat"]}
 {"run": "soap_pot", "time": "2026-11-30 14:33", "score": 34, "issues": 18, "codes": ["beat_too_short", "dead_beat"]}
 {"run": "cane_sugar", "time": "2026-11-30 20:00", "score": 93, "issues": 2, "codes": ["dead_beat", "loudness"]}
+{"run": "sugarcane", "time": "2026-11-30 22:29", "score": 93, "issues": 2, "codes": ["dead_beat", "loudness"]}
