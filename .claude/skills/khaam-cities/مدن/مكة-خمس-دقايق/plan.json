@@ -1604,8 +1604,10 @@
    "اليوم"
   ]
  },
- "voice": "none",
- "music": false,
+ "music": {
+  "file": "صوت/مكة-خمس-دقايق/موسيقى.mpeg",
+  "db": -6
+ },
  "fx": "light",
  "spin": 1
 }
