@@ -323,7 +323,7 @@ function filmData() {
 // the moment of an era that stands for it: after its rise, still near the anchor view
 const eraMoment = (e, u) => +(e.t0 + Math.min(e.t1 - e.t0 - 0.2, Math.max(3.2, (e.t1 - e.t0) * (u == null ? 0.42 : u)))).toFixed(3);
 function makeBoard() {
-  const { F } = filmData(), pick = (P.board && P.board.length ? P.board : F.eras.map((_, i) => i)).filter((i) => i < F.eras.length).slice(0, 9);
+  const { F } = filmData(), pick = (P.board && P.board.length ? P.board : F.eras.map((_, i) => i)).filter((i) => i < F.eras.length).slice(0, 12);
   F.board = pick.map((i, n) => { const e = F.eras[i]; return { t: e.boardT != null ? e.boardT : eraMoment(e, e.boardU), label: `${AR(n + 1)}   ${e.hLabel || AR(e.h) + " هـ"}  ·  ${e.title || ""}` }; });
   const dir = path.join(work, "board"); fs.rmSync(dir, { recursive: true, force: true }); project(dir, F);
   const sec = render(dir, "board.mp4");
