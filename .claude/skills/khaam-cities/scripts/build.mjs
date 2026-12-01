@@ -16,6 +16,7 @@
  *        a calm narrator's speed, the sound bed only): to judge the look and the motion before spending on the voice
  * Run it from the project folder (the one with مدن and جاهز). Prints one JSON line per step.
  */
+import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -164,7 +165,9 @@ function render(dir, out, o = {}) {
   if (flag("dry")) { say({ ok: true, step: "dry", project: dir }); process.exit(0); }
   const target = path.join(dir, out);
   if (fs.existsSync(target)) fs.rmSync(target, { recursive: true, force: true });
-  const a = ["--yes", HF, "render", "--workers", String(o.workers || 2), "--output", out];
+  const cores = os.cpus().length;
+  const workers = o.workers || Math.max(1, cores - 1);   // all cores but one (4 cores → 3 workers)
+  const a = ["--yes", HF, "render", "--workers", String(workers), "--output", out];
   if (o.png) a.push("--format", "png-sequence");
   if (o.start != null) a.push("--start", String(o.start)); if (o.end != null) a.push("--end", String(o.end));
   run("npx", a, { cwd: dir, shell: win, timeout: 12 * 3600000 });   // a long film on a slow PC can take hours
