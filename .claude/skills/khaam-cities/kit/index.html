@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/kit/three.min.js"></script>
+    <script src="assets/kit/engine.js"></script>
+    <script src="assets/kit/land.js"></script>
+    <script src="assets/kit/kit.js"></script>
+    <script src="assets/kit/film.js"></script>
+    <script src="assets/film-data.js"></script>
+    <style>
+      @font-face { font-family: "Kufam"; src: url("assets/fonts/Kufam.ttf") format("truetype"); font-weight: 400 900; }
+      @font-face { font-family: "Amiri"; src: url("assets/fonts/Amiri-Bold.ttf") format("truetype"); font-weight: 700; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0e0c0a; }
+      #root { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; z-index: 1; }
+      #gl, #cap { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+      #cap { pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="1920" data-height="1080" data-no-timeline>
+      <canvas id="gl" width="1920" height="1080"></canvas>
+      <canvas id="cap" width="1920" height="1080"></canvas>
+      __AUDIO__
+    </div>
+    <script>
+      (function () {
+        const F = window.FILM;
+        const titles = (F.eras || []).map((e) => e.title || "").join(" ") + " " + (F.board || []).map((b) => (b && b.label) || "").join(" ") + " زمان اليوم " + ((F.thumb && F.thumb.title) || "");
+        const digits = "٠١٢٣٤٥٦٧٨٩ هـ م";
+        const ready = (document.fonts && document.fonts.load
+          ? Promise.all([document.fonts.load('800 96px "Kufam"', digits), document.fonts.load('600 40px "Kufam"', digits), document.fonts.load('900 150px "Kufam"', titles), document.fonts.load('700 50px "Amiri"', titles)]).then(() => document.fonts.ready)
+          : Promise.resolve()).then(() => { Film.mount(document.getElementById("gl"), document.getElementById("cap")); });
+        window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {};
+        window.__hf.buildReady["khaam-cities"] = ready;
+        // a storyboard or a set of stills is a short film whose frame n shows the time F.board[n] (a number or {t, label});
+        // a thumbnail is one frame that puts two moments side by side (F.thumb)
+        const entryFor = (t) => (F.board ? F.board[Math.min(F.board.length - 1, Math.floor(t * (F.fps || 30) + 1e-6))] : null);
+        const timeFor = (t) => { const e = entryFor(t); return e == null ? t : typeof e === "number" ? e : e.t; };
+        const draw = (t) => {
+          if (F.thumb) { Film.thumb(F.thumb); return; }
+          Film.renderAt(timeFor(t)); const e = entryFor(t); if (e && typeof e === "object") Film.overlay(e);
+        };
+        window.addEventListener("hf-seek", (e) => {
+          const t = e.detail.time;
+          if (e.detail.waitUntil) e.detail.waitUntil(ready.then(() => draw(t)));
+          else ready.then(() => draw(t));
+        });
+        const q = new URLSearchParams(location.search);
+        ready.then(() => { draw(q.has("t") ? parseFloat(q.get("t")) : 0); document.title = "ready"; });
+        window.__renderAt = (t) => ready.then(() => draw(t));
+      })();
+    </script>
+  </body>
+</html>
+<!-- English footer: the film page of «مدن خام» (three.js city, year counter and era cards in Arabic); HyperFrames seeks it frame by frame. -->
