@@ -375,3 +375,10 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** a vacuum-pan sight window with a 2.2 lamp over a pale syrup put 6.4 % of the frame above 205. **Fix:** lamp 1.2, darker syrup (#a0641a), camera 2.3 m so the window frame shows.
 - Works: 13 shots for 45.6 s, every beat luma 85-138; library cow foot-locked walk with the path phase solved to arrive on the eating beat; the Eating head lands in a trough 1.25 m ahead of the cow centre.
 - Source: runs/cane_sugar/sheet_preview.jpg (first pass) plus a per-beat luma count. Fixes applied after the one preview, not re-checked by eye.
+
+## Mozzarella (preview 2026-12-01, plans/mozzarella.mjs)
+- **Mistake:** a steel texture with strong thin vertical streaks on a pale base made the 0.5 m pot (and the bucket) read as a ribbed plastic bin. **Fix:** broad soft reflection bands across u (#7c8185-#c9cdcf), brushing at alpha .01-.03, metalness .7 / roughness .24; a darker galvanized pail (#7f8589) with a wire handle so the bucket does not read as a second pot.
+- **Mistake:** a held knife blended straight from the table into the pot (and swept round while the farmer turned) passed through the pot wall below the rim. **Fix:** lift it first (soapBarShow, palm 1.28 m), turn with it high, lead the tip in and out above the rim (rim + .045 m); probe the blade's crossing radius at rim height (inside .235 m during every stroke).
+- **Mistake:** a 1.9 m camera at az .55 on the farmer at the pot filled half the frame with his legs; a dropper shot from az .4 put his hand across the frame. **Fix:** flames from az .9 low (1.35 m, elev .16); pot work from the side opposite the farmer (az 1.05-1.1) so his front and the hand tool read.
+- Works: milk #c4bfb0 under exposure .86 keeps every beat at luma 88-150 with at most 3.1 % above 205; the cut grid and whey channels read clearly from above; whey stream + bucket + point_down read at 1.2 m.
+- Source: runs/mozzarella/sheet_preview.jpg (first pass) plus a probe (knife wall crossing, per-beat luma). Fixes applied after the one preview, not re-checked by eye.
