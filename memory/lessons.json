@@ -100,8 +100,8 @@
  {
   "code": "dead_beat",
   "rule": "Each beat must add an object, change a character mode, add an effect or change the camera.",
-  "count": 247,
-  "last_seen": "2026-12-01",
+  "count": 251,
+  "last_seen": "2026-12-03",
   "example": "beat 7 adds nothing new visually"
  },
  {

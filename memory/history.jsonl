@@ -112,3 +112,4 @@
 {"run": "cane_sugar", "time": "2026-11-30 20:00", "score": 93, "issues": 2, "codes": ["dead_beat", "loudness"]}
 {"run": "sugarcane", "time": "2026-11-30 22:29", "score": 93, "issues": 2, "codes": ["dead_beat", "loudness"]}
 {"run": "mozzarella", "time": "2026-12-01 14:31", "score": 80, "issues": 4, "codes": ["dead_beat"]}
+{"run": "birdhouse_field", "time": "2026-12-03 18:22", "score": 80, "issues": 4, "codes": ["dead_beat"]}
