@@ -16,24 +16,24 @@ const grass = { id: 'grass', type: 'custom', pos: [0, 0, 0], params: { parts: [{
 
 const beats = [
   // 1. hook: the 767 cruises at 41,000 ft over Canada, both engines flame out (flight, low sun)
-  { t: at(0), kind: 'intro', add: [plane('jet', [0, 220, -60])],
+  { t: at(0), kind: 'intro', add: [plane('jet1', [0, 220, -60])],
     camera: { preset: 'low', target: [0, 220, 0], dist: 160, elev: .15, az: .6, zoom: 'in' } },
   // 2. the cause: fuel quantity is in kg, the number is read as lb (close on the fuel gauge area)
-  { t: at(1), kind: 'problem', remove: ['jet'], add: [plane('jet', [0, 220, -60])],
+  { t: at(1), kind: 'problem', remove: ['jet1'], add: [plane('jet2', [0, 220, -60])],
     camera: { preset: 'close', target: [0, 220, -60], dist: 60, elev: .1, az: .35, zoom: 'out' } },
   // 3. pilots work out the distance to the nearest airport: the aircraft glides, time runs out
-  { t: at(2), kind: 'problem', remove: ['jet'], add: [plane('jet', [0, 120, -60])],
+  { t: at(2), kind: 'problem', remove: ['jet2'], add: [plane('jet3', [0, 120, -60])],
     camera: { preset: 'orbit', target: [0, 120, 0], dist: 160, elev: .2, az: -.4, zoom: 'out' } },
   // 4. the old runway at Gimli, with a few people watching
-  { t: at(3), kind: 'solution', remove: ['jet'], add: [grass, runway,
-      plane('jet', [-90, 30, 0])],
+  { t: at(3), kind: 'solution', remove: ['jet3'], add: [grass, runway,
+      plane('jet4', [-90, 30, 0])],
     camera: { preset: 'hero', target: [-30, 8, 0], dist: 120, elev: .08, az: 1.5, zoom: 'in' } },
   // 5. touchdown: nose gear collapses on landing, the aircraft stops on the runway
-  { t: at(4), kind: 'solution', remove: ['jet'], add: [grass, runway,
-      plane('jet', [0, 0, 0])],
+  { t: at(4), kind: 'solution', remove: ['jet4'], add: [grass, runway,
+      plane('jet5', [0, 0, 0])],
     camera: { preset: 'low', target: [0, 6, 0], dist: 45, elev: .05, az: 1.5, zoom: 'out' } },
   // 6. lesson: units must be checked twice before the aircraft flies (wide pull-out)
-  { t: at(5), kind: 'info', remove: ['jet'], add: [grass, runway, plane('jet', [0, 0, 0])],
+  { t: at(5), kind: 'info', remove: ['jet5'], add: [grass, runway, plane('jet6', [0, 0, 0])],
     camera: { preset: 'orbit', target: [0, 6, 0], dist: 120, elev: .15, az: 1.2, zoom: 'out' } },
 ];
 
