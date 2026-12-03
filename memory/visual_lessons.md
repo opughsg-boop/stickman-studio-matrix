@@ -389,3 +389,11 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** the wheels sat 14 m up (`y=14`) on landing. **Fix:** landing beats at `y=0`; the glb is bottom-aligned, so pos `[x,0,z]` puts the wheels on the ground.
 - Works: airliner_767.glb scales to real size by `height:15.1` (model Y extent ~15 m); `rotY` belongs on the item, not in `params`.
 - Source: runs/gimli_glider/preview/sheet_preview.jpg (second preview, after the id fix). Not yet checked for the fuel-gauge graphic.
+
+## Birdhouse field (preview 2026-12-03, plans/birdhouse_field.mjs)
+- **Mistake:** a far road at z -9.5 (4 m past the headland) put 6 m trucks large behind the hook box and in five shots. **Fix:** road at z -15 on a deeper island (d 38), palms behind it; show traffic only in the road beat.
+- **Mistake:** a close-up camera in a 0.3 m path between wheat strips saw a wall of near stalks; the farmer standing inside the field edge was hidden by the crop. **Fix:** `clear` a sight-line corridor in `bh_wheat` from the camera to the hero stalks; put people on the headland (outside the crop) for low shots.
+- **Mistake:** the close shot of the nailed box from the farmer's side had his hands across the box. **Fix:** shoot the box from the side opposite him (az 1.15).
+- **Mistake:** props listed before the rig in `add` read last frame's palms (the post lagged 0.6 m in a seek). **Fix:** list LINK writers (rig_person, sparrows) before the props that read them.
+- Works: every beat luma 128-160; palm probe put the box between the palms (3.5 cm off the walls), the hammer head on the nail, the caterpillar and moths in the beak.
+- Source: runs/birdhouse_field/sheet_preview.jpg (first pass) plus a probe. Fixes applied after the one preview, not re-checked by eye.

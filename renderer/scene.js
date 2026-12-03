@@ -10763,7 +10763,7 @@ function bhStalk(p = {}) { const g = new THREE.Group(), rot = new THREE.Group();
     const aw = new THREE.Mesh(new THREE.PlaneGeometry(.0009, .055 + u * .02), awM); aw.position.set(side * .004, .036 + u * .01, 0); aw.rotation.z = side * -.15; s.add(aw); }
   // aphids (grain aphid, Sitobion avenae, ~2.2 mm): pear-shaped green bodies, two dark cornicles, six legs; a colony up the stem under the spike
   const aph = []; if (p.aphids) { const aM = new THREE.MeshPhysicalMaterial({ color: col('#7fa83a'), roughness: .35, clearcoat: .6, sheen: .4 }), dM = std('#2b2a18', { r: .5 });
-    for (let i = 0; i < p.aphids; i++) { const a = new THREE.Group(), y = H * (.72 + r() * .24), az = r() * 6.283, s = .75 + r() * .5; a.position.set(Math.sin(az) * .0042, y, Math.cos(az) * .0042); a.rotation.set(0, az, 0);
+    for (let i = 0; i < p.aphids; i++) { const ay = p.aphidY || [.72, .96], a = new THREE.Group(), y = H * (ay[0] + r() * (ay[1] - ay[0])), az = r() * 6.283, s = .75 + r() * .5; a.position.set(Math.sin(az) * .0042, y, Math.cos(az) * .0042); a.rotation.set(0, az, 0);
       const bd = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), aM); bd.scale.set(.0008 * s, .0011 * s, .0007 * s); bd.position.z = .0005 * s; a.add(bd);
       for (const sx of [-1, 1]) { const cn = cyl(.00012, .00015, .0006 * s, dM, 4); cn.position.set(sx * .0004 * s, -.0007 * s, .0009 * s); cn.rotation.x = -.6; a.add(cn); for (let l = 0; l < 3; l++) { const lg = cyl(.00006, .00006, .0012 * s, dM, 3); lg.position.set(sx * .0008 * s, (l - 1) * .0005 * s, .0002); lg.rotation.z = sx * 1.1; a.add(lg); } }
       rot.add(a); aph.push([a, y, az, r()]); } }
@@ -10844,7 +10844,7 @@ function bhPole(p = {}) { const g = new THREE.Group(), post = new THREE.Group();
     post.position.set(bx, by, bz); Qt.setFromUnitVectors(up, lean); Qy.setFromAxisAngle(up, yaw); post.quaternion.copy(Qt).multiply(Qy);
     const topW = V3(0, H, 0).applyQuaternion(post.quaternion).add(post.position);
     let boxP = topW.clone(), bq = post.quaternion.clone(); const bc = p.boxCarry; box3.visible = !bc || t >= bc.t0;
-    if (bc && t < bc.t1 + .001 && t >= bc.t0) { const L = LINK[bc.by || 'farmer']; if (L?.L) { g.updateWorldMatrix(true, false); const mid = g.worldToLocal(L.L.clone().lerp(L.R, bc.mix ?? .5)).add(V3(...(bc.off || [0, -.09, 0])));
+    if (bc && t < bc.t1 + .001 && t >= bc.t0) { const L = LINK[bc.by || 'farmer']; if (L?.L) { g.updateWorldMatrix(true, false); const mid = g.worldToLocal(L.L.clone().lerp(L.R, kv(bc.mixK, t, bc.mix ?? .5))).add(V3(...(bc.off || [0, -.09, 0])));
         const k = sEase((t - (bc.t1 - .35)) / .35); boxP = mid.lerp(topW, k); bq = new THREE.Quaternion().setFromAxisAngle(up, (L.yaw || 0) + Math.PI).slerp(post.quaternion, k); } }
     box3.position.copy(boxP); box3.quaternion.copy(bq); inner.position.set(sh, 0, sh * .6);
     const nN = (p.hitK || []).filter(h => t >= h).length; nails.forEach((n, i) => { n.visible = !p.hitK || i < nN || i >= 4 && nN >= 2; });
@@ -10865,7 +10865,7 @@ function bhBucket(p = {}) { const g = new THREE.Group(), r = rng(991), H = .27;
   const mud = new THREE.MeshPhysicalMaterial({ color: col('#5b4330'), roughness: .5, clearcoat: .5, clearcoatRoughness: .4 }); const top = cyl(.145, .145, .02, mud, 24); top.position.y = H - .03; g.add(top);
   const strawM = std('#c9b073', { r: .8 }); for (let i = 0; i < 26; i++) { const s = cyl(.0012, .0012, .03 + r() * .04, strawM, 3); const a = r() * 6.283, d = r() * .12; s.position.set(Math.cos(a) * d, H - .018, Math.sin(a) * d); s.rotation.set(Math.PI / 2 + (r() - .5) * .4, 0, r() * 3); g.add(s); }
   const wM = new THREE.MeshStandardMaterial({ map: bhBoxTex(), roughness: .85 }); [[-.04, .02, .12, .05], [.05, -.03, -.15, .3], [0, .06, .2, -.2]].forEach(([x, z, rz, rx]) => { const b = box(.015, .3, .1, wM); b.position.set(x, H + .05, z); b.rotation.set(rx, r(), rz); g.add(b); });
-  if (p.nest !== false) { const nest = new THREE.Group(); nest.position.set(.32, 0, .05); g.add(nest); const nm = std('#6e5640', { r: .95 });
+  if (p.nest !== false) { const nest = new THREE.Group(); nest.position.set(...(p.nestOff || [.32, 0, .05])); g.add(nest); const nm = std('#6e5640', { r: .95 });
     for (let ring = 0; ring < 5; ring++) { const rad = .05 + ring * .006, n = 14 + ring * 2; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + ring * .3, pel = new THREE.Mesh(new THREE.SphereGeometry(.011, 6, 5), nm); pel.position.set(Math.cos(a) * rad, .01 + ring * .014, Math.sin(a) * rad); pel.scale.set(1, .7, 1); nest.add(pel); } }
     for (let i = 0; i < 10; i++) { const s = cyl(.001, .001, .05, strawM, 3); s.position.set((r() - .5) * .1, .05, (r() - .5) * .1); s.rotation.set(r() * 3, 0, r() * 3); nest.add(s); } }
   return shadowed(g); }
@@ -10875,9 +10875,11 @@ function bhHammer(p = {}) { const g = new THREE.Group(), h = new THREE.Group(); 
   const head = new THREE.Group(); h.add(head); const steel = new THREE.MeshStandardMaterial({ color: col('#4b4f53'), metalness: .8, roughness: .35 }); const hd = cyl(.012, .013, .06, steel, 10); hd.rotation.z = Math.PI / 2; hd.position.x = .03; head.add(hd);
   const claw = box(.05, .012, .016, steel); claw.position.x = -.03; claw.rotation.z = -.35; head.add(claw); shadowed(g);
   g.userData.tick = t => { const L = LINK[p.by || 'farmer'], P = L?.[p.hand || 'R']; h.visible = !!P && kv(p.hideK, t, 0) < .5; if (!h.visible) return;
-    g.updateWorldMatrix(true, false); const pl = g.worldToLocal(P.clone()), A = kvA(p.aimK, t), aim = A ? g.worldToLocal(V3(...A)) : pl.clone().add(V3(0, -.3, .05));
-    const d = aim.clone().sub(pl).normalize(), tip = pl.clone().addScaledVector(d, .24), bot = pl.clone().addScaledVector(d, -.06); placeSeg(hm, bot, tip);
-    head.position.copy(tip); head.quaternion.setFromUnitVectors(V3(0, 1, 0), d); head.rotateY(L.yaw || 0); };
+    g.updateWorldMatrix(true, false); const belt = p.beltT != null && t >= p.beltT, yw = L.yaw || 0, fw = V3(Math.sin(yw), 0, Math.cos(yw)), rt = V3(-Math.cos(yw), 0, Math.sin(yw));
+    let pl = g.worldToLocal(P.clone()), A = kvA(p.aimK, t), aim = A ? g.worldToLocal(V3(...A)) : pl.clone().add(V3(0, -.3, .05));
+    if (belt) { const hip = g.worldToLocal(L.pos.clone().add(V3(0, .98, 0)).addScaledVector(rt, .19).addScaledVector(fw, .03)); pl = hip; aim = hip.clone().add(V3(0, -.3, 0)).addScaledVector(fw, .03); }
+    const d = aim.clone().sub(pl), dl = d.length(); d.normalize(); const tip = pl.clone().addScaledVector(d, Math.min(belt ? .12 : .28, dl)), bot = tip.clone().addScaledVector(d, -.3); placeSeg(hm, bot, tip);   // the grip slides so the head lands on the aim
+    head.position.copy(tip); head.quaternion.setFromUnitVectors(V3(0, 1, 0), d); head.rotateY(yw); };
   return g; }
 // bh_sprayer: a 16 L knapsack sprayer standing unused on the grass: sun-faded off-white tank with a red cap, a black pump lever, straps,
 //   the hose and brass lance lying in the grass, dust and dry leaves on top and a cobweb from the cap to the lever (not used for weeks).
@@ -10897,9 +10899,9 @@ function bhSprayer(p = {}) { const g = new THREE.Group(), r = rng(997);
   shadowed(g); return g; }
 Object.assign(ASSETS, { bh_wheat: bhWheat, bh_stalk: bhStalk, bh_cat: bhCat, bh_moths: bhMoths, bh_pole: bhPole, bh_stool: bhStool, bh_bucket: bhBucket, bh_hammer: bhHammer, bh_sprayer: bhSprayer });
 Object.assign(RIG_POSES, { // birdhouse (Farmer 1.75 m); palm offsets from the probe are noted in the plan
-  bhBoxUp: { adL: 1.5, adR: 1.5, fL: 2.1, fR: 2.1, eL: .45, eR: .45, sp: -.05, hd: -.4, hold: 1 },
-  bhHamUp: { adL: 1.5, fL: 2.1, eL: .45, adR: 1.25, fR: 2.75, eR: 1.6, sp: -.05, hd: -.4, tw: -.1, hold: 1 },
-  bhHamHit: { adL: 1.5, fL: 2.1, eL: .45, adR: 1.45, fR: 2.05, eR: .35, sp: -.02, hd: -.4, tw: .05, hold: 1 },
-  bhPull: { adL: 1.45, adR: 1.45, fL: .95, fR: .95, eL: .35, eR: .35, sp: .45, hd: -.1, hold: 1 },
-  bhCarry: { adL: 1.3, fL: .1, eL: .25, adR: 1.25, fR: .5, eR: .95, sp: .04, hd: 0, hold: .6 },
+  bhBoxUp: { adL: 1.6, adR: 1.6, fL: 2.2, fR: 2.2, eL: .2, eR: .2, sp: -.05, hd: -.4, hold: 1 },                   // palms (+-.135, 1.707, .257): the box held up
+  bhHamUp: { adL: 1.6, fL: 2.2, eL: .2, adR: 1.3, fR: 2.5, eR: 1.0, sp: -.05, hd: -.4, tw: -.1, hold: 1 },          // L on the box, R (-.27, 1.71, -.08) wound up
+  bhHamHit: { adL: 1.6, fL: 2.2, eL: .2, adR: 1.5, fR: 2.3, eR: .4, sp: -.02, hd: -.4, tw: .05, hold: 1 },          // R (-.18, 1.75, .16): the blow
+  bhPull: { adL: 1.45, adR: 1.45, fL: .95, fR: .95, eL: .35, eR: .35, sp: .45, hd: -.1, hold: 1 },                  // palms (+-.172, 1.209, .499)
+  bhCarry: { adL: 1.3, fL: .05, eL: .2, adR: 1.3, fR: .25, eR: .5, sp: .04, hd: 0, hold: .6 },
   bhPlant: { adL: 1.4, fL: .5, eL: .4, adR: 1.35, fR: .45, eR: .5, sp: .3, hd: -.25, hold: 1 } });
