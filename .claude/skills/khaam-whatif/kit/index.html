@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ar">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=__W__, height=__H__" />
+    <script src="assets/kit/core.js"></script>
+    <script src="assets/kit/people.js"></script>
+    <script src="assets/kit/places.js"></script>
+    <script src="assets/kit/props.js"></script>
+    <script src="assets/kit/film.js"></script>
+    <script src="assets/film-data.js"></script>
+    <style>
+      @font-face { font-family: "Baloo Bhaijaan 2"; src: url("assets/fonts/BalooBhaijaan2.ttf") format("truetype"); font-weight: 400 800; }
+      @font-face { font-family: "Kufam"; src: url("assets/fonts/Kufam.ttf") format("truetype"); font-weight: 400 900; }
+      @font-face { font-family: "Lalezar"; src: url("assets/fonts/Lalezar-Regular.ttf") format("truetype"); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      /* the page colour is a sentinel: a strip of it in a frame means the capture slipped (build.mjs finds and cuts it) */
+      html, body { width: __W__px; height: __H__px; overflow: hidden; background: #ff00fe; }
+      #root { position: absolute; left: 0; top: 0; width: __W__px; height: __H__px; overflow: hidden; z-index: 1; }
+      #stage { position: absolute; left: 0; top: 0; width: __W__px; height: __H__px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURATION__" data-width="__W__" data-height="__H__" data-no-timeline>
+      <canvas id="stage" width="__W__" height="__H__"></canvas>
+    </div>
+    <script>
+      (function () {
+        const F = window.FILM;
+        const words = (F.cards || []).map((c) => c.words.map((w) => w.w).join(" ")).join(" ");
+        const signs = "بقالة الحي مخبز الحارة صيدلية حلويات الفرح خياط قهوة مغسلة جوالات عطور مطعم خضار وفواكه مكتبة حلاق ملابس حبحب طازج فصل ٠١٢٣٤٥٦٧٨٩ " + (F.signText || "");
+        const thumb = (F.board || []).map((b) => (b.words || []).map((w) => (typeof w === "object" ? w.t : w)).join(" ")).join(" ") + " ؟!";
+        const ready = (document.fonts && document.fonts.load
+          ? Promise.all([
+              document.fonts.load('800 56px "Baloo Bhaijaan 2"', words + " ؟ عمرك الساعة ٠١٢٣٤٥٦٧٨٩ سنة يوم مرة"),
+              document.fonts.load('700 30px "Baloo Bhaijaan 2"', "عمرك الساعة مرات"),
+              document.fonts.load('700 40px "Kufam"', signs),
+              document.fonts.load('100px "Lalezar"', thumb),
+            ]).then(() => document.fonts.ready)
+          : Promise.resolve()).then(() => { Film.mount(document.getElementById("stage")); });
+        window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {};
+        window.__hf.buildReady["khaam-whatif"] = ready;
+        // a storyboard, a thumbnail or a still sheet is a short film whose frame n shows F.board[n]
+        const draw = (t) => {
+          if (F.board) { const i = Math.min(F.board.length - 1, Math.floor(t * (F.fps || 30) + 1e-6)); const e = F.board[i]; if (typeof e === "number") Film.renderAt(e); else if (e.plain) Film.renderAt(e.t); else Film.boardEntry(e); }
+          else Film.renderAt(t);
+        };
+        window.addEventListener("hf-seek", (e) => {
+          const t = e.detail.time;
+          if (e.detail.waitUntil) e.detail.waitUntil(ready.then(() => draw(t)));
+          else ready.then(() => draw(t));
+        });
+        const q = new URLSearchParams(location.search);
+        ready.then(() => { draw(q.has("t") ? parseFloat(q.get("t")) : 0); document.title = "ready"; });
+        window.__draw = (t) => ready.then(() => draw(t));
+      })();
+    </script>
+  </body>
+</html>
+<!-- English footer: the film page of «ماذا لو خام» (one 2D canvas: places, people, props, rain, the freeze, captions and the counter); HyperFrames seeks it frame by frame. -->

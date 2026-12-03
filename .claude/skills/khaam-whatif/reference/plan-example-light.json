@@ -1,0 +1,1441 @@
+{
+ "title": "ماذا لو كل حاجة تلمسها بقت خفيفة زي الريشة؟",
+ "rule": "تلمس الحاجة مرة تبقى خفيفة زي الريشة، وتلمسها تاني ترجع تقيلة",
+ "dialect": "مصري",
+ "length": "short",
+ "hero": {
+  "hoodie": "#3E9B5A",
+  "hood": "down"
+ },
+ "heroName": "أنت",
+ "cast": {
+  "mom": {
+   "kind": "woman",
+   "name": "مامتك",
+   "robe": "#3F5E57",
+   "scarf": "#C2A57E"
+  },
+  "bro": {
+   "kind": "kid",
+   "name": "أخوك",
+   "topColor": "#F2B632",
+   "pants": "#3D6FB0"
+  },
+  "seller": {
+   "kind": "thobe",
+   "name": "البياع",
+   "head": "none",
+   "beard": "none",
+   "robe": "#8EA4B8",
+   "skin": "#B57B52"
+  },
+  "kid1": {
+   "kind": "kid",
+   "name": "ولد الحتة",
+   "topColor": "#3FA7D6",
+   "pants": "#E2574C"
+  },
+  "kid2": {
+   "kind": "girl",
+   "name": "بنت الحتة",
+   "topColor": "#E06C9F"
+  },
+  "woman1": {
+   "kind": "woman",
+   "robe": "#6B4E7A",
+   "scarf": "#D9C6A5"
+  },
+  "man1": {
+   "kind": "man",
+   "topColor": "#5C8FBF",
+   "pants": "#3A3A44"
+  }
+ },
+ "music": true,
+ "captions": true,
+ "question": "لو تقدر تخفف حاجة واحدة بس في حياتك، هتخفف إيه؟ اكتبها في التعليقات 👇",
+ "description": "تخيل إن من النهارده، أي حاجة تلمسها بتبقى خفيفة زي الريشة… وتلمسها تاني ترجع تقيلة. هتعمل بيها إيه؟ وإيه التمن؟",
+ "thumb": {
+  "shot": 1,
+  "u": 0.65,
+  "words": [
+   "بصباع",
+   "واحد"
+  ],
+  "side": "right",
+  "yellow": 0,
+  "cam": {
+   "x": 164,
+   "y": -391,
+   "zoom": 1.4
+  }
+ },
+ "board": [
+  {
+   "shot": 1,
+   "u": 0.45,
+   "label": "من النهاية"
+  },
+  {
+   "shot": 3,
+   "u": 0.6,
+   "label": "القاعدة"
+  },
+  {
+   "shot": 7,
+   "u": 0.8,
+   "label": "من البداية"
+  },
+  {
+   "shot": 11,
+   "u": 0.7,
+   "label": "السلّم: أخوك"
+  },
+  {
+   "shot": 13,
+   "u": 0.5,
+   "label": "السلّم: الكورة"
+  },
+  {
+   "shot": 15,
+   "u": 0.6,
+   "label": "السلّم: البطيخ"
+  },
+  {
+   "shot": 20,
+   "u": 0.8,
+   "label": "الثمن"
+  },
+  {
+   "shot": 23,
+   "u": 0.4,
+   "label": "اللفّة"
+  },
+  {
+   "shot": 26,
+   "u": 0.7,
+   "label": "الرجعة"
+  }
+ ],
+ "shots": [
+  {
+   "beat": "من النهاية",
+   "chapter": "البطيخة الطايرة",
+   "say": "إنت ماشي في السوق، وشايل بطيخة كبيرة على صباع واحد بس.",
+   "place": "souq",
+   "time": "day",
+   "seed": 21,
+   "stall": {
+    "x": 600,
+    "w": 420,
+    "h": 110
+   },
+   "cam": {
+    "move": "follow",
+    "on": "hero",
+    "zoom": 1.1,
+    "y": -340,
+    "lead": 170
+   },
+   "actors": [
+    {
+     "id": "hero",
+     "x": -360,
+     "dir": 1,
+     "pose": "reachHigh",
+     "expr": "sly"
+    },
+    {
+     "id": "seller",
+     "x": 1050,
+     "dir": -1,
+     "pose": "idle",
+     "expr": "calm"
+    },
+    {
+     "id": "woman1",
+     "x": -300,
+     "dir": -1,
+     "expr": "calm"
+    },
+    {
+     "id": "man1",
+     "x": 260,
+     "dir": 1,
+     "expr": "calm"
+    }
+   ],
+   "props": [
+    {
+     "id": "melon1",
+     "kind": "melon",
+     "on": "hero.F",
+     "r": 40,
+     "handOff": [
+      0,
+      -38
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "id": "melons",
+     "kind": "melon",
+     "x": 600,
+     "rows": 4,
+     "r": 34,
+     "tableH": 132,
+     "w": 420,
+     "seed": 5
+    }
+   ],
+   "ev": [
+    {
+     "at": -1.6,
+     "do": "walk",
+     "who": "hero",
+     "to": -150,
+     "speed": 150
+    },
+    {
+     "at": 0,
+     "do": "walk",
+     "who": "woman1",
+     "to": -1600,
+     "speed": 150
+    },
+    {
+     "at": 0,
+     "do": "walk",
+     "who": "man1",
+     "to": 1500,
+     "speed": 160
+    },
+    {
+     "word": "واحد",
+     "do": "expr",
+     "who": "hero",
+     "expr": "delighted"
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٣١٨"
+   }
+  },
+  {
+   "same": true,
+   "say": "بترميها لفوق… وبتنزل على مهلها، زي الريشة.",
+   "hold": 0.6,
+   "cam": {
+    "x": -150,
+    "y": -450,
+    "zoom": 1.15
+   },
+   "ev": [
+    {
+     "word": "بترميها",
+     "do": "throw",
+     "prop": "melon1",
+     "vx": 0,
+     "vy": -1100,
+     "spin": 2
+    },
+    {
+     "word": "بترميها",
+     "after": 0.15,
+     "do": "slowmo",
+     "rate": 0.22
+    },
+    {
+     "word": "بترميها",
+     "after": 0.35,
+     "do": "pose",
+     "who": "hero",
+     "pose": "lookUp",
+     "expr": "delighted"
+    },
+    {
+     "word": "بترميها",
+     "after": 2.7,
+     "do": "pose",
+     "who": "hero",
+     "pose": "reachHigh",
+     "expr": "happy"
+    },
+    {
+     "word": "بترميها",
+     "after": 3.0,
+     "do": "grab",
+     "who": "hero",
+     "prop": "melon1"
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٣١٨"
+   }
+  },
+  {
+   "same": true,
+   "say": "والبياع بيبص لك، ومش مصدق عينه.",
+   "cam": {
+    "x": 760,
+    "y": -380,
+    "zoom": 1.55
+   },
+   "ev": [
+    {
+     "at": 0,
+     "do": "normal"
+    },
+    {
+     "word": "بيبص",
+     "do": "pose",
+     "who": "seller",
+     "pose": "shocked",
+     "expr": "shocked"
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٣١٨"
+   }
+  },
+  {
+   "beat": "القاعدة",
+   "same": true,
+   "say": "أصل من النهارده، أي حاجة تلمسها مرة… بتبقى خفيفة زي الريشة.",
+   "cam": {
+    "x": -150,
+    "y": -430,
+    "zoom": 1.8,
+    "move": "push",
+    "amt": 0.05
+   },
+   "ev": [
+    {
+     "at": 0,
+     "do": "pose",
+     "who": "hero",
+     "pose": "hold",
+     "expr": "sly"
+    },
+    {
+     "word": "خفيفة",
+     "do": "expr",
+     "who": "hero",
+     "expr": "delighted"
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٣١٨"
+   }
+  },
+  {
+   "same": true,
+   "say": "وتلمسها تاني… ترجع تقيلة.",
+   "hold": 0.9,
+   "cam": {
+    "x": -150,
+    "y": -360,
+    "zoom": 1.3
+   },
+   "ev": [
+    {
+     "word": "وتلمسها",
+     "do": "pose",
+     "who": "hero",
+     "pose": "tap",
+     "expr": "curious"
+    },
+    {
+     "word": "تقيلة",
+     "do": "letgo",
+     "prop": "melon1",
+     "vx": 0,
+     "vy": 0
+    },
+    {
+     "word": "تقيلة",
+     "do": "pose",
+     "who": "hero",
+     "pose": "shocked",
+     "expr": "surprised"
+    },
+    {
+     "word": "تقيلة",
+     "end": true,
+     "after": 0.3,
+     "do": "shake",
+     "amp": 5
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٣١٨"
+   }
+  },
+  {
+   "beat": "من البداية",
+   "chapter": "أول مرة",
+   "say": "بس خليني أرجعك لأول مرة حصلت فيها الحكاية.",
+   "place": "livingroom",
+   "time": "night",
+   "seed": 8,
+   "sofaX": 470,
+   "rugX": 0,
+   "cam": {
+    "x": 0,
+    "y": -380,
+    "zoom": 1.0,
+    "move": "push",
+    "amt": 0.05
+   },
+   "actors": [
+    {
+     "id": "hero",
+     "x": -20,
+     "dir": -1,
+     "expr": "calm"
+    },
+    {
+     "id": "mom",
+     "x": -560,
+     "dir": 1,
+     "expr": "calm"
+    },
+    {
+     "id": "bro",
+     "x": 470,
+     "y": -150,
+     "dir": -1,
+     "pose": "sit",
+     "expr": "happy"
+    }
+   ],
+   "props": [
+    {
+     "id": "books",
+     "kind": "books",
+     "x": -150,
+     "y": -20,
+     "r": 28
+    }
+   ],
+   "ev": []
+  },
+  {
+   "same": true,
+   "say": "مامتك بتقولك: شيل الكتب دي من على الأرض.",
+   "cam": {
+    "x": -300,
+    "y": -370,
+    "zoom": 1.45
+   },
+   "ev": [
+    {
+     "word": "شيل",
+     "do": "pose",
+     "who": "mom",
+     "pose": "point",
+     "expr": "worried"
+    }
+   ]
+  },
+  {
+   "same": true,
+   "say": "بتلمسها… وتطلع في إيدك ولا كأنها ورقة.",
+   "cam": {
+    "x": -100,
+    "y": -400,
+    "zoom": 1.6
+   },
+   "ev": [
+    {
+     "word": "بتلمسها",
+     "after": -0.3,
+     "do": "pose",
+     "who": "hero",
+     "pose": "reach",
+     "expr": "calm"
+    },
+    {
+     "word": "بتلمسها",
+     "after": 0.2,
+     "do": "grab",
+     "who": "hero",
+     "prop": "books"
+    },
+    {
+     "word": "إيدك",
+     "do": "pose",
+     "who": "hero",
+     "pose": "hold",
+     "expr": "shocked"
+    }
+   ]
+  },
+  {
+   "same": true,
+   "say": "ومامتك بتبص لك، وإنت مش فاهم حاجة.",
+   "cam": {
+    "x": -280,
+    "y": -370,
+    "zoom": 1.2
+   },
+   "ev": [
+    {
+     "word": "ومامتك",
+     "do": "pose",
+     "who": "mom",
+     "pose": "shocked",
+     "expr": "surprised"
+    },
+    {
+     "word": "فاهم",
+     "do": "expr",
+     "who": "hero",
+     "expr": "worried"
+    }
+   ]
+  },
+  {
+   "same": true,
+   "say": "تلمسها تاني… وتقع من إيدك، بوم.",
+   "hold": 0.6,
+   "cam": {
+    "x": -100,
+    "y": -360,
+    "zoom": 1.3
+   },
+   "ev": [
+    {
+     "word": "تلمسها",
+     "do": "expr",
+     "who": "hero",
+     "expr": "curious"
+    },
+    {
+     "word": "وتقع",
+     "do": "letgo",
+     "prop": "books",
+     "vx": 0,
+     "vy": 0,
+     "after": 0.3
+    },
+    {
+     "word": "وتقع",
+     "do": "pose",
+     "who": "hero",
+     "pose": "shocked",
+     "expr": "surprised"
+    },
+    {
+     "word": "بوم",
+     "do": "shake",
+     "amp": 5
+    }
+   ]
+  },
+  {
+   "beat": "السلّم",
+   "chapter": "أخوك بيطير",
+   "say": "تاني يوم، أخوك الصغير بينط في الصالة، وعايز يطير.",
+   "place": "livingroom",
+   "time": "day",
+   "seed": 8,
+   "sofaX": 470,
+   "rugX": 0,
+   "cam": {
+    "x": 0,
+    "y": -360,
+    "zoom": 1.2
+   },
+   "actors": [
+    {
+     "id": "hero",
+     "x": -220,
+     "dir": 1,
+     "expr": "calm"
+    },
+    {
+     "id": "bro",
+     "x": 160,
+     "dir": -1,
+     "expr": "sad"
+    }
+   ],
+   "ev": [
+    {
+     "at": 0.3,
+     "do": "jump",
+     "who": "bro",
+     "h": 80,
+     "dur": 0.55
+    },
+    {
+     "word": "يطير",
+     "do": "jump",
+     "who": "bro",
+     "h": 90,
+     "dur": 0.55
+    }
+   ]
+  },
+  {
+   "same": true,
+   "say": "بتلمسه… وبيطلع لفوق على مهله، وبيضحك من قلبه.",
+   "hold": 1.0,
+   "cam": {
+    "x": 40,
+    "y": -450,
+    "zoom": 1.1,
+    "move": "push",
+    "amt": 0.04
+   },
+   "ev": [
+    {
+     "word": "بتلمسه",
+     "after": -0.2,
+     "do": "pose",
+     "who": "hero",
+     "pose": "tap",
+     "expr": "curious"
+    },
+    {
+     "word": "وبيطلع",
+     "do": "jump",
+     "who": "bro",
+     "h": 360,
+     "dur": 5.0
+    },
+    {
+     "word": "وبيطلع",
+     "do": "expr",
+     "who": "bro",
+     "expr": "delighted"
+    },
+    {
+     "word": "وبيضحك",
+     "do": "pose",
+     "who": "bro",
+     "pose": "laugh",
+     "expr": "laugh"
+    },
+    {
+     "word": "وبيضحك",
+     "do": "pose",
+     "who": "hero",
+     "pose": "idle",
+     "expr": "happy"
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "١"
+   }
+  },
+  {
+   "chapter": "الكورة",
+   "say": "في الشارع، بتلمس الكورة وبتشوطها.",
+   "place": "street",
+   "time": "day",
+   "seed": 30,
+   "cam": {
+    "x": -220,
+    "y": -400,
+    "zoom": 1.05
+   },
+   "actors": [
+    {
+     "id": "hero",
+     "x": -520,
+     "dir": 1,
+     "expr": "sly"
+    },
+    {
+     "id": "kid1",
+     "x": 260,
+     "dir": -1,
+     "expr": "calm"
+    },
+    {
+     "id": "kid2",
+     "x": 560,
+     "dir": -1,
+     "expr": "calm"
+    }
+   ],
+   "props": [
+    {
+     "id": "ball",
+     "kind": "ball",
+     "x": -400,
+     "y": -30,
+     "r": 30
+    }
+   ],
+   "ev": [
+    {
+     "word": "بتلمس",
+     "do": "pose",
+     "who": "hero",
+     "pose": "tap"
+    },
+    {
+     "word": "وبتشوطها",
+     "after": -0.2,
+     "do": "pose",
+     "who": "hero",
+     "pose": "run",
+     "expr": "determined"
+    },
+    {
+     "word": "وبتشوطها",
+     "do": "throw",
+     "prop": "ball",
+     "vx": 700,
+     "vy": -1500,
+     "spin": 6
+    },
+    {
+     "word": "وبتشوطها",
+     "after": 0.2,
+     "do": "slowmo",
+     "rate": 0.15
+    },
+    {
+     "word": "وبتشوطها",
+     "after": -0.07,
+     "do": "sfx",
+     "type": "thud",
+     "g": 0.5
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٢"
+   }
+  },
+  {
+   "same": true,
+   "say": "بتطير فوق الشارع كله، وبتنزل على مهلها، والعيال بيبصوا لفوق ومش مصدقين.",
+   "hold": 1.2,
+   "cam": {
+    "x": 0,
+    "y": -440,
+    "zoom": 0.95,
+    "move": "pan",
+    "to": {
+     "x": 260
+    }
+   },
+   "ev": [
+    {
+     "word": "والعيال",
+     "do": "pose",
+     "who": "kid1",
+     "pose": "lookUp",
+     "expr": "surprised"
+    },
+    {
+     "word": "والعيال",
+     "do": "pose",
+     "who": "kid2",
+     "pose": "lookUp",
+     "expr": "delighted"
+    },
+    {
+     "word": "بتطير",
+     "do": "pose",
+     "who": "hero",
+     "pose": "idle",
+     "expr": "happy"
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٢"
+   }
+  },
+  {
+   "chapter": "هرم البطيخ",
+   "say": "وفي السوق، هرم البطيخ كله بيقع.",
+   "place": "souq",
+   "time": "day",
+   "seed": 21,
+   "stall": {
+    "x": 600,
+    "w": 420,
+    "h": 110
+   },
+   "cam": {
+    "x": 420,
+    "y": -380,
+    "zoom": 1.15
+   },
+   "actors": [
+    {
+     "id": "hero",
+     "x": -120,
+     "dir": 1,
+     "expr": "calm"
+    },
+    {
+     "id": "seller",
+     "x": 960,
+     "dir": 1,
+     "pose": "idle",
+     "expr": "calm"
+    }
+   ],
+   "groups": [
+    {
+     "id": "melons",
+     "kind": "melon",
+     "x": 600,
+     "rows": 4,
+     "r": 34,
+     "tableH": 132,
+     "w": 420,
+     "seed": 5
+    }
+   ],
+   "ev": [
+    {
+     "at": 0.1,
+     "do": "walk",
+     "who": "hero",
+     "to": 180,
+     "speed": 330
+    },
+    {
+     "word": "بيقع",
+     "do": "topple",
+     "group": "melons",
+     "side": "left",
+     "up": 3.6,
+     "power": 1.2
+    },
+    {
+     "word": "بيقع",
+     "after": 0.12,
+     "do": "slowmo",
+     "rate": 0.12
+    },
+    {
+     "word": "بيقع",
+     "do": "expr",
+     "who": "hero",
+     "expr": "shocked"
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٢"
+   }
+  },
+  {
+   "same": true,
+   "say": "بتلمسه… والبطيخ كله بينزل على مهله، زي ورق الشجر.",
+   "cam": {
+    "x": 470,
+    "y": -420,
+    "zoom": 1.3,
+    "move": "push",
+    "amt": 0.06
+   },
+   "ev": [
+    {
+     "word": "بتلمسه",
+     "after": -0.2,
+     "do": "pose",
+     "who": "hero",
+     "pose": "reach",
+     "expr": "determined"
+    },
+    {
+     "word": "بتلمسه",
+     "after": 0.6,
+     "do": "pose",
+     "who": "hero",
+     "pose": "idle",
+     "expr": "delighted"
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٣"
+   }
+  },
+  {
+   "same": true,
+   "say": "وبترجعهم مكانهم، واحدة واحدة، قبل ما البياع يلف.",
+   "hold": 1.6,
+   "cam": {
+    "x": 520,
+    "y": -360,
+    "zoom": 1.1
+   },
+   "ev": [
+    {
+     "word": "وبترجعهم",
+     "do": "rebuild",
+     "group": "melons",
+     "who": "hero",
+     "dur": 2.6
+    },
+    {
+     "word": "وبترجعهم",
+     "do": "dash",
+     "who": "hero",
+     "to": 430,
+     "speed": 900
+    },
+    {
+     "word": "مكانهم",
+     "do": "pose",
+     "who": "hero",
+     "pose": "carry"
+    },
+    {
+     "word": "واحدة",
+     "do": "dash",
+     "who": "hero",
+     "to": 700,
+     "speed": 900
+    },
+    {
+     "word": "واحدة#2",
+     "do": "dash",
+     "who": "hero",
+     "to": 380,
+     "speed": 900
+    },
+    {
+     "word": "واحدة#2",
+     "after": 0.9,
+     "do": "dash",
+     "who": "hero",
+     "to": 260,
+     "speed": 900
+    },
+    {
+     "word": "واحدة#2",
+     "after": 1.6,
+     "do": "pose",
+     "who": "hero",
+     "pose": "idle",
+     "expr": "sly"
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٣"
+   }
+  },
+  {
+   "same": true,
+   "say": "والبياع بيبص، ويلاقي الهرم زي ما هو، ويهرش في راسه.",
+   "cam": {
+    "x": 620,
+    "y": -380,
+    "zoom": 1.05
+   },
+   "ev": [
+    {
+     "at": 0,
+     "do": "normal"
+    },
+    {
+     "word": "والبياع",
+     "do": "pose",
+     "who": "seller",
+     "pose": "think",
+     "dir": -1,
+     "expr": "curious"
+    },
+    {
+     "word": "ويلاقي",
+     "do": "expr",
+     "who": "hero",
+     "expr": "happy"
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٣"
+   }
+  },
+  {
+   "beat": "الثمن",
+   "chapter": "التمن",
+   "say": "بس فيه حاجة إنت مش واخد بالك منها خالص.",
+   "place": "bedroom",
+   "time": "night",
+   "seed": 40,
+   "bedX": -60,
+   "cam": {
+    "x": 260,
+    "y": -360,
+    "zoom": 1.3,
+    "move": "push",
+    "amt": 0.06
+   },
+   "actors": [
+    {
+     "id": "hero",
+     "x": 400,
+     "dir": -1,
+     "expr": "calm"
+    }
+   ],
+   "ev": [],
+   "counter": {
+    "label": "وزنك",
+    "value": "٦٥ كيلو"
+   }
+  },
+  {
+   "same": true,
+   "say": "كل حاجة بتخففها… بتخف إنت كمان، شوية شوية.",
+   "hold": 0.8,
+   "cam": {
+    "x": 380,
+    "y": -440,
+    "zoom": 1.45
+   },
+   "ev": [
+    {
+     "word": "بتخف",
+     "do": "bounce",
+     "who": "hero",
+     "h": 45,
+     "period": 2.4
+    },
+    {
+     "word": "بتخف",
+     "do": "pose",
+     "who": "hero",
+     "pose": "shrug",
+     "expr": "worried"
+    }
+   ],
+   "counter": {
+    "label": "وزنك",
+    "value": "٣٨ كيلو"
+   }
+  },
+  {
+   "chapter": "فوق السطح",
+   "say": "وفي ليلة، وإنت نايم… جسمك بيسيب السرير.",
+   "hold": 1.2,
+   "place": "bedroom",
+   "time": "night",
+   "seed": 40,
+   "bedX": -60,
+   "cam": {
+    "x": 120,
+    "y": -400,
+    "zoom": 1.25,
+    "move": "push",
+    "amt": 0.06
+   },
+   "actors": [
+    {
+     "id": "hero",
+     "x": 110,
+     "y": -232,
+     "dir": 1,
+     "pose": "sleep",
+     "expr": "asleep"
+    }
+   ],
+   "ev": [
+    {
+     "word": "جسمك",
+     "do": "walk",
+     "who": "hero",
+     "to": 112,
+     "y": -430,
+     "speed": 1
+    }
+   ],
+   "counter": {
+    "label": "وزنك",
+    "value": "١٢ كيلو"
+   }
+  },
+  {
+   "beat": "اللفّة",
+   "say": "بتصحى، تلاقي نفسك طاير فوق السطح، والدنيا كلها تحتك، ومش عارف تنزل.",
+   "place": "rooftop",
+   "time": "night",
+   "seed": 50,
+   "cam": {
+    "x": 0,
+    "y": -470,
+    "zoom": 1.1
+   },
+   "actors": [
+    {
+     "id": "hero",
+     "x": 0,
+     "y": -260,
+     "dir": 1,
+     "pose": "shocked",
+     "expr": "worried"
+    }
+   ],
+   "ev": [
+    {
+     "at": 0,
+     "do": "bounce",
+     "who": "hero",
+     "h": 40,
+     "period": 2.6
+    },
+    {
+     "word": "تنزل",
+     "do": "expr",
+     "who": "hero",
+     "expr": "shocked"
+    }
+   ],
+   "counter": {
+    "label": "وزنك",
+    "value": "٢ كيلو"
+   }
+  },
+  {
+   "same": true,
+   "say": "وفجأة، إيد صغيرة بتمسك رجلك.",
+   "cam": {
+    "x": 80,
+    "y": -440,
+    "zoom": 1.45
+   },
+   "actors": [
+    {
+     "id": "bro",
+     "x": 420,
+     "dir": -1,
+     "expr": "determined"
+    }
+   ],
+   "ev": [
+    {
+     "at": 0,
+     "do": "walk",
+     "who": "bro",
+     "to": 70,
+     "speed": 320
+    },
+    {
+     "word": "بتمسك",
+     "do": "pose",
+     "who": "bro",
+     "pose": "reachHigh",
+     "expr": "determined"
+    },
+    {
+     "word": "رجلك",
+     "do": "expr",
+     "who": "hero",
+     "expr": "surprised"
+    }
+   ],
+   "counter": {
+    "label": "وزنك",
+    "value": "٢ كيلو"
+   }
+  },
+  {
+   "same": true,
+   "say": "أخوك. بيلمسك… وترجع تقيل، وتنزل جنبه.",
+   "hold": 0.5,
+   "cam": {
+    "x": 40,
+    "y": -360,
+    "zoom": 1.3
+   },
+   "ev": [
+    {
+     "word": "أخوك",
+     "do": "expr",
+     "who": "bro",
+     "expr": "smile"
+    },
+    {
+     "word": "وترجع",
+     "do": "land",
+     "who": "hero"
+    },
+    {
+     "word": "وتنزل",
+     "do": "walk",
+     "who": "hero",
+     "to": -60,
+     "y": 0,
+     "speed": 110
+    },
+    {
+     "word": "جنبه",
+     "do": "pose",
+     "who": "hero",
+     "pose": "idle",
+     "expr": "surprised"
+    },
+    {
+     "word": "جنبه",
+     "do": "pose",
+     "who": "bro",
+     "pose": "idle",
+     "expr": "happy"
+    },
+    {
+     "word": "وتنزل",
+     "after": 0.7,
+     "do": "sfx",
+     "type": "step",
+     "g": 0.8
+    }
+   ],
+   "counter": {
+    "label": "وزنك",
+    "value": "٦٥ كيلو"
+   }
+  },
+  {
+   "same": true,
+   "say": "وطلع إن أخوك عنده القدرة العكس: أي حاجة يلمسها… بتتقل.",
+   "cam": {
+    "x": 0,
+    "y": -400,
+    "zoom": 1.7,
+    "move": "push",
+    "amt": 0.05
+   },
+   "ev": [
+    {
+     "at": 0,
+     "do": "expr",
+     "who": "hero",
+     "expr": "surprised"
+    },
+    {
+     "word": "يلمسها",
+     "do": "expr",
+     "who": "bro",
+     "expr": "sly"
+    },
+    {
+     "word": "بتتقل",
+     "do": "pose",
+     "who": "hero",
+     "pose": "laugh",
+     "expr": "laugh"
+    }
+   ]
+  },
+  {
+   "beat": "الرجعة",
+   "chapter": "نفس السوق",
+   "say": "نفس السوق اللي بدأنا فيه. بتخفف البطيخة، وبترميها لأخوك.",
+   "place": "souq",
+   "time": "day",
+   "seed": 21,
+   "stall": {
+    "x": 600,
+    "w": 420,
+    "h": 110
+   },
+   "cam": {
+    "x": 120,
+    "y": -400,
+    "zoom": 1.1
+   },
+   "actors": [
+    {
+     "id": "hero",
+     "x": -260,
+     "dir": 1,
+     "pose": "reachHigh",
+     "expr": "sly"
+    },
+    {
+     "id": "bro",
+     "x": 200,
+     "dir": -1,
+     "expr": "happy"
+    },
+    {
+     "id": "seller",
+     "x": 820,
+     "dir": -1,
+     "pose": "idle",
+     "expr": "calm"
+    }
+   ],
+   "props": [
+    {
+     "id": "melon2",
+     "kind": "melon",
+     "on": "hero.F",
+     "r": 40,
+     "handOff": [
+      0,
+      -38
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "id": "melons",
+     "kind": "melon",
+     "x": 600,
+     "rows": 4,
+     "r": 34,
+     "tableH": 132,
+     "w": 420,
+     "seed": 5
+    }
+   ],
+   "ev": [
+    {
+     "word": "وبترميها",
+     "do": "throw",
+     "prop": "melon2",
+     "vx": 430,
+     "vy": -900,
+     "spin": 2
+    },
+    {
+     "word": "وبترميها",
+     "after": 0.15,
+     "do": "slowmo",
+     "rate": 0.25
+    },
+    {
+     "word": "وبترميها",
+     "after": 0.3,
+     "do": "pose",
+     "who": "hero",
+     "pose": "idle",
+     "expr": "happy"
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٣١٨"
+   }
+  },
+  {
+   "same": true,
+   "say": "وأخوك بيلمسها… وتقع تقيلة في إيده.",
+   "hold": 0.5,
+   "cam": {
+    "x": 160,
+    "y": -380,
+    "zoom": 1.45
+   },
+   "ev": [
+    {
+     "word": "وأخوك",
+     "do": "pose",
+     "who": "bro",
+     "pose": "reachHigh",
+     "expr": "sly"
+    },
+    {
+     "word": "بيلمسها",
+     "do": "grab",
+     "who": "bro",
+     "prop": "melon2"
+    },
+    {
+     "word": "بيلمسها",
+     "after": 0.1,
+     "do": "normal"
+    },
+    {
+     "word": "تقيلة",
+     "do": "pose",
+     "who": "bro",
+     "pose": "stumble",
+     "expr": "surprised"
+    },
+    {
+     "word": "تقيلة",
+     "end": true,
+     "after": 0.1,
+     "do": "shake",
+     "amp": 4
+    },
+    {
+     "word": "تقيلة",
+     "end": true,
+     "after": 0.05,
+     "do": "sfx",
+     "type": "thud",
+     "g": 0.7
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٣١٨"
+   }
+  },
+  {
+   "same": true,
+   "say": "وإنتو الاتنين بتضحكوا من قلبكم.",
+   "cam": {
+    "x": 60,
+    "y": -380,
+    "zoom": 1.3
+   },
+   "ev": [
+    {
+     "word": "وإنتو",
+     "do": "pose",
+     "who": "hero",
+     "pose": "laugh",
+     "expr": "laugh"
+    },
+    {
+     "word": "بتضحكوا",
+     "do": "pose",
+     "who": "bro",
+     "pose": "laugh",
+     "expr": "laugh"
+    },
+    {
+     "word": "بتضحكوا",
+     "do": "pose",
+     "who": "seller",
+     "pose": "laugh",
+     "expr": "laugh"
+    }
+   ],
+   "counter": {
+    "label": "حاجات خففتها",
+    "value": "٣١٨"
+   }
+  },
+  {
+   "beat": "سؤالك",
+   "same": true,
+   "say": "لو تقدر تخفف حاجة واحدة بس في حياتك… هتخفف إيه؟",
+   "cam": {
+    "x": 100,
+    "y": -360,
+    "zoom": 1.05,
+    "move": "pull",
+    "amt": 0.2
+   },
+   "ev": []
+  }
+ ]
+}

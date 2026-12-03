@@ -375,3 +375,25 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** a vacuum-pan sight window with a 2.2 lamp over a pale syrup put 6.4 % of the frame above 205. **Fix:** lamp 1.2, darker syrup (#a0641a), camera 2.3 m so the window frame shows.
 - Works: 13 shots for 45.6 s, every beat luma 85-138; library cow foot-locked walk with the path phase solved to arrive on the eating beat; the Eating head lands in a trough 1.25 m ahead of the cow centre.
 - Source: runs/cane_sugar/sheet_preview.jpg (first pass) plus a per-beat luma count. Fixes applied after the one preview, not re-checked by eye.
+
+## Mozzarella (preview 2026-12-01, plans/mozzarella.mjs)
+- **Mistake:** a steel texture with strong thin vertical streaks on a pale base made the 0.5 m pot (and the bucket) read as a ribbed plastic bin. **Fix:** broad soft reflection bands across u (#7c8185-#c9cdcf), brushing at alpha .01-.03, metalness .7 / roughness .24; a darker galvanized pail (#7f8589) with a wire handle so the bucket does not read as a second pot.
+- **Mistake:** a held knife blended straight from the table into the pot (and swept round while the farmer turned) passed through the pot wall below the rim. **Fix:** lift it first (soapBarShow, palm 1.28 m), turn with it high, lead the tip in and out above the rim (rim + .045 m); probe the blade's crossing radius at rim height (inside .235 m during every stroke).
+- **Mistake:** a 1.9 m camera at az .55 on the farmer at the pot filled half the frame with his legs; a dropper shot from az .4 put his hand across the frame. **Fix:** flames from az .9 low (1.35 m, elev .16); pot work from the side opposite the farmer (az 1.05-1.1) so his front and the hand tool read.
+- Works: milk #c4bfb0 under exposure .86 keeps every beat at luma 88-150 with at most 3.1 % above 205; the cut grid and whey channels read clearly from above; whey stream + bucket + point_down read at 1.2 m.
+- Source: runs/mozzarella/sheet_preview.jpg (first pass) plus a probe (knife wall crossing, per-beat luma). Fixes applied after the one preview, not re-checked by eye.
+
+## Gimli Glider (preview 2026-12-03, plans/gimli_glider.mjs)
+- **Mistake:** the airliner was missing from the runway and landing beats. Cause: the same plan id (`jet`) was reused across beats with `remove`/`add`, so the renderer hid the later copies. **Fix:** give each beat its own id (`jet1`...`jet6`) and remove the previous one.
+- **Mistake:** the first runway shot read as a road; ground colour was a pale haze. **Fix:** plain green ground box (`#5f7d32`) under the runway, default sky, no soil override (the soil texture rendered blue).
+- **Mistake:** the wheels sat 14 m up (`y=14`) on landing. **Fix:** landing beats at `y=0`; the glb is bottom-aligned, so pos `[x,0,z]` puts the wheels on the ground.
+- Works: airliner_767.glb scales to real size by `height:15.1` (model Y extent ~15 m); `rotY` belongs on the item, not in `params`.
+- Source: runs/gimli_glider/preview/sheet_preview.jpg (second preview, after the id fix). Not yet checked for the fuel-gauge graphic.
+
+## Birdhouse field (preview 2026-12-03, plans/birdhouse_field.mjs)
+- **Mistake:** a far road at z -9.5 (4 m past the headland) put 6 m trucks large behind the hook box and in five shots. **Fix:** road at z -15 on a deeper island (d 38), palms behind it; show traffic only in the road beat.
+- **Mistake:** a close-up camera in a 0.3 m path between wheat strips saw a wall of near stalks; the farmer standing inside the field edge was hidden by the crop. **Fix:** `clear` a sight-line corridor in `bh_wheat` from the camera to the hero stalks; put people on the headland (outside the crop) for low shots.
+- **Mistake:** the close shot of the nailed box from the farmer's side had his hands across the box. **Fix:** shoot the box from the side opposite him (az 1.15).
+- **Mistake:** props listed before the rig in `add` read last frame's palms (the post lagged 0.6 m in a seek). **Fix:** list LINK writers (rig_person, sparrows) before the props that read them.
+- Works: every beat luma 128-160; palm probe put the box between the palms (3.5 cm off the walls), the hammer head on the nail, the caterpillar and moths in the beak.
+- Source: runs/birdhouse_field/sheet_preview.jpg (first pass) plus a probe. Fixes applied after the one preview, not re-checked by eye.

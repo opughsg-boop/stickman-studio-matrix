@@ -11,3 +11,8 @@ __pycache__/
 hf/bee_dance/.hyperframes/
 hf/bee_dance/assets/voice.wav
 hf/bee_dance/node_modules/
+
+# khaam-cities build scratch (renders, intermediates)
+.claude/skills/khaam-cities/.cities/
+.claude/skills/khaam-cities/جاهز/
+.claude/skills/khaam-cities/صوت/
