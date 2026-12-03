@@ -10413,3 +10413,17 @@ Object.assign(RIG_POSES, {
   sgPull: { adR: 1.45, fR: .55, eR: 1.15, sp: -.14, hd: .15, tw: .12, hL: -.05, kR: .1 },                                                 // R fist drawn back toward the chest (pulling a stalk)
   sgChopUp: { adR: 1.45, fR: .6, eR: 1.05, adL: 1.1, fL: 2.3, eL: .95, sp: .2, tw: -.3, hd: .35 },                                       // L arm cocked high with the machete, R keeps the stalk
   sgChopDn: { adR: 1.38, fR: .85, eR: .7, adL: 1.35, fL: .95, eL: .05, sp: .95, tw: .22, hd: .5, hL: .4, hR: .4, kL: .55, kR: .55 } });     // L arm swung down to the base, body bent
+
+// silkworm pack (procedural, no library model): worm on a mulberry leaf, cocoon, moth
+function swWorm(p = {}) { const g = new THREE.Group(), body = std(p.color || '#e9e1c6', { r: .6 }), head = std('#8d7d5a', { r: .7 }), n = p.segs || 12, L = p.len || .9, R = p.r || .045;
+  for (let i = 0; i < n; i++) { const t = i / (n - 1), s = sph(R * (1 - Math.abs(t - .5) * .35), i === 0 ? head : body); s.scale.set(1, .85, 1.25); s.position.set(-L / 2 + t * L, R + Math.sin(t * Math.PI) * .03, 0); s.castShadow = true; g.add(s); }
+  return g; }
+function swCocoon(p = {}) { const g = new THREE.Group(), r = p.r || .28, t = canvasT(256, 256, (c, W) => { const rr = rng(1601); c.fillStyle = '#e8dcae'; c.fillRect(0, 0, W, W); for (let i = 0; i < 900; i++) { const x = rr() * W, y = rr() * W, a = rr() * Math.PI; c.strokeStyle = `rgba(${200 + rr() * 40 | 0},${185 + rr() * 35 | 0},${130 + rr() * 40 | 0},.35)`; c.lineWidth = .6 + rr(); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * 26, y + Math.sin(a) * 26); c.stroke(); } });
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: .55, metalness: 0 }); const b = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 20), m); b.scale.set(.85, 1.15, .85); b.position.y = r * 1.15; g.add(b); return shadowed(g); }
+function swMoth(p = {}) { const g = new THREE.Group(), s = p.s || 1, wt = canvasT(128, 128, (c, W) => { c.fillStyle = '#e3d7b5'; c.fillRect(0, 0, W, W); c.fillStyle = 'rgba(120,95,60,.35)'; c.beginPath(); c.arc(W / 2, W / 2, 18, 0, Math.PI * 2); c.fill(); });
+  const wm = new THREE.MeshStandardMaterial({ map: wt, side: THREE.DoubleSide, roughness: .8, transparent: true, opacity: .96 }); const wings = [];
+  for (const sd of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(.22 * s, .18 * s), wm); w.geometry.translate(sd * .11 * s, 0, 0); const piv = new THREE.Group(); piv.position.set(0, 0, 0); piv.add(w); g.add(piv); wings.push(piv); }
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(.025 * s, .12 * s, 6, 10), std('#b9ab84', { r: .7 })); body.rotation.x = Math.PI / 2; body.position.y = .02 * s; g.add(body);
+  g.userData.tick = tt => { const f = Math.sin(tt * 9) * .35; wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (.3 + f); }); };
+  return shadowed(g); }
+Object.assign(ASSETS, { sw_worm: swWorm, sw_cocoon: swCocoon, sw_moth: swMoth });
