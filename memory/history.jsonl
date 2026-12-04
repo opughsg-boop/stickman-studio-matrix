@@ -116,3 +116,4 @@
 {"run": "goat_path", "time": "2026-12-03 20:11", "score": 95, "issues": 1, "codes": ["dead_beat"]}
 {"run": "cheese", "time": "2026-12-04 19:40", "score": 91, "issues": 3, "codes": ["beat_too_short", "repetitive_beats"]}
 {"run": "cheese", "time": "2026-12-04 19:43", "score": 91, "issues": 3, "codes": ["beat_too_short", "repetitive_beats"]}
+{"run": "cheese_kitchen", "time": "2026-12-04 20:08", "score": 96, "issues": 2, "codes": ["beat_too_short"]}
