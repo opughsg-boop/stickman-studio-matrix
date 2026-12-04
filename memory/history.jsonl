@@ -115,3 +115,6 @@
 {"run": "birdhouse_field", "time": "2026-12-03 18:22", "score": 80, "issues": 4, "codes": ["dead_beat"]}
 {"run": "goat_path", "time": "2026-12-03 20:11", "score": 95, "issues": 1, "codes": ["dead_beat"]}
 {"run": "mahrath", "time": "2026-12-04 22:09", "score": 85, "issues": 3, "codes": ["ref_slow_cuts", "ref_static", "ref_too_bright"]}
+{"run": "cheese", "time": "2026-12-04 19:40", "score": 91, "issues": 3, "codes": ["beat_too_short", "repetitive_beats"]}
+{"run": "cheese", "time": "2026-12-04 19:43", "score": 91, "issues": 3, "codes": ["beat_too_short", "repetitive_beats"]}
+{"run": "cheese_kitchen", "time": "2026-12-04 20:08", "score": 96, "issues": 2, "codes": ["beat_too_short"]}
