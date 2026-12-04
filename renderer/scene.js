@@ -3548,6 +3548,7 @@ function sheepMesh(seed = 1, o = {}) { const g = new THREE.Group(), body = new T
   const hairC = o.head || ['#7b4b2b', '#6a3f24', '#8c5a34', '#5a3a26'][seed % 4], hair = new THREE.MeshStandardMaterial({ color: col(hairC), roughness: .82, bumpMap: hairTex(), bumpScale: .8 });
   const legM = new THREE.MeshStandardMaterial({ color: col(o.leg || ['#8a6646', '#7a5a3e', '#93714f', '#6e5038'][seed % 4]), roughness: .85, bumpMap: hairTex(), bumpScale: .6 }), hoofM = std('#2a2420', { r: .45 }), dark = std('#231b17', { r: .35 });
   const mk = (geo, m, par, pos) => { const x = new THREE.Mesh(geo, m); if (pos) x.position.set(...pos); x.castShadow = x.receiveShadow = true; par.add(x); return x; };
+  if (o.goat) return goatBody(g, body, seed, o, mk, rr);
   mk(lumpy(.27, .235, .5, seed), wool, body);                                                       // barrel of the fleece
   mk(lumpy(.245, .215, .24, seed + 1), wool, body, [0, .012, -.22]);                                // rump
   mk(lumpy(.2, .2, .2, seed + 2), wool, body, [0, .03, .26]);                                    // shoulders / brisket
@@ -3600,6 +3601,50 @@ function sheepMesh(seed = 1, o = {}) { const g = new THREE.Group(), body = new T
     const hf = new THREE.Group(); g.add(hf); for (const s of [-1, 1]) { const c2 = mk(new THREE.CylinderGeometry(.013, .019, .045, 8), hoofM, hf, [s * .011, .0225, .006]); c2.rotation.x = .12; }
     const fet = mk(new THREE.SphereGeometry(.02, 8, 6), legM, g); return { x, hy, hz, sg, ph, up, lo, kn, hf, fet }; });
   g.userData = { body, head, neck, nBase, jaw, eyes, ears, tail, LG, seed, rr, lips, cut }; return g; }
+// ---- goat body for the sheep walker (opt goat:true; same rig, legs, acts): Egyptian Baladi / Zaraibi type, 0.7 m at the withers at
+// height .84. Lean deep barrel in short glossy hair (strand bump, belly shading from the vertex colours, a darker dorsal stripe), angular
+// rump, upright flicking tail, slim neck, straight face, tapered ridged horns sweeping back, a beard on the jaw (seed even), long
+// semi-drooping ears, amber eyes with the horizontal goat pupil, thin legs with dark cannons and split hooves.
+function edgeE(u, a, b, r = .25) { u = clamp(u); if (a && b) return trapE(u, r); if (!a && !b) return u; if (b) return 1 - edgeE(1 - u, true, false, r);
+  const k = 1 / (1 - r / 2); return u < r ? k * u * u / (2 * r) : k * (u - r / 2); }
+function edgeV(u, a, b, r = .25) { u = clamp(u); if (a && b) return trapV(u, r); if (!a && !b) return 1; if (b) return edgeV(1 - u, true, false, r);
+  const k = 1 / (1 - r / 2); return u < r ? k * u / r : k; }
+function goatBody(g, body, seed, o, mk, rr) {
+  const coatC = o.coat || ['#3b302a', '#6e4a30', '#94704d', '#a89b86', '#2c2522'][seed % 5], c0 = col(coatC);
+  const coat = new THREE.MeshStandardMaterial({ color: c0, roughness: .62, bumpMap: hairTex(), bumpScale: .9, vertexColors: true });
+  const face = new THREE.MeshStandardMaterial({ color: col(o.head || coatC), roughness: .6, bumpMap: hairTex(), bumpScale: .7 });
+  const legM = new THREE.MeshStandardMaterial({ color: c0.clone().multiplyScalar(.92), roughness: .7, bumpMap: hairTex(), bumpScale: .6 }), hoofM = std('#262019', { r: .4 }), dark = std('#1f1814', { r: .35 });
+  const stripe = new THREE.MeshStandardMaterial({ color: c0.clone().multiplyScalar(.62), roughness: .65, bumpMap: hairTex(), bumpScale: .9 });
+  mk(lumpy(.17, .205, .47, seed, .018), coat, body);                                                // lean deep barrel
+  mk(lumpy(.16, .17, .19, seed + 1, .016), coat, body, [0, .035, -.25]);                            // angular rump (hip bones higher)
+  mk(lumpy(.15, .19, .17, seed + 2, .016), coat, body, [0, .03, .27]);                              // shoulders / brisket
+  const dsl = mk(new THREE.CylinderGeometry(.022, .022, .7, 8, 1), stripe, body, [0, .188, -.02]); dsl.rotation.x = Math.PI / 2; dsl.scale.set(1, 1, .2);   // dorsal stripe
+  const tail = new THREE.Group(); tail.position.set(0, .12, -.42); body.add(tail); const tl = mk(new THREE.ConeGeometry(.024, .12, 8), coat, tail, [0, .05, -.015]); tl.rotation.x = -.45;   // short upright tail
+  const neck = mk(lumpy(.072, .5, .085, seed + 4, .02, false, 28, 20), coat, body); const nBase = new THREE.Vector3(0, .07, .34);
+  const head = new THREE.Group(); body.add(head);
+  mk(lumpy(.06, .072, .118, seed + 5, .015, false, 28, 20), face, head, [0, -.02, .07]);            // skull
+  const muz = mk(lumpy(.04, .048, .085, seed + 6, .012, false, 24, 16), face, head, [0, -.066, .18]); muz.rotation.x = .16;   // straight face
+  const nose = mk(new THREE.SphereGeometry(1, 16, 12), dark, head, [0, -.078, .255]); nose.scale.set(.026, .02, .012);
+  for (const s of [-1, 1]) { const ns = mk(new THREE.SphereGeometry(1, 8, 6), std('#0d0a08', { r: .6 }), head, [s * .012, -.076, .263]); ns.scale.set(.006, .0035, .004); ns.rotation.z = s * .6; }
+  const jaw = new THREE.Group(); jaw.position.set(0, -.082, .1); head.add(jaw); mk(lumpy(.035, .02, .072, seed + 7, .01, false, 18, 12), face, jaw, [0, -.01, .068]);
+  if (seed % 2 === 0) { const bd = mk(new THREE.ConeGeometry(.017, .085, 7), new THREE.MeshStandardMaterial({ color: c0.clone().multiplyScalar(.7), roughness: .9, bumpMap: hairTex(), bumpScale: 1 }), jaw, [0, -.055, .045]); bd.rotation.x = Math.PI - .35; }
+  // horns: tapered ridged tubes from the poll, sweeping back and a little out
+  const hornM = new THREE.MeshStandardMaterial({ color: col('#6d6152'), roughness: .5, bumpMap: SPR.hornRidge ||= canvasT(64, 64, (c, w, h) => { c.fillStyle = '#808080'; c.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 4) { c.fillStyle = 'rgba(30,30,30,.55)'; c.fillRect(0, y, w, 1.5); } }, [1, 6]), bumpScale: 1.2 });
+  const hl = .85 + (seed % 3) * .12;
+  for (const s of [-1, 1]) { const cv = new THREE.CatmullRomCurve3([V3(s * .026, .045, .085), V3(s * .036, .105 * hl, .055), V3(s * .05, .14 * hl, -.01 * hl), V3(s * .066, .135 * hl, -.085 * hl)]);
+    const NS = 16, NR = 8, geo = new THREE.TubeGeometry(cv, NS, .0135, NR, false), P = geo.attributes.position, v = V3(0, 0, 0);
+    for (let i = 0; i <= NS; i++) { const c = cv.getPointAt(i / NS), k = 1 - .8 * (i / NS); for (let j = 0; j <= NR; j++) { const ix = i * (NR + 1) + j; v.fromBufferAttribute(P, ix).sub(c).multiplyScalar(k).add(c); P.setXYZ(ix, v.x, v.y, v.z); } }
+    geo.computeVertexNormals(); mk(geo, hornM, head); }
+  const eyes = []; for (const s of [-1, 1]) { const e = mk(new THREE.SphereGeometry(.015, 14, 10), new THREE.MeshPhysicalMaterial({ color: col('#a8782a'), roughness: .12, clearcoat: 1 }), head, [s * .058, .008, .1]); eyes.push(e);
+    mk(new THREE.BoxGeometry(.0025, .004, .013), std('#090605', { r: .2 }), e, [s * .0142, 0, .003]);              // horizontal pupil
+    const lid = mk(new THREE.SphereGeometry(.0175, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), face, e, [0, 0, 0]); lid.rotation.x = -.2; e.userData.lid = lid; }
+  const ears = []; for (const s of [-1, 1]) { const ep = new THREE.Group(); ep.position.set(s * .05, .025, .03); head.add(ep); const ear = mk(new THREE.SphereGeometry(1, 16, 10), face, ep, [s * .075, -.012, 0]); ear.scale.set(.082, .013, .03); ears.push([ep, s]); }
+  const LG = [[.09, -.12, .3, 1, .25], [-.09, -.12, .3, 1, .75], [.085, -.1, -.3, -1, 0], [-.085, -.1, -.3, -1, .5]].map(([x, hy, hz, sg, ph], i) => {
+    const up = mk(new THREE.CylinderGeometry(.05, .03, 1, 12), coat, g), lo = mk(new THREE.CylinderGeometry(.023, .017, 1, 10), legM, g), kn = mk(new THREE.SphereGeometry(.025, 10, 8), legM, g);
+    const hf = new THREE.Group(); g.add(hf); for (const s of [-1, 1]) { const c2 = mk(new THREE.CylinderGeometry(.009, .014, .04, 8), hoofM, hf, [s * .008, .02, .006]); c2.rotation.x = .12; }
+    const fet = mk(new THREE.SphereGeometry(.016, 8, 6), legM, g); return { x, hy, hz, sg, ph, up, lo, kn, hf, fet }; });
+  g.userData = { body, head, neck, nBase, jaw, eyes, ears, tail, LG, seed, rr, lips: null, cut: null }; return g; }
 // ---- sheep walker: track [[t, x, z, act, yaw, opt]]; act idle | walk | scan | sniff | graze | dip | stamp | watch | spin | lie
 // opt: { turns, r } for spin (body on a circle of radius r, centre to the turning side, ends where it started), { look: [x, z] } for watch
 function sheepWalker(p = {}) { const g = new THREE.Group(), mover = new THREE.Group(); g.add(mover); const S = (p.height || .9) / .9, sd = p.seed || 1;
@@ -3618,12 +3663,14 @@ function sheepWalker(p = {}) { const g = new THREE.Group(), mover = new THREE.Gr
     let i = seg.findIndex(q => t < q.b.t); if (i < 0) { const q = seg[seg.length - 1]; return { x: q.x1, z: q.z1, yaw: q.y1, act: q.b.act, prev: actOf(q), t0: q.b.t, ta: q.b.t, dist: cum, sp: 0, o: q.b.o }; }
     const q = seg[i], D = Math.max(.01, q.b.t - q.a.t), u = (t - q.a.t) / D; let ta = q.a.t; for (let j = i; j >= 0 && seg[j].a.act === q.a.act && !seg[j].walk && !seg[j].spin; j--) ta = seg[j].a.t;
     if (q.spin) { const e = trapE(u, .15), yw = lerp(q.y0, q.y1, e), s = q.spin; return { x: s.cx - s.dir * s.r * Math.cos(yw), z: s.cz + s.dir * s.r * Math.sin(yw), yaw: yw, act: 'spin', prev: i ? actOf(seg[i - 1]) : 'idle', t0: q.a.t, ta, dist: q.cum + q.len * e, sp: q.len / D * trapV(u, .15), o: q.a.o }; }
-    const e = q.mv ? trapE(u, .25) : 0;
-    return { x: lerp(q.x0, q.x1, e), z: lerp(q.z0, q.z1, e), yaw: lerp(q.y0, q.y1, q.walk ? easeIO(u * D / Math.min(D, .7)) : e), act: actOf(q), prev: i ? actOf(seg[i - 1]) : actOf(q), t0: q.a.t, ta, dist: q.cum + (q.sg || 1) * q.len * e, sp: q.mv ? q.len / D * trapV(u, .25) : 0, o: q.a.o }; };
+    // p.flow: consecutive walk segments chain at a steady pace (ramps only where the walk starts or stops, not at every waypoint)
+    const fl = p.flow && q.walk && !q.back, wk = j => j >= 0 && j < seg.length && seg[j].walk && !seg[j].back && !seg[j].spin, rin = !(fl && wk(i - 1)), rout = !(fl && wk(i + 1));
+    const e = q.mv ? (fl ? edgeE(u, rin, rout) : trapE(u, .25)) : 0, vv = q.mv ? (fl ? edgeV(u, rin, rout) : trapV(u, .25)) : 0;
+    return { x: lerp(q.x0, q.x1, e), z: lerp(q.z0, q.z1, e), yaw: lerp(q.y0, q.y1, q.walk ? easeIO(u * D / Math.min(D, .7)) : e), act: actOf(q), prev: i ? actOf(seg[i - 1]) : actOf(q), t0: q.a.t, ta, dist: q.cum + (q.sg || 1) * q.len * e, sp: q.mv ? q.len / D * vv : 0, o: q.a.o }; };
   const pose = (act, t, st) => { const o = { nP: .72, nY: 0, hP: .55, hY: 0, chew: 0, earF: 0, fD: 0, hD: 0, stamp: 0, blinkS: 1, lip: 0 };
     const per = 1.7, k = Math.floor((t + sd * .9) / per), f = fr01((t + sd * .9) / per), sac = (a, b2) => lerp((hr(k, sd + a) - .5) * b2, (hr(k + 1, sd + a) - .5) * b2, clamp((f - .8) / .14));
     if (act === 'idle') { o.hY = sac(1, 1.1); o.nY = o.hY * .35; o.hP = .5 + sac(2, .3); o.chew = 1; }
-    if (act === 'walk' || act === 'spin') { o.nP = .55; o.hP = .62 + Math.sin(st.dist / .42 * Math.PI * 2) * .05; o.hY = act === 'spin' ? .35 * Math.sign(st.o?.turns ?? 1) : sac(3, .4); o.nY = o.hY * .5; }
+    if (act === 'walk' || act === 'spin') { o.nP = .55; o.hP = .62 + Math.sin(st.dist / (.42 * S) * Math.PI * 2) * .05; o.hY = act === 'spin' ? .35 * Math.sign(st.o?.turns ?? 1) : sac(3, .4); o.nY = o.hY * .5; }
     if (act === 'scan') { const p2 = 2.1, k2 = Math.floor((t + sd) / p2), f2 = fr01((t + sd) / p2), tgt = j => (j % 2 ? 1 : -1) * (.55 + hr(j, sd + 9) * .4);
       o.nP = 1.05; o.hP = .22; o.hY = lerp(tgt(k2), tgt(k2 + 1), sEase((f2 - .55) / .3)); o.nY = o.hY * .5; o.earF = 1; o.blinkS = .3; }
     if (act === 'sniff' || act === 'graze' || act === 'dip') { o.nP = -.95; o.hP = 1.32; o.hY = Math.sin(t * 1.25 + sd) * .22 + Math.sin(t * 13) * .02; o.nY = o.hY * .6; o.fD = .06; o.chew = act === 'graze' ? 1 : 0;
@@ -3642,8 +3689,8 @@ function sheepWalker(p = {}) { const g = new THREE.Group(), mover = new THREE.Gr
     for (const k2 in B) P[k2] = lerp(A[k2], B[k2], kb); if (st.act === 'lie') { P.fD = B.fD; P.hD = B.hD; }
     const mvK = clamp(st.sp / .2), br = Math.sin(t * 1.9 + sd) * .012;
     // body: front / hind drop (lying, dipping), pitch from the difference, a little roll with the steps
-    const by = .55 - DROP * (P.fD + P.hD) / 2 + Math.abs(Math.sin(st.dist / .42 * Math.PI * 2)) * .008 * mvK, pitch = Math.atan2((P.fD - P.hD) * DROP, .62) + .02;
-    body.position.set(0, by, 0); body.rotation.set(pitch, 0, Math.sin(st.dist / .42 * Math.PI * 2) * .025 * mvK); body.scale.set(1 + br * .6, 1 + br, 1);
+    const by = .55 - DROP * (P.fD + P.hD) / 2 + Math.abs(Math.sin(st.dist / (.42 * S) * Math.PI * 2)) * .008 * mvK, pitch = Math.atan2((P.fD - P.hD) * DROP, .62) + .02;
+    body.position.set(0, by, 0); body.rotation.set(pitch, 0, Math.sin(st.dist / (.42 * S) * Math.PI * 2) * .025 * mvK); body.scale.set(1 + br * .6, 1 + br, 1);
     // neck: stretchy link from the brisket to the poll; head turns then nods (YXZ)
     const nL = .3, cy = Math.cos(P.nY), sy = Math.sin(P.nY), poll = new THREE.Vector3(sy * Math.cos(P.nP), Math.sin(P.nP), cy * Math.cos(P.nP)).multiplyScalar(nL).add(U.nBase);
     head.position.copy(poll); head.rotation.set(P.hP - pitch * .5, P.nY + P.hY, 0, 'YXZ'); placeSeg(U.neck, U.nBase.clone().add(new THREE.Vector3(0, -.02, -.04)), poll.clone().add(new THREE.Vector3(0, -.03, -.02)));
@@ -3655,11 +3702,11 @@ function sheepWalker(p = {}) { const g = new THREE.Group(), mover = new THREE.Gr
     const bl = fr01((t + sd * 1.3) / (3.1 * P.blinkS + .9)), blink = bl < .05 ? Math.sin(bl / .05 * Math.PI) : 0, sleepy = st.act === 'lie' ? .45 * clamp((t - st.ta - 3) / 2) : 0;
     U.eyes.forEach(e => { e.userData.lid.scale.set(1, Math.max(.05, Math.max(blink, sleepy)) * 1.05, 1); e.userData.lid.rotation.x = -.2 - (1 - Math.max(blink, sleepy)) * 1.4; });
     U.ears.forEach(([ep, s], i) => { const fk = fr01((t + sd * 2.1 + i * .7) / 2.9), flick = fk < .08 ? Math.sin(fk / .08 * Math.PI * 2) * .35 : 0; ep.rotation.set(flick, s * (.35 + .5 * P.earF), s * (-.55 + .35 * P.earF)); });
-    const tk = fr01((t + sd) / 2.3), wag = tk < .15 ? Math.sin(tk / .15 * Math.PI * 3) * .25 : 0; U.tail.rotation.set(Math.sin(st.dist / .42 * Math.PI * 4) * .06 * mvK, 0, wag + Math.sin(st.dist / .42 * Math.PI * 2) * .08 * mvK);
+    const tk = fr01((t + sd) / 2.3), wag = tk < .15 ? Math.sin(tk / .15 * Math.PI * 3) * .25 : 0; U.tail.rotation.set(Math.sin(st.dist / (.42 * S) * Math.PI * 4) * .06 * mvK, 0, wag + Math.sin(st.dist / (.42 * S) * Math.PI * 2) * .08 * mvK);
     // legs: lateral-sequence walk, duty .62, stride .42 m; stamping right fore; lying folds the legs under the body
     const SL = .42, DU = .62, cP = Math.cos(pitch), sP = Math.sin(pitch), hoofW = [];
     U.LG.forEach((L, i) => { const front = i < 2, hyl = L.hy * cP - L.hz * sP + by, hzl = L.hy * sP + L.hz * cP, drop = front ? P.fD : P.hD;
-      const c = st.dist / SL + L.ph, f = fr01(c); let fz = L.hz, fy = 0;
+      const c = st.dist / (SL * S) + L.ph, f = fr01(c); let fz = L.hz, fy = 0;
       if (mvK > .01 || st.sp > 0) { const E = DU * SL; if (f < DU) fz += E * (.5 - f / DU); else { const u = (f - DU) / (1 - DU); fz += E * (-.5 + sEase(u)); fy = .075 * Math.sin(Math.PI * u) * clamp(st.sp / .1); } }
       if (i === 0 && P.stamp > .01) { const sp2 = .8, sf = fr01((t - st.t0) / sp2), lift = sf < .45 ? sEase(sf / .45) : sf < .55 ? 1 - Math.pow((sf - .45) / .1, 2) : 0; fy += .11 * lift * P.stamp; fz += .03 * lift * P.stamp; }
       const fold = clamp(drop); fz = lerp(fz, L.hz + (front ? -.2 : .2), fold); fy = lerp(fy, .03, fold);
@@ -6311,7 +6358,7 @@ function maizeDry(p = {}) { const g = new THREE.Group(), W = p.w || 1.2, D = p.d
   const fm = std('#9c8262', { r: 1 }), fl = []; for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.CylinderGeometry(.03 + r() * .03, .035 + r() * .03, .008, 5), fm); const a = r() * 6.28, d = r() * .32; f.position.set(Math.cos(a) * d * W, .016, Math.sin(a) * d * D); f.rotation.set((r() - .5) * .5, r() * 3, (r() - .5) * .5); f.castShadow = true; g.add(f); fl.push(f); }
   g.userData.tick = t => { const k = clamp(kv(p.crackK, t, 1)); cr.material.opacity = k; fl.forEach((f, i) => { f.visible = k > .4 + i * .05; }); };
   return g; }
-// water_bucket: a 10-litre galvanised pail (base r .12, mouth r .15, .27 m deep, wire bail). Hangs from LINK[by].R by its bail while
+// water_bucket: a 10-litre galvanised pail (base r .12, mouth r .15, .27 m deep, wire bail). Hangs from LINK[by][hand] (hand R default, or L) by its bail while
 //   carried; pour [t0, t1, t2, t3]: blends to both palms (bottom on the left palm, axis toward the right palm, so the mouth tips forward
 //   when the right palm is lower and ahead), a stream falls on a ballistic arc from the low lip to the ground, splashes, and a dark wet
 //   patch grows at wet:[x, z] (local) by wetK. down [t, x, z]: set on the soil at that spot from t (blends .35 s).
@@ -6337,12 +6384,12 @@ function waterBucket(p = {}) { const g = new THREE.Group(), inner = new THREE.Gr
   g.userData.tick = t => { const Lk = LINK[p.by || 'farmer']; g.updateWorldMatrix(true, false); const toL = v => g.worldToLocal(v.clone());
     // carried transform (hangs from the right palm), pour transform (bottom on L palm, axis to R palm), ground transform
     let pos = V3(0, 0, 0), q = new THREE.Quaternion(), carried = false;
-    const hang = () => { const pr = toL(Lk.R); Pa.copy(pr).add(V3(0, -BAIL, 0)); Qa.setFromAxisAngle(Y_UP, (Lk.yaw || 0) + Math.PI / 2 - (g.parent?.rotation.y || 0)); Qa.multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), .05 * Math.sin(t * 3.1))); };
+    const HND = p.hand || 'R', hang = () => { const pr = toL(Lk[HND]); Pa.copy(pr).add(V3(0, -BAIL, 0)); Qa.setFromAxisAngle(Y_UP, (Lk.yaw || 0) + Math.PI / 2 - (g.parent?.rotation.y || 0)); Qa.multiply(new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), .05 * Math.sin(t * 3.1))); };
     const pour = () => { const pl = toL(Lk.L), pr = toL(Lk.R), d = pr.clone().sub(pl); let ax = d.clone().normalize();   // R palm grips the upper lip
       for (let k = 0; k < 3; k++) { const u = Y_UP.clone().addScaledVector(ax, -ax.y).normalize(); ax = d.clone().addScaledVector(u, -R2 * .9).normalize(); }
       Pb.copy(pl).addScaledVector(ax, -.02); Qb.setFromUnitVectors(Y_UP, ax); };
     const C = p.carry || [-1, 1e9], PO = p.pour, DN = p.down;
-    if (Lk?.R && t >= C[0] && t < C[1]) { carried = true; hang(); pos.copy(Pa); q.copy(Qa);
+    if (Lk?.[HND] && t >= C[0] && t < C[1]) { carried = true; hang(); pos.copy(Pa); q.copy(Qa);
       if (PO && t >= PO[0] && t < PO[3]) { pour(); const k = t < PO[1] ? sEase((t - PO[0]) / (PO[1] - PO[0])) : t < PO[2] ? 1 : 1 - sEase((t - PO[2]) / (PO[3] - PO[2])); pos.lerpVectors(Pa, Pb, k); q.slerpQuaternions(Qa, Qb, k); }
       if (DN && t >= DN[0] - .35) { const k = sEase((t - DN[0] + .35) / .35); pos.lerp(V3(DN[1], 0, DN[2]), k); q.slerp(new THREE.Quaternion(), k); } }
     else if (DN && t >= C[1]) { pos.set(DN[1], 0, DN[2]); }

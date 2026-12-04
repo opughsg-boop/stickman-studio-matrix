@@ -397,3 +397,9 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** props listed before the rig in `add` read last frame's palms (the post lagged 0.6 m in a seek). **Fix:** list LINK writers (rig_person, sparrows) before the props that read them.
 - Works: every beat luma 128-160; palm probe put the box between the palms (3.5 cm off the walls), the hammer head on the nail, the caterpillar and moths in the beak.
 - Source: runs/birdhouse_field/sheet_preview.jpg (first pass) plus a probe. Fixes applied after the one preview, not re-checked by eye.
+
+## Goat path (preview 2026-12-03, plans/goat_path.mjs)
+- **Mistake:** close cameras at 2.3-2.4 m on a walking 0.84 m goat (lines 3, 4 gap shot) let the barrel fill the 9:16 frame with the head cut off. **Fix:** 3.0-3.3 m with the target a little ahead of the goat's walk direction.
+- **Mistake:** the new goat legs were thin with darkened cannons (coat x .78), so they read as black sticks under a round body; a 3 cm dorsal stripe read as a lump on the back. **Fix:** upper leg r .05/.03, cannons coat x .92, stripe r .022 flattened to .2.
+- Works: walker flow keys (steady pace through track waypoints), stride scaled to the walker height, flock overlap checked with a key-sampling script (min centre gaps >= .55 m side by side, fences >= .39 m at the gates), every beat bright.
+- Source: runs/goat_path/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
