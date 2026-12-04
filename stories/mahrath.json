@@ -1,0 +1,13 @@
+{ "title": "المحراث الخشب",
+  "hero": { "model": "Xbot", "height": 1.8 },
+  "lines": [
+    { "shot": "sky" },
+    { "shot": "close", "glow": "#8a5a2b" },
+    { "shot": "object", "question": true },
+    { "shot": "route", "follow": true },
+    { "shot": "people" },
+    { "shot": "far" },
+    { "shot": "react", "question": true },
+    { "shot": "science", "glow": "#7fbf3f" },
+    { "shot": "cta" }
+  ] }
