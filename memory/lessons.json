@@ -30,7 +30,7 @@
  {
   "code": "beat_too_short",
   "rule": "Merge very short sentences; a beat should last at least ~1.5 s.",
-  "count": 91,
+  "count": 93,
   "last_seen": "2026-12-04",
   "example": "beat 7 lasts 0.3s"
  },
@@ -149,7 +149,7 @@
  {
   "code": "repetitive_beats",
   "rule": "Consecutive beats must differ: new object, new camera preset or new action.",
-  "count": 2,
+  "count": 3,
   "last_seen": "2026-12-04",
   "example": "beats 6 and 7 look almost identical (diff 0.0)"
  }
