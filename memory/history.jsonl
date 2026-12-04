@@ -114,3 +114,4 @@
 {"run": "mozzarella", "time": "2026-12-01 14:31", "score": 80, "issues": 4, "codes": ["dead_beat"]}
 {"run": "birdhouse_field", "time": "2026-12-03 18:22", "score": 80, "issues": 4, "codes": ["dead_beat"]}
 {"run": "goat_path", "time": "2026-12-03 20:11", "score": 95, "issues": 1, "codes": ["dead_beat"]}
+{"run": "mahrath", "time": "2026-12-04 22:09", "score": 85, "issues": 3, "codes": ["ref_slow_cuts", "ref_static", "ref_too_bright"]}
