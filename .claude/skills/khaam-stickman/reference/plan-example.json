@@ -1,0 +1,1465 @@
+{
+ "title": "ليش سيارتك تقطّر ماي",
+ "postTitle": "ليش سيارتك تقطّر ماي في الصيف؟",
+ "caption": "ليش سيارتك تقطّر ماي في الصيف؟ 🚗💧\nفهد حسبها تنزف، والشريطي كان بيشتريها بنص قيمتها",
+ "fps": 30,
+ "tail": 0.9,
+ "bed": "light",
+ "bedStops": [
+  "وهنا"
+ ],
+ "cover": {
+  "cam": {
+   "on": [
+    1.5,
+    1.2,
+    2.55
+   ],
+   "size": "medium",
+   "height": "high",
+   "angle": 10,
+   "dist": 1.15,
+   "move": "still"
+  },
+  "people": [
+   {
+    "id": "fahad",
+    "at": [
+     1.5,
+     2.55
+    ],
+    "face": "scared",
+    "pose": "panic"
+   }
+  ],
+  "marks": [
+   {
+    "type": "!",
+    "on": "fahad",
+    "at": 0,
+    "dy": -0.1,
+    "side": -0.75,
+    "size": 0.42
+   }
+  ],
+  "puddle": 1.5,
+  "hide": [
+   "car2",
+   "can1"
+  ],
+  "time": "noon",
+  "lines": [
+   "ليش سيارتك",
+   "تقطر ماي؟"
+  ],
+  "red": 1,
+  "y": 330
+ },
+ "board": [
+  0,
+  5,
+  9,
+  15,
+  18,
+  24,
+  33,
+  40,
+  47
+ ],
+ "cast": {
+  "fahad": {
+   "name": "فهد",
+   "skin": "#f7e8d3",
+   "wear": "thobe",
+   "color": "#f3efe7",
+   "head": "shemagh",
+   "headColor": "#c8202f",
+   "beard": "short",
+   "beardColor": "#3a2a20",
+   "moustache": true
+  },
+  "abusaad": {
+   "name": "أبو سعد",
+   "skin": "#f3dcc0",
+   "wear": "coverall",
+   "color": "#3d5f8f",
+   "head": "cap",
+   "headColor": "#d9542b",
+   "beard": "stubble",
+   "beardColor": "#4a3a30",
+   "moustache": true,
+   "build": "wide"
+  },
+  "buyer": {
+   "name": "الشريطي",
+   "skin": "#f5e2cb",
+   "wear": "thobe",
+   "color": "#d6c9ae",
+   "head": "ghutra",
+   "beard": "goatee",
+   "beardColor": "#2a1f18",
+   "moustache": true,
+   "glasses": "sun",
+   "build": "slim"
+  }
+ },
+ "props": [
+  {
+   "id": "car1",
+   "type": "car",
+   "place": "street",
+   "at": "car",
+   "opts": {
+    "color": "#2f7fa8"
+   }
+  },
+  {
+   "id": "car2",
+   "type": "car",
+   "place": "street",
+   "at": "buyer-car",
+   "from": 8,
+   "opts": {
+    "color": "#7a1f2b",
+    "kind": "suv",
+    "plate": "د ل ع ٧٧٧"
+   }
+  },
+  {
+   "id": "can1",
+   "type": "can",
+   "place": "street",
+   "at": [
+    1.5,
+    0.55
+   ],
+   "y": 0.99,
+   "from": 23
+  }
+ ],
+ "drip": {
+  "car": "car1",
+  "r0": 1.1,
+  "every": 0.55,
+  "always": true
+ },
+ "shots": [
+  {
+   "say": "في عز الظهر،",
+   "place": "street",
+   "time": "noon",
+   "drip": true,
+   "cam": {
+    "on": [
+     1.45,
+     0.5,
+     2.0
+    ],
+    "size": "wide",
+    "height": "high",
+    "angle": 12,
+    "dist": 0.95,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.7,
+      2.7
+     ],
+     "to": [
+      2.05,
+      2.35
+     ],
+     "w0": 0,
+     "w1": 1,
+     "face": "happy",
+     "hold": "key",
+     "turn": -0.3
+    }
+   ]
+  },
+  {
+   "say": "فهد نزل لسيارته،",
+   "cam": {
+    "on": "fahad",
+    "size": "medium",
+    "angle": -40,
+    "move": "right"
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.6,
+      2.6
+     ],
+     "to": [
+      2.0,
+      2.35
+     ],
+     "face": "happy",
+     "hold": "key",
+     "turn": -0.4
+    }
+   ]
+  },
+  {
+   "say": "ولقى تحتها",
+   "drip": true,
+   "cam": {
+    "on": [
+     1.0,
+     0.0,
+     1.75
+    ],
+    "size": "medium",
+    "height": "top",
+    "angle": 20,
+    "dist": 0.9,
+    "move": "push"
+   }
+  },
+  {
+   "say": "بركة ماي.",
+   "cam": {
+    "on": "fahad",
+    "size": "close",
+    "angle": 10,
+    "move": "crash"
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.0,
+      2.35
+     ],
+     "face": "shock",
+     "look": "down"
+    }
+   ],
+   "marks": [
+    {
+     "type": "!",
+     "on": "fahad",
+     "word": "بركة"
+    }
+   ]
+  },
+  {
+   "say": "صرخ:",
+   "cam": {
+    "on": "fahad",
+    "size": "medium",
+    "angle": -15,
+    "move": "shake"
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.0,
+      2.35
+     ],
+     "face": "scared",
+     "pose": "panic",
+     "talk": true
+    }
+   ]
+  },
+  {
+   "say": "السيارة تنزف!",
+   "drip": {
+    "to": 1.45,
+    "word": "تنزف",
+    "dur": 0.9
+   },
+   "cam": {
+    "on": [
+     1.55,
+     0.5,
+     2.0
+    ],
+    "size": "wide",
+    "height": "high",
+    "angle": 8,
+    "dist": 0.85,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.35,
+      2.55
+     ],
+     "face": "scared",
+     "pose": "panic",
+     "talk": true
+    }
+   ],
+   "marks": [
+    {
+     "type": "!",
+     "on": "fahad",
+     "word": "تنزف"
+    }
+   ]
+  },
+  {
+   "say": "وبكرة عنده أول يوم دوام،",
+   "cam": {
+    "on": "fahad",
+    "size": "close",
+    "angle": -20,
+    "move": "orbit",
+    "orbit": 14
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.35,
+      2.55
+     ],
+     "face": "worry",
+     "pose": "hold",
+     "hold": "paper"
+    }
+   ],
+   "marks": [
+    {
+     "type": "sweat",
+     "on": "fahad",
+     "word": "دوام"
+    }
+   ]
+  },
+  {
+   "say": "وما عنده سيارة غيرها.",
+   "cam": {
+    "on": [
+     1.3,
+     0.9,
+     1.9
+    ],
+    "size": "wide",
+    "angle": 24,
+    "move": "pull",
+    "dist": 0.85
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.0,
+      2.25
+     ],
+     "face": "sad",
+     "turn": -0.5
+    }
+   ]
+  },
+  {
+   "say": "وفجأة، وقف عنده شريطي",
+   "set": {
+    "car2": {
+     "move": [
+      -10,
+      0
+     ],
+     "w1": 0.62
+    }
+   },
+   "cam": {
+    "on": [
+     -3.4,
+     0.9,
+     1.2
+    ],
+    "size": "wide",
+    "angle": 32,
+    "dist": 1.05,
+    "move": "still"
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.3,
+      2.4
+     ],
+     "face": "confused",
+     "look": "l",
+     "turn": -0.6
+    }
+   ],
+   "marks": [
+    {
+     "type": "!",
+     "on": "car2",
+     "word": "شريطي",
+     "size": 0.6
+    }
+   ]
+  },
+  {
+   "say": "بنظارة سودا، وسبحة في يده.",
+   "cam": {
+    "on": "buyer",
+    "size": "close",
+    "angle": 18,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "buyer",
+     "at": "buyer-side",
+     "face": "smug",
+     "pose": "hold",
+     "hold": "beads"
+    }
+   ],
+   "marks": [
+    {
+     "type": "sparkle",
+     "on": "buyer",
+     "word": "بنظارة",
+     "dy": -0.43,
+     "side": 0.28,
+     "size": 0.2
+    }
+   ]
+  },
+  {
+   "say": "قال: أشتريها منك",
+   "cam": {
+    "on": "buyer",
+    "size": "medium",
+    "angle": -12,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "buyer",
+     "at": [
+      -0.6,
+      2.7
+     ],
+     "face": "smug",
+     "pose": "offer",
+     "talk": true,
+     "look": "fahad"
+    },
+    {
+     "id": "fahad",
+     "at": [
+      1.6,
+      2.6
+     ],
+     "face": "worry"
+    }
+   ]
+  },
+  {
+   "say": "بنص قيمتها،",
+   "cam": {
+    "on": [
+     "buyer",
+     "fahad"
+    ],
+    "size": "medium",
+    "angle": 6,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "buyer",
+     "at": [
+      -0.6,
+      2.7
+     ],
+     "face": "smug",
+     "pose": "offer",
+     "hold": "money",
+     "talk": true
+    },
+    {
+     "id": "fahad",
+     "at": [
+      1.1,
+      2.7
+     ],
+     "face": "shock"
+    }
+   ],
+   "marks": [
+    {
+     "type": "money",
+     "on": "buyer",
+     "word": "بنص"
+    }
+   ]
+  },
+  {
+   "say": "قبل لا تخرب أكثر.",
+   "cam": {
+    "on": "buyer",
+    "size": "face",
+    "angle": 14,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "buyer",
+     "at": [
+      -0.6,
+      2.7
+     ],
+     "face": "wink",
+     "talk": true
+    }
+   ]
+  },
+  {
+   "say": "فهد كان بيوافق،",
+   "cam": {
+    "on": [
+     "fahad",
+     "buyer"
+    ],
+    "size": "medium",
+    "angle": -28,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      1.1,
+      2.7
+     ],
+     "face": "sad",
+     "pose": "offer",
+     "look": "buyer"
+    },
+    {
+     "id": "buyer",
+     "at": [
+      -0.6,
+      2.7
+     ],
+     "face": "happy",
+     "pose": "offer",
+     "hold": "money"
+    }
+   ]
+  },
+  {
+   "say": "بس أبو سعد الميكانيكي صاح:",
+   "place": "workshop",
+   "time": "noon",
+   "cam": {
+    "on": [
+     -0.2,
+     3.1,
+     3.0
+    ],
+    "size": "wide",
+    "height": "low",
+    "angle": 8,
+    "move": "up",
+    "dist": 1.32,
+    "fov": 44
+   },
+   "people": [
+    {
+     "id": "abusaad",
+     "at": "door",
+     "to": [
+      -0.2,
+      4.6
+     ],
+     "w1": 0.7,
+     "face": "angry",
+     "hold": "wrench"
+    }
+   ]
+  },
+  {
+   "say": "اصبر!",
+   "cam": {
+    "on": "abusaad",
+    "size": "close",
+    "angle": 6,
+    "move": "crash"
+   },
+   "people": [
+    {
+     "id": "abusaad",
+     "at": [
+      -0.2,
+      4.6
+     ],
+     "face": "angry",
+     "talk": true
+    }
+   ],
+   "marks": [
+    {
+     "type": "!",
+     "on": "abusaad",
+     "word": "اصبر"
+    }
+   ]
+  },
+  {
+   "say": "إذا طلعت خربانة،",
+   "place": "street",
+   "cam": {
+    "on": "abusaad",
+    "size": "medium",
+    "angle": 30,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "abusaad",
+     "at": [
+      3.2,
+      2.9
+     ],
+     "face": "smug",
+     "pose": "point",
+     "turn": -0.6,
+     "hold": "wrench"
+    },
+    {
+     "id": "fahad",
+     "at": [
+      1.6,
+      3.0
+     ],
+     "face": "worry"
+    }
+   ]
+  },
+  {
+   "say": "التصليح كله علي.",
+   "cam": {
+    "on": "abusaad",
+    "size": "close",
+    "angle": 12,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "abusaad",
+     "at": [
+      3.2,
+      2.9
+     ],
+     "face": "proud",
+     "pose": "hips"
+    }
+   ],
+   "marks": [
+    {
+     "type": "check",
+     "on": "abusaad",
+     "word": "علي"
+    }
+   ]
+  },
+  {
+   "say": "والبركة تكبر وتكبر،",
+   "time": "noon",
+   "timeTo": "afternoon",
+   "timeLapse": true,
+   "drip": {
+    "to": 1.9,
+    "dur": 1.4
+   },
+   "cam": {
+    "on": [
+     1.6,
+     0.5,
+     2.2
+    ],
+    "size": "wide",
+    "height": "high",
+    "angle": 10,
+    "dist": 1.0,
+    "move": "still"
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.75,
+      3.0
+     ],
+     "face": "worry",
+     "pose": "cross"
+    }
+   ]
+  },
+  {
+   "say": "وفهد يعرق",
+   "cam": {
+    "on": "fahad",
+    "size": "face",
+    "angle": -10,
+    "move": "shake"
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.75,
+      3.0
+     ],
+     "face": "sweat",
+     "sweat": 1
+    }
+   ],
+   "marks": [
+    {
+     "type": "sweat",
+     "on": "fahad",
+     "word": "يعرق"
+    }
+   ]
+  },
+  {
+   "say": "أكثر من السيارة.",
+   "cam": {
+    "on": [
+     "fahad",
+     "car1"
+    ],
+    "size": "medium",
+    "angle": 38,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.4,
+      2.6
+     ],
+     "face": "sweat",
+     "sweat": 1,
+     "pose": "stand"
+    }
+   ],
+   "marks": [
+    {
+     "type": "sweat",
+     "on": "car1",
+     "word": "السيارة",
+     "size": 0.6
+    },
+    {
+     "type": "sweat",
+     "on": "fahad",
+     "at": 0.1
+    }
+   ]
+  },
+  {
+   "say": "والشريطي يبتسم، ويعد الفلوس.",
+   "cam": {
+    "on": "buyer",
+    "size": "close",
+    "angle": -16,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "buyer",
+     "at": [
+      -1.2,
+      2.8
+     ],
+     "face": "happy",
+     "pose": "hold",
+     "hold": "money"
+    }
+   ],
+   "marks": [
+    {
+     "type": "money",
+     "on": "buyer",
+     "word": "الفلوس"
+    }
+   ]
+  },
+  {
+   "say": "قال أبو سعد:",
+   "cam": {
+    "on": "abusaad",
+    "size": "medium",
+    "angle": 22,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "abusaad",
+     "at": [
+      2.9,
+      2.4
+     ],
+     "face": "smile",
+     "pose": "hold",
+     "hold": "can",
+     "talk": true
+    }
+   ],
+   "marks": [
+    {
+     "type": "idea",
+     "on": "abusaad",
+     "at": 0.2
+    }
+   ]
+  },
+  {
+   "say": "حط علبة باردة في الشمس،",
+   "set": {
+    "can1": {
+     "sweat": 0
+    }
+   },
+   "cam": {
+    "on": "can1",
+    "size": "detail",
+    "angle": 24,
+    "move": "push",
+    "dof": 1.0,
+    "dist": 1.35,
+    "height": "eye",
+    "lift": 0.0
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.9,
+      2.0
+     ],
+     "face": "think",
+     "pose": "think"
+    }
+   ],
+   "marks": [
+    {
+     "type": "sun",
+     "on": "can1",
+     "at": 0.15,
+     "size": 0.14,
+     "y": 1.33,
+     "dx": 0.08
+    }
+   ]
+  },
+  {
+   "say": "وشوفها تعرق.",
+   "set": {
+    "can1": {
+     "sweat": {
+      "word": "تعرق",
+      "dur": 0.7
+     }
+    }
+   },
+   "cam": {
+    "on": "can1",
+    "size": "detail",
+    "angle": 30,
+    "move": "push",
+    "dof": 1.0,
+    "height": "eye",
+    "dist": 0.9
+   }
+  },
+  {
+   "say": "هالقطرات مو من داخل العلبة،",
+   "cam": {
+    "on": "fahad",
+    "size": "close",
+    "angle": -18,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.9,
+      2.0
+     ],
+     "face": "confused",
+     "pose": "think",
+     "look": "can1"
+    }
+   ],
+   "marks": [
+    {
+     "type": "?",
+     "on": "fahad",
+     "word": "مو"
+    }
+   ]
+  },
+  {
+   "say": "من الهوا نفسه.",
+   "set": {
+    "can1": {
+     "sweat": 1
+    }
+   },
+   "cam": {
+    "on": "can1",
+    "size": "detail",
+    "angle": -20,
+    "move": "push",
+    "dof": 1.0,
+    "height": "eye"
+   },
+   "marks": [
+    {
+     "type": "arrow",
+     "on": "can1",
+     "word": "الهوا",
+     "size": 0.05,
+     "y": 1.27,
+     "dx": 0.07
+    }
+   ]
+  },
+  {
+   "say": "الهوا فيه رطوبة،",
+   "insert": {
+    "kind": "cards",
+    "cards": [
+     {
+      "icon": "drop",
+      "word": "هوا رطب"
+     }
+    ]
+   }
+  },
+  {
+   "say": "وإذا لمس شي بارد،",
+   "insert": {
+    "kind": "cards",
+    "cards": [
+     {
+      "icon": "drop",
+      "word": "هوا رطب"
+     },
+     {
+      "icon": "snow",
+      "word": "شي بارد"
+     }
+    ]
+   }
+  },
+  {
+   "say": "صار قطرات.",
+   "set": {
+    "can1": {
+     "sweat": 1
+    }
+   },
+   "cam": {
+    "on": "can1",
+    "size": "detail",
+    "angle": -10,
+    "move": "pull",
+    "dof": 1.0,
+    "height": "eye",
+    "dist": 0.8
+   }
+  },
+  {
+   "say": "ومكيف سيارتك فيه قطعة باردة،",
+   "insert": {
+    "kind": "car-ac",
+    "step": 1
+   }
+  },
+  {
+   "say": "مثل العلبة بالضبط.",
+   "set": {
+    "can1": {
+     "sweat": 1
+    }
+   },
+   "cam": {
+    "on": "can1",
+    "size": "detail",
+    "angle": 40,
+    "move": "push",
+    "dof": 1.0,
+    "height": "eye"
+   },
+   "people": [
+    {
+     "id": "abusaad",
+     "at": [
+      2.9,
+      2.0
+     ],
+     "face": "smile",
+     "pose": "point",
+     "look": "can1"
+    }
+   ]
+  },
+  {
+   "say": "والقطرات تنزل",
+   "insert": {
+    "kind": "car-ac",
+    "step": 3
+   }
+  },
+  {
+   "say": "من بايب صغير تحت السيارة.",
+   "insert": {
+    "kind": "car-ac",
+    "step": 4
+   }
+  },
+  {
+   "say": "يعني اللي شفته مو نزيف،",
+   "cam": {
+    "on": [
+     "fahad",
+     "abusaad"
+    ],
+    "size": "medium",
+    "angle": -22,
+    "move": "push",
+    "dist": 1.2
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.3,
+      2.9
+     ],
+     "face": "happy"
+    },
+    {
+     "id": "abusaad",
+     "at": [
+      3.7,
+      2.7
+     ],
+     "face": "smile",
+     "pose": "hips"
+    }
+   ]
+  },
+  {
+   "say": "هذا عرق السيارة.",
+   "drip": true,
+   "cam": {
+    "on": [
+     1.2,
+     0.8,
+     0.6
+    ],
+    "size": "wide",
+    "angle": 50,
+    "dist": 0.75,
+    "move": "push"
+   },
+   "marks": [
+    {
+     "type": "sweat",
+     "on": "car1",
+     "word": "عرق",
+     "size": 0.42,
+     "y": 1.25,
+     "dx": 1.0,
+     "dz": 1.0
+    },
+    {
+     "type": "sweat",
+     "on": "car1",
+     "at": 0.5,
+     "size": 0.32,
+     "y": 0.95,
+     "dx": 0.2,
+     "dz": 1.05
+    }
+   ]
+  },
+  {
+   "say": "وهنا الصدمة:",
+   "cam": {
+    "on": "car2",
+    "size": "wide",
+    "angle": -24,
+    "move": "crash",
+    "dist": 0.75
+   },
+   "marks": [
+    {
+     "type": "!",
+     "on": "car2",
+     "word": "الصدمة",
+     "size": 0.6
+    }
+   ]
+  },
+  {
+   "say": "سيارة الشريطي",
+   "cam": {
+    "on": "buyer",
+    "size": "medium",
+    "angle": 26,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "buyer",
+     "at": "buyer-side",
+     "face": "smug",
+     "pose": "cross"
+    }
+   ]
+  },
+  {
+   "say": "ما تقطّر أبد.",
+   "cam": {
+    "on": [
+     -6.3,
+     0.0,
+     1.75
+    ],
+    "size": "medium",
+    "height": "top",
+    "angle": 20,
+    "dist": 0.9,
+    "move": "push"
+   },
+   "marks": [
+    {
+     "type": "x",
+     "on": [
+      -6.3,
+      0.2,
+      1.75
+     ],
+     "word": "تقطر",
+     "size": 0.35
+    }
+   ]
+  },
+  {
+   "say": "فتحوا بابها،",
+   "cam": {
+    "on": [
+     "abusaad",
+     "buyer"
+    ],
+    "size": "medium",
+    "angle": 18,
+    "move": "push",
+    "dist": 1.3
+   },
+   "people": [
+    {
+     "id": "abusaad",
+     "at": [
+      -6.6,
+      2.1
+     ],
+     "face": "think",
+     "pose": "offer",
+     "turn": -0.8
+    },
+    {
+     "id": "buyer",
+     "at": [
+      -7.55,
+      2.5
+     ],
+     "face": "worry"
+    }
+   ],
+   "sfx": [
+    {
+     "type": "door",
+     "at": 0.15
+    }
+   ]
+  },
+  {
+   "say": "والأرضية كلها ماي!",
+   "insert": {
+    "kind": "car-ac",
+    "step": 5,
+    "blocked": true
+   }
+  },
+  {
+   "say": "البايب مسدود،",
+   "insert": {
+    "kind": "car-ac",
+    "step": 6,
+    "blocked": true
+   }
+  },
+  {
+   "say": "والماي رجع داخل السيارة.",
+   "cam": {
+    "on": "buyer",
+    "size": "close",
+    "angle": -14,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "buyer",
+     "at": [
+      -8.4,
+      2.5
+     ],
+     "face": "shock",
+     "pose": "shock"
+    }
+   ],
+   "marks": [
+    {
+     "type": "!",
+     "on": "buyer",
+     "word": "رجع"
+    }
+   ]
+  },
+  {
+   "say": "يعني الخربانة،",
+   "cam": {
+    "on": "abusaad",
+    "size": "medium",
+    "angle": -30,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "abusaad",
+     "at": [
+      -6.0,
+      2.2
+     ],
+     "face": "smug",
+     "pose": "point",
+     "look": "buyer"
+    },
+    {
+     "id": "buyer",
+     "at": [
+      -8.4,
+      2.5
+     ],
+     "face": "scared"
+    }
+   ]
+  },
+  {
+   "say": "سيارته هو.",
+   "cam": {
+    "on": "buyer",
+    "size": "close",
+    "angle": 10,
+    "move": "crash"
+   },
+   "people": [
+    {
+     "id": "buyer",
+     "at": [
+      -8.4,
+      2.5
+     ],
+     "face": "scared"
+    }
+   ],
+   "marks": [
+    {
+     "type": "!",
+     "on": "buyer",
+     "word": "سيارته"
+    }
+   ]
+  },
+  {
+   "say": "والحين، الشريطي هو اللي يعرق.",
+   "cam": {
+    "on": "buyer",
+    "size": "close",
+    "angle": -8,
+    "move": "shake"
+   },
+   "people": [
+    {
+     "id": "buyer",
+     "at": [
+      -8.4,
+      2.5
+     ],
+     "face": "sweat",
+     "sweat": 1,
+     "pose": "stand"
+    }
+   ],
+   "marks": [
+    {
+     "type": "sweat",
+     "on": "buyer",
+     "word": "يعرق"
+    }
+   ]
+  },
+  {
+   "say": "وأبو سعد ربح الرهان.",
+   "cam": {
+    "on": [
+     "abusaad",
+     "fahad"
+    ],
+    "size": "medium",
+    "angle": 12,
+    "move": "push",
+    "dist": 1.15
+   },
+   "people": [
+    {
+     "id": "abusaad",
+     "at": [
+      -5.4,
+      2.6
+     ],
+     "face": "laugh",
+     "pose": "cheer"
+    },
+    {
+     "id": "fahad",
+     "at": [
+      -4.5,
+      2.75
+     ],
+     "face": "happy",
+     "pose": "cheer"
+    }
+   ],
+   "marks": [
+    {
+     "type": "check",
+     "on": "abusaad",
+     "word": "ربح"
+    }
+   ]
+  },
+  {
+   "say": "فإذا سيارتك قطّرت في الصيف،",
+   "time": "sunset",
+   "drip": true,
+   "cam": {
+    "on": [
+     1.6,
+     0.9,
+     2.0
+    ],
+    "size": "wide",
+    "angle": 24,
+    "move": "pull",
+    "dist": 0.9
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.6,
+      2.6
+     ],
+     "face": "happy",
+     "pose": "wave"
+    }
+   ]
+  },
+  {
+   "say": "هي بخير.",
+   "cam": {
+    "on": "fahad",
+    "size": "face",
+    "angle": 12,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "fahad",
+     "at": [
+      2.6,
+      2.6
+     ],
+     "face": "smile"
+    }
+   ],
+   "marks": [
+    {
+     "type": "check",
+     "on": "fahad",
+     "word": "بخير"
+    }
+   ]
+  },
+  {
+   "say": "وإذا ما قطّرت…",
+   "cam": {
+    "on": "car2",
+    "size": "wide",
+    "angle": -28,
+    "move": "push",
+    "dist": 0.8
+   },
+   "marks": [
+    {
+     "type": "?",
+     "on": "car2",
+     "size": 0.6,
+     "dx": -0.85,
+     "word": "قطرت"
+    }
+   ]
+  },
+  {
+   "say": "شيّك عليها.",
+   "cam": {
+    "on": "abusaad",
+    "size": "close",
+    "angle": 8,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "abusaad",
+     "at": [
+      3.4,
+      2.8
+     ],
+     "face": "wink",
+     "pose": "point",
+     "look": "cam"
+    }
+   ]
+  }
+ ]
+}
