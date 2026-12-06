@@ -420,3 +420,6 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: realism ground-cover grass showed through a thin room floor. Fix: raise the floor as a .25 m plinth and use cover 'low' around buildings.
 - Works: no beat under 1.5 s (auto-merge of short beats in the plan, sticker delays kept); kids' faces seen from the board side (az -.6); north windows + gloom box read dark vs bright.
 - Source: runs/village_school/sheet_final.jpg.
+
+## Ground presets (2026-12-06)
+- **Mistake:** every scene sat on farmland; the interlock paver texture rendered brick-red and the Poly Haven concrete rendered dark blue-grey under the sky light. **Fix:** `env.ground` presets (GROUNDS.md); tint pavers `[.68,.78,.9]` and concrete `[1.7,1.6,1.42]`. **Source:** runs/grounds_test/sheet.jpg.

@@ -8,6 +8,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bankH, CANAL, vnoise, rampK, wallowE } from './buffalo_ground.js';
 import { UAL, UAL_MODEL, loadUALMap, ualClip, ualHas, ualGroundLock, ualRestFeet, ualReach, ualReachHandoff } from './ual.js';
+import { applyGround, buildGround } from './grounds.js';
 import { makePost, buildHorizon, buildCover, upgradeWater, buildMotes, buildBirds, handheld, sharpenTextures, realismTick, resetRealism } from './realism.js';
 
 const R = { W: 540, H: 960 };
@@ -654,6 +655,7 @@ window.setup = async (p, opts = {}) => {
   comp = document.createElement('canvas'); comp.width = R.W; comp.height = R.H; cctx = comp.getContext('2d');
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(p.fov || 42, R.W / R.H, p.near || .1, 1000); // plan.near: macro shots (fly_taste) need a closer near plane
   makeTextures();
+  if (p.env?.ground) applyGround(p.env); // ground presets (renderer/grounds.js, GROUNDS.md)
   if (p.env?.soil) { const L = new THREE.TextureLoader(), rs = {}; for (const k of ['diff', 'nor', 'rough']) { try { const t = await L.loadAsync(`/assets/ph_tex/${p.env.soil}/${k}.jpg`);
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(p.env.soilRepeat || 3, p.env.soilRepeat || 3); if (k === 'diff') t.colorSpace = THREE.SRGBColorSpace; rs[k] = t; } catch {} } if (rs.diff) TEX.realSoil = rs; }
   // stickers (3D emoji, assets/stickers/<name>.webp): preload every sticker the plan uses
@@ -665,7 +667,7 @@ window.setup = async (p, opts = {}) => {
   const skyName = (p.env?.sky === false || p.env?.sky === 'sky3d') ? null : (p.env?.sky || 'kloofendal_48d_partly_cloudy_puresky'); // LOCKED: realistic sky is the default; sky:false = old blueprint room
   if (skyName) try { const tex = await new RGBELoader().loadAsync(`/assets/hdri/${skyName}.hdr`); tex.mapping = THREE.EquirectangularReflectionMapping;
     TEX.sky = { tex, env: new THREE.PMREMGenerator(renderer).fromEquirectangular(tex).texture }; } catch (e) { console.warn('sky failed', e); }
-  buildEnvironment(p.env || {}); await preloadGLB(p); instantiate(); fgLayer = style.foreground ? buildForeground() : null; if (fgLayer) scene.add(fgLayer);
+  buildEnvironment(p.env || {}); if (p.env?.ground) await buildGround(scene, p.env, fx.island, fx.water); await preloadGLB(p); instantiate(); fgLayer = style.foreground ? buildForeground() : null; if (fgLayer) scene.add(fgLayer);
   await buildRealism(p.env || {});
   await document.fonts.load('italic 800 40px Cap'); await document.fonts.load('40px CapAr');
   return { objects: objects.length, beats: p.beats.length };
