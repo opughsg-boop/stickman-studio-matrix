@@ -159,5 +159,19 @@
   "count": 1,
   "last_seen": "2026-12-06",
   "example": "cane_juice_shop: bin barrel and sidewalk crate in front of the bin/floor/queue shots; queue hid press B"
+ },
+ {
+  "code": "still_tool_crop",
+  "rule": "Check stills with the frame renderAt returns (tools/shot_stills.mjs), never a page screenshot: the screenshot crops the canvas top-left and hides the subject.",
+  "count": 1,
+  "last_seen": "2026-12-06",
+  "example": "ostrich_farm: egg looked missing in screenshots but was in place"
+ },
+ {
+  "code": "track_yaw_on_end_key",
+  "rule": "In walker tracks the yaw of a stationary segment comes from its END key; put the facing on the key that ends the turn, not the one that starts it.",
+  "count": 1,
+  "last_seen": "2026-12-06",
+  "example": "ostrich_farm: the peck faced the wrong way until the yaw moved to the next key"
  }
 ]

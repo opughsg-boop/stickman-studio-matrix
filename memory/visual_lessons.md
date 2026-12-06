@@ -452,3 +452,11 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: knee-high pile filmed low between the press legs reads as scattered strips. Fix: frame a person's knee next to the pile, camera at hip height from 2 m.
 - Works: crank close-up with the palm on the knob, juice mug filling/darkening at .6 m, apple halves browning beside the mug, ice mug lifted to the lips, 20-person summer queue, glossy tiles + drain + squeegee, slip flail with held pose.
 - Source: runs/cane_juice_shop/sheet_final.jpg.
+
+## 2026-12-06 ostrich_farm (village yard -> modern farm, final sheet checked by eye)
+- Mistake: a big animal built from smooth tubes and one black ellipsoid reads stylised. Fix (partly done): feather cards (soft barbs, alphaTest .22) for skirt, back ruffles, white wing/tail plumes; next: noisier skin, thicker drumstick muscle, rim light on black plumage.
+- Mistake: chicks made of a ball + dark cone studs read as spiky toys. Fix next: buff down with dark longitudinal back stripes painted in a texture, fewer, softer spikes. Real chicks: ~25-30 cm, striped buff, spiky only at the tips.
+- Mistake: the night shot (nightK 1 + wet floor) went strong blue. Fix next: nightK .7 with the heat lamps as the key light.
+- Mistake: a camera move from one set to another across an empty floor (nest -> incubator) gives a dead frame. Fix: put the next set within the camEase path or cut the move short with a closer start.
+- Works: race chase camera (car + ostrich side by side), the fence knocked down, gizzard window, egg crack under a planted foot (probe-placed), egg lowered from the palms into the sand nest, red heat lamps with warm pools, bucket kick with anticipation.
+- Source: runs/ostrich_farm/sheet_final.jpg.

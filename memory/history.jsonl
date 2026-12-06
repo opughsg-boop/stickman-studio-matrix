@@ -125,3 +125,4 @@
 {"run": "village_hospital", "time": "2026-12-06 14:46", "score": 95, "issues": 1, "codes": ["too_bright"]}
 {"run": "falafel_shop", "time": "2026-12-06 15:49", "score": 95, "issues": 1, "codes": ["dead_beat"]}
 {"run": "cane_juice_shop", "time": "2026-12-06 17:24", "score": 95, "issues": 1, "codes": ["dead_beat"]}
+{"run": "ostrich_farm", "time": "2026-12-06 21:00", "score": 100, "issues": 0, "codes": []}

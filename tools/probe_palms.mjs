@@ -7,6 +7,6 @@ const pg = await b.newPage({ viewport: { width: 180, height: 320 } }); pg.on('pa
 await pg.goto(url + 'index.html'); await pg.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
 await pg.evaluate(([p]) => window.setup(p, { width: 180, height: 320 }), [plan]);
 for (const t of ts.split(',').map(Number)) { await pg.evaluate(t => window.renderAt(t), t);
-  const r = await pg.evaluate(() => Object.fromEntries(Object.entries(window.__LINK).map(([k, v]) => [k, Object.fromEntries(['L', 'R', 'knob', 'beak'].filter(x => v[x]).map(x => [x, [v[x].x, v[x].y, v[x].z].map(n => +n.toFixed(3))]))])));
+  const r = await pg.evaluate(() => Object.fromEntries(Object.entries(window.__LINK).map(([k, v]) => [k, Object.fromEntries(['L', 'R', 'knob', 'beak', 'h0'].filter(x => v[x]).map(x => [x, [v[x].x, v[x].y, v[x].z].map(n => +n.toFixed(3))]))])));
   console.log(t, JSON.stringify(r)); }
 await b.close(); server.close();
