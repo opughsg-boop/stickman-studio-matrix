@@ -423,3 +423,10 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 
 ## Ground presets (2026-12-06)
 - **Mistake:** every scene sat on farmland; the interlock paver texture rendered brick-red and the Poly Haven concrete rendered dark blue-grey under the sky light. **Fix:** `env.ground` presets (GROUNDS.md); tint pavers `[.68,.78,.9]` and concrete `[1.7,1.6,1.42]`. **Source:** runs/grounds_test/sheet.jpg.
+
+## 2026-12-06 scooter_park (first city ground, final sheet checked by eye)
+- Mistake: drop-anim dust puffs and motes covered the frames with beige discs. Fix: dust:false, motes 0 on hard-ground scenes.
+- Mistake: charger and extinguisher close-ups shot from the road were blocked by the parked scooters. Fix: shoot close-ups of props behind a row from the open side (az PI+.4).
+- Mistake: heat_haze sprites smear a close-up lens; hot cells bloom to white. Fix: remove haze before close-ups; keep emissive <= .35 for red glow.
+- Works: city ground reads as an Egyptian street (curb, asphalt, blocks); breaker panel close-up fills the frame; cutaway tray shows the 30 cells.
+- Source: runs/scooter_park/sheet_final.jpg.

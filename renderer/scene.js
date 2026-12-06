@@ -2610,7 +2610,7 @@ function rigPerson(p = {}) { const g = new THREE.Group(), mover = new THREE.Grou
     if (P.shake) { P.fR += .07 * Math.sin(t * 21) * P.shake; P.eR += .05 * Math.sin(t * 21 + 1) * P.shake; P.sp += .02 * Math.sin(t * 21) * P.shake; }
     if (P.stir) { const w = t * (p.stirHz || .55) * Math.PI * 2; P.tw += .1 * P.stir * Math.sin(w); P.fR += .09 * P.stir * Math.cos(w); P.fL += .09 * P.stir * Math.cos(w); P.sp += .035 * P.stir * Math.sin(w + .6); } // slow stir: torso + arms circle (soap pot)
     const bob = gaitAdd(P, st, t); mover.position.set(st.pos.x, st.pos.y + bob, st.pos.z); mover.rotation.y = st.yaw;
-    mover.rotation.z = st.gait === 'shuffle' ? .03 * Math.sin(st.dist / .5 * Math.PI * 2) : 0; rig.apply(P);
+    mover.rotation.z = st.gait === 'shuffle' ? .03 * Math.sin(st.dist / .5 * Math.PI * 2) : 0; if (p.pitchK) { mover.rotation.order = 'YXZ'; mover.rotation.x = kv(p.pitchK, t, 0); } rig.apply(P);  // pitchK: whole-body forward tilt (trip / stumble, scooter_park)
     if (p.link) { rig.w.updateWorldMatrix(true, true); const pa = s => { const h = rig.w.getObjectByName('Hand' + s), m = rig.w.getObjectByName('Middle2' + s); return h ? h.getWorldPosition(new THREE.Vector3()).lerp(m ? m.getWorldPosition(new THREE.Vector3()) : h.getWorldPosition(new THREE.Vector3()), .5) : null; };
       const hb = rig.w.getObjectByName('Head'), beak = hb ? hb.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(Math.sin(st.yaw) * .13, .02, Math.cos(st.yaw) * .13)) : null;
       LINK[p.link] = { L: pa('L'), R: pa('R'), yaw: st.yaw, pos: st.pos.clone(), beak };
@@ -11064,3 +11064,115 @@ Object.assign(ASSETS, { school_fan: schoolFan });
 // sitFloor: sitting on the ground, legs forward, hands on the knees (track y ~ -.45 x height); sitFan: the same, right hand fanning the face
 Object.assign(RIG_POSES, { sitFloor: { hL: 1.5, hR: 1.45, kL: .25, kR: .35, oL: .12, oR: .12, sp: .12, hd: -.1, adL: 1.35, adR: 1.35, fL: .45, fR: .45, eL: .55, eR: .55 },
   sitFan: { hL: 1.5, hR: 1.45, kL: .25, kR: .35, oL: .12, oR: .12, sp: .05, hd: .12, adL: 1.35, adR: 1.0, fL: .45, fR: 1.55, eL: .55, eR: 2.2, shake: 1.6 } });
+
+// ---------- scooter park (2026-12-06): electric kick scooter, spark burst, breaker panel, charger post, cables ----------
+// kick_scooter: real size (1.1 m long, wheel r .108, deck .62 x .17, handlebar at 1.17 m, bar .5 wide), matte graphite with a plain colour stripe (no logos).
+//  params: color (stripe), fallK [[t,0..1]] lying on its side, kickT (slides .45 m + spins), breakT (stem snaps back, debris flies, deck cracks),
+//  heatK (battery under the deck glows warm), cutK (deck lid turns see-through, 30 cells inside), cellHotK (cells go from blue to glowing red),
+//  chargeK (green LED on the stem + port glow pulse), lean (kickstand lean when parked, rad)
+function kickScooter(p = {}) { const g = new THREE.Group(), sc = new THREE.Group(), body = new THREE.Group(); g.add(sc); sc.add(body);
+  const GR = std('#2a2d31', { r: .55, m: .35 }), BL = std('#121314', { r: .9 }), AL = std('#9ea3a8', { r: .3, m: .85 }), ST = std(p.color || '#2fa3a0', { r: .45, m: .2 });
+  const wheel = x => { const w = new THREE.Group(); w.position.set(x, .108, 0); const t = new THREE.Mesh(new THREE.TorusGeometry(.085, .024, 10, 28), BL); w.add(t);
+    const h = cyl(.06, .06, .045, AL, 18); h.rotation.x = Math.PI / 2; w.add(h); body.add(w); return w; };
+  wheel(.44); wheel(-.44);
+  const deck = box(.64, .055, .17, GR); deck.position.set(-.04, .145, 0); body.add(deck);
+  const tape = box(.6, .006, .15, BL); tape.position.set(-.04, .176, 0); body.add(tape);
+  const lidM = new THREE.MeshStandardMaterial({ color: col('#26292d'), roughness: .5, metalness: .3, transparent: true, opacity: 1 }); const lid = box(.6, .012, .15, lidM); lid.position.set(-.04, .18, 0); body.add(lid);
+  const batM = new THREE.MeshStandardMaterial({ color: col('#1c1e21'), roughness: .6, emissive: col('#ff5a14'), emissiveIntensity: 0 }); const bat = box(.5, .045, .15, batM); bat.position.set(-.04, .1, 0); body.add(bat);
+  const crack = box(.12, .008, .004, std('#e8e2d8', { r: .9 })); crack.position.set(.02, .181, .03); crack.rotation.y = .5; crack.visible = false; body.add(crack);
+  const tray = new THREE.Group(); tray.visible = false; body.add(tray); { const tb = box(.62, .008, .17, GR); tb.position.set(-.04, .122, 0); tray.add(tb);   // open deck tray (cutaway)
+    [[-.04, .084], [-.04, -.084]].forEach(([x, z]) => { const w = box(.62, .05, .006, GR); w.position.set(x, .145, z); tray.add(w); }); [.27, -.35].forEach(x => { const w = box(.006, .05, .17, GR); w.position.set(x, .145, 0); tray.add(w); }); }
+  const stripe = box(.5, .02, .172, ST); stripe.position.set(-.04, .125, 0); body.add(stripe);
+  const fend = box(.24, .012, .07, GR); fend.position.set(-.47, .23, 0); fend.rotation.z = -.12; body.add(fend);
+  const tail = box(.02, .02, .05, new THREE.MeshStandardMaterial({ color: col('#7a1010'), emissive: col('#ff2020'), emissiveIntensity: .6 })); tail.position.set(-.59, .21, 0); body.add(tail);
+  const neck = box(.16, .06, .08, GR); neck.position.set(.33, .17, 0); neck.rotation.z = .5; body.add(neck);
+  // cells: 3 rows x 10 (18650 size, d 18 mm x 65 mm) inside the deck, seen when the lid opens
+  const cells = new THREE.Group(); cells.position.set(-.04, .14, 0); body.add(cells); const cellM = new THREE.MeshStandardMaterial({ color: col('#2f6fd1'), roughness: .35, emissive: col('#ff3a0a'), emissiveIntensity: 0 });
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 3; j++) { const c = cyl(.0095, .0095, .065, cellM, 10); c.position.set(-.25 + i * .055, 0, -.045 + j * .045); c.rotation.x = Math.PI / 2; cells.add(c); }
+  [-.045, .045].forEach(z => { const s = box(.56, .003, .012, AL); s.position.set(0, .011, z * .5); cells.add(s); }); cells.visible = false;
+  // stem (raked back .12 rad), fork, handlebar with grips and a small dark display
+  const stem = new THREE.Group(); stem.position.set(.43, .2, 0); stem.rotation.z = .12; body.add(stem);
+  const sp = cyl(.022, .022, .95, GR, 14); sp.position.y = .475; stem.add(sp); const sb = box(.025, .006, .046, ST); sb.position.set(0, .6, 0); stem.add(sb); const sb2 = cyl(.0235, .0235, .05, ST, 14); sb2.position.y = .62; stem.add(sb2);
+  [-.03, .03].forEach(z => { const f = box(.02, .14, .012, GR); f.position.set(.0, -.04, z); stem.add(f); });
+  const bar = new THREE.Group(); bar.position.y = .96; stem.add(bar); const hb = cyl(.013, .013, .5, GR, 12); hb.rotation.x = Math.PI / 2; bar.add(hb);
+  [-.21, .21].forEach(z => { const gr = cyl(.018, .018, .1, BL, 12); gr.rotation.x = Math.PI / 2; gr.position.z = z; bar.add(gr); const lv = box(.06, .008, .012, AL); lv.position.set(.04, 0, z * .82); bar.add(lv); });
+  const disp = box(.05, .02, .07, BL); disp.position.set(-.02, .02, 0); bar.add(disp);
+  const ledM = new THREE.MeshStandardMaterial({ color: col('#0b2a12'), emissive: col('#39ff6a'), emissiveIntensity: 0 }); const led = box(.035, .004, .05, ledM); led.position.set(-.02, .031, 0); bar.add(led);
+  const lamp = cyl(.025, .025, .02, new THREE.MeshStandardMaterial({ color: col('#e8e8e0'), emissive: col('#fff6d8'), emissiveIntensity: .4 }), 12); lamp.rotation.z = Math.PI / 2; lamp.position.set(.035, .72, 0); stem.add(lamp);
+  const portM = new THREE.MeshStandardMaterial({ color: col('#111'), emissive: col('#39ff6a'), emissiveIntensity: 0 }); const port = cyl(.012, .012, .01, portM, 10); port.rotation.x = Math.PI / 2; port.position.set(.33, .16, .088); body.add(port);
+  // kickstand on the -z side
+  const ks = box(.16, .01, .012, AL); ks.position.set(-.06, .07, -.095); ks.rotation.set(.5, 0, -.35); body.add(ks);
+  // debris (grip, lamp lens, fender cap) for the break
+  const deb = [[BL, [.1, .036, .036]], [AL, [.05, .05, .02]], [GR, [.08, .012, .06]]].map(([m, s], i) => { const d = box(...s, m); d.visible = false; g.add(d); return { d, a: i * 2.1 + .5, v: .9 + i * .3 }; });
+  let kickSet = null;
+  g.userData.tick = (t) => {
+    if (p.moveK) { const v = kvA(p.moveK, t); g.position.set(v[0], 0, v[1]); g.rotation.y = v[2]; }   // moveK [[t, x, z, yaw]] world glide (holder at the origin)
+    const fall = easeIO(clamp(kv(p.fallK, t, p.fallen ? 1 : 0))), lean = p.lean ?? .07;
+    sc.rotation.x = lerp(-lean, 1.38, fall); sc.position.y = fall * .02; body.position.z = 0;
+    if (p.kickT != null) { const k = clamp((t - p.kickT) / .45), e = 1 - Math.pow(1 - k, 3); sc.position.x = e * .45; sc.position.z = e * .12; sc.rotation.y = e * .55; }
+    const bk = p.breakT != null ? clamp((t - p.breakT) / .25) : 0, be = bk < 1 ? bk * bk : 1;
+    stem.rotation.z = .12 + be * 1.05 + (bk >= 1 ? Math.sin(Math.min(8, (t - p.breakT - .25) * 18)) * .03 * Math.max(0, 1 - (t - p.breakT - .25) * 2) : 0); stem.rotation.x = be * .35; crack.visible = bk > .3;
+    deb.forEach(o => { if (p.breakT == null || t < p.breakT) { o.d.visible = false; return; } const u = Math.min(t - p.breakT, .55), dx = Math.cos(o.a) * o.v * u, dz = Math.sin(o.a) * o.v * u;
+      o.d.visible = true; o.d.position.set(sc.position.x + .2 + dx, Math.max(.02, .35 + 2.2 * u - 4.9 * u * u * 2.4), sc.position.z + dz); o.d.rotation.set(u * 9 + o.a, u * 7, 0); });
+    const hk = clamp(kv(p.heatK, t, 0)); batM.emissiveIntensity = hk * (1.1 + .25 * Math.sin(t * 3)); lidM.emissive = col('#ff5a14'); lidM.emissiveIntensity = hk * .25;
+    const ck = clamp(kv(p.cutK, t, 0)); lidM.opacity = 1 - ck * .92; lidM.depthWrite = ck < .5; tape.visible = ck < .5; cells.visible = ck > .05; bat.visible = ck < .5; deck.visible = ck < .5; stripe.visible = ck < .5; tray.visible = ck >= .5;
+    const ch = clamp(kv(p.cellHotK, t, 0)); cellM.color.setRGB(lerp(.18, .42, ch), lerp(.44, .06, ch), lerp(.82, .03, ch)); cellM.emissiveIntensity = ch * (.35 + .12 * Math.sin(t * 6)); cells.scale.set(1, 1 + ch * .12, 1 + ch * .1);
+    const cg = clamp(kv(p.chargeK, t, 0)), pu = .55 + .45 * Math.sin(t * 3.2 + (p.seed || 0)); ledM.emissiveIntensity = cg * 2.2 * pu; portM.emissiveIntensity = cg * 1.5 * pu; };
+  return shadowed(g); }
+// spark_fx: electric arc burst(s) at the origin: blue-white flash light, ~30 hot sparks on gravity arcs that bounce off the ground, a grey smoke puff after. params: times [s..]
+function sparkFx(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 47), times = p.times || [0];
+  const dot = SPR.spark ||= canvasT(64, 64, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,236,170,.9)'); gr.addColorStop(1, 'rgba(255,160,40,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  const puff = SPR.puff ||= canvasT(64, 64, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(90,90,92,.7)'); gr.addColorStop(1, 'rgba(90,90,92,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  const light = new THREE.PointLight(0xbfe0ff, 0, 6, 1.6); light.position.y = .1; g.add(light);
+  const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: col('#d8ecff'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); g.add(core);
+  const sp = Array.from({ length: 34 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); g.add(s);
+    const a = r() * 6.283, el = .3 + r() * 1.1, v = 1.2 + r() * 2.2; return { s, vx: Math.cos(a) * Math.cos(el) * v, vy: Math.sin(el) * v, vz: Math.sin(a) * Math.cos(el) * v, life: .35 + r() * .45, d: r() * .08 }; });
+  const sm = Array.from({ length: 8 }, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, transparent: true, opacity: 0, depthWrite: false, fog: false })); g.add(s); return { s, ox: (r() - .5) * .15, ph: r() * 6, d: .1 + i * .08 }; });
+  const y0 = p.y0 ?? 0;
+  g.userData.tick = t => { let last = null; for (const x of times) if (t >= x) last = x; const u = last == null ? 99 : t - last;
+    const fl = u < .5 ? Math.max(0, 1 - u / .5) * (.6 + .4 * Math.sin(u * 90)) : 0; light.intensity = fl * (p.light ?? 14); core.material.opacity = fl; core.scale.setScalar(.12 + fl * .22);
+    sp.forEach(o => { const v = u - o.d; if (v < 0 || v > o.life) { o.s.material.opacity = 0; return; } let y = o.vy * v - 4.9 * v * v; const floor = -y0 + .01; if (y < floor) y = floor + Math.abs(Math.sin(v * 12)) * .02;
+      o.s.position.set(o.vx * v * .55, y, o.vz * v * .55); o.s.material.opacity = 1 - v / o.life; o.s.scale.setScalar(.035 * (1 - v / o.life) + .012); });
+    sm.forEach(o => { const v = u - o.d; if (v < 0 || v > 2.2) { o.s.material.opacity = 0; return; } o.s.position.set(o.ox + Math.sin(v * 1.5 + o.ph) * .05, .05 + v * .35, 0); o.s.scale.setScalar(.1 + v * .22); o.s.material.opacity = .45 * Math.sin(Math.PI * v / 2.2); }); };
+  return g; }
+// breaker_panel: a grey steel enclosure (.45 x .6 x .16) on two galvanised posts, door open; a DIN rail of 4 breakers, the 2nd trips at tripT (lever snaps down, LED green -> amber)
+function breakerPanel(p = {}) { const g = new THREE.Group(), S = std('#b8bcbf', { r: .45, m: .55 }), IN = std('#e9e9e6', { r: .7 }), AL = std('#9ea3a8', { r: .35, m: .8 }), H = p.y ?? 1.0;
+  [-.18, .18].forEach(x => { const po = box(.05, H + .3, .05, AL); po.position.set(x, (H + .3) / 2, -.06); g.add(po); });
+  const back = box(.45, .6, .02, S); back.position.set(0, H + .3, 0); g.add(back);
+  [[0, .3, .45, .02], [0, -.3, .45, .02]].forEach(([x, y, w, h]) => { const b = box(w, h, .16, S); b.position.set(x, H + .3 + y, .08); g.add(b); });
+  [-.225, .225].forEach(x => { const b = box(.02, .6, .16, S); b.position.set(x, H + .3, .08); g.add(b); });
+  const door = new THREE.Group(); door.position.set(-.225, H + .3, .16); door.rotation.y = -1.9; g.add(door); const dp = box(.45, .6, .02, S); dp.position.x = .225; door.add(dp);
+  const lk = cyl(.015, .015, .02, std('#222'), 10); lk.rotation.x = Math.PI / 2; lk.position.set(.41, 0, .015); door.add(lk);
+  const rail = box(.4, .035, .01, AL); rail.position.set(0, H + .36, .02); g.add(rail);
+  const levers = [], leds = [];
+  for (let i = 0; i < 4; i++) { const x = -.135 + i * .09, w = i === 0 ? .08 : .07, b = box(w, .14, .08, IN); b.position.set(x, H + .36, .06); g.add(b);
+    const lv = new THREE.Group(); lv.position.set(x, H + .36, .1); g.add(lv); const k = box(.022, .05, .02, std(i === 0 ? '#c22' : '#2a2a2a', { r: .5 })); k.position.y = .022; lv.add(k); lv.rotation.x = -.5; levers.push(lv);
+    const lm = new THREE.MeshStandardMaterial({ color: col('#123'), emissive: col('#2bff5f'), emissiveIntensity: 1.6 }); const ld = cyl(.007, .007, .006, lm, 8); ld.rotation.x = Math.PI / 2; ld.position.set(x, H + .45, .101); g.add(ld); leds.push(lm); }
+  const duct = box(.06, H + .02, .05, std('#8a8d90', { r: .6 })); duct.position.set(.12, (H + .02) / 2, .02); g.add(duct);
+  g.userData.tick = t => { const k = p.tripT == null ? 0 : clamp((t - p.tripT) / .12), ov = k >= 1 ? Math.sin(Math.min(6, (t - p.tripT - .12) * 30)) * .12 * Math.max(0, 1 - (t - p.tripT - .12) * 4) : 0;
+    levers[1].rotation.x = lerp(-.5, .55, k) + ov; leds[1].emissive.set(k > .5 ? '#ffae1a' : '#2bff5f'); };
+  return shadowed(g); }
+// charger_post: a 1.1 m grey charging bollard with a dark front, a socket and a green ring LED (chargeK pulse); cable (sheathed, black) to `to` [dx,dy,dz]
+function chargerPost(p = {}) { const g = new THREE.Group(), B = std('#c9ccce', { r: .4, m: .3 }), F = std('#1e2023', { r: .5 });
+  const b = box(.2, 1.1, .16, B); b.position.y = .55; g.add(b); const f = box(.15, .5, .01, F); f.position.set(0, .75, .081); g.add(f); const cap = box(.22, .03, .18, F); cap.position.y = 1.115; g.add(cap);
+  const rm = new THREE.MeshStandardMaterial({ color: col('#0b2a12'), emissive: col('#39ff6a'), emissiveIntensity: 0 }); const ring = new THREE.Mesh(new THREE.TorusGeometry(.035, .007, 8, 20), rm); ring.position.set(0, .85, .087); g.add(ring);
+  const so = cyl(.02, .02, .02, std('#111'), 10); so.rotation.x = Math.PI / 2; so.position.set(0, .6, .09); g.add(so);
+  const f2 = box(.15, .5, .01, F); f2.position.set(0, .75, -.081); g.add(f2); const ring2 = new THREE.Mesh(new THREE.TorusGeometry(.035, .007, 8, 20), rm); ring2.position.set(0, .85, -.087); g.add(ring2);   // double-sided post
+  if (p.to) { const [dx, dy, dz] = p.to, pts = [new THREE.Vector3(0, .6, .1), new THREE.Vector3(dx * .3, .25, dz * .3 + .15), new THREE.Vector3(dx * .7, .05, dz * .7 + .05), new THREE.Vector3(dx, dy, dz)];
+    const c = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 30, .008, 6), std('#151515', { r: .6 })); g.add(c); }
+  g.userData.tick = t => { rm.emissiveIntensity = clamp(kv(p.chargeK, t, 0)) * (1.3 + .7 * Math.sin(t * 3 + (p.seed || 0))); };
+  return shadowed(g); }
+// bare_cable: an old extension lead lying on the paving from `from` to `to` (local, metres) with a twisted joint of bare copper at `joint` (0..1), black tape peeling
+function bareCable(p = {}) { const g = new THREE.Group(), a = new THREE.Vector3(...(p.from || [0, .9, 0])), b = new THREE.Vector3(...(p.to || [2, .15, 0])), j = p.joint ?? .55;
+  const mid = a.clone().lerp(b, j); mid.y = .015; const pts = [a, a.clone().lerp(mid, .35).setY(.02), mid.clone().add(new THREE.Vector3(-.12, 0, .05)), mid.clone().add(new THREE.Vector3(.12, 0, -.04)), mid.clone().lerp(b, .6).setY(.02), b];
+  const cv = new THREE.CatmullRomCurve3(pts), wire = std('#ecebe6', { r: .7 }), CU = std('#c87a3a', { r: .3, m: .9 });
+  const pos = cv.getPoints(80); const segs = [[0, .42], [.58, 1]];
+  segs.forEach(([u0, u1]) => { const sub = pos.slice(Math.floor(u0 * 80), Math.ceil(u1 * 80) + 1); g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sub), 40, .009, 6), wire)); });
+  const j0 = cv.getPoint(.42), j1 = cv.getPoint(.58);
+  for (let k = 0; k < 2; k++) { const off = new THREE.Vector3(0, .004, k ? .006 : -.006), sub = [j0, j0.clone().lerp(j1, .35).add(off.clone().multiplyScalar(2.5)).setY(.03), j0.clone().lerp(j1, .65).sub(off).setY(.025), j1].map(v => v.clone().add(off));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sub), 20, .005, 5), CU)); }
+  const tape = box(.05, .004, .03, std('#0c0c0c', { r: .5 })); tape.position.copy(j1).add(new THREE.Vector3(.03, .02, .015)); tape.rotation.set(.6, .3, .2); g.add(tape);
+  const plug = box(.08, .05, .05, std('#e9e7e2', { r: .6 })); plug.position.copy(a); g.add(plug);
+  g.userData.joint = cv.getPoint(.5); return shadowed(g); }
+// soft shade under a canopy roof: a dark transparent decal on the paving (sun-matched shade read; the real shadow still falls from the roof)
+Object.assign(ASSETS, { kick_scooter: kickScooter, spark_fx: sparkFx, breaker_panel: breakerPanel, charger_post: chargerPost, bare_cable: bareCable });
