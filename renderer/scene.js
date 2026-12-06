@@ -608,6 +608,7 @@ function updateEffects(t, bi) {
   lights.sun.intensity = 2.6 * (1 - .45 * fx.nightK) * style.exposure;
   lights.hemi.intensity = (lights.hemiBase ?? 1.25) * (1 + .1 * fx.nightK) * style.exposure;
   lights.hemi.color.set(0xcfe3ff).lerp(_nightHemi, fx.nightK);
+  if (plan.env?.expK) { const e = kv(plan.env.expK, t, 1); lights.sun.intensity *= e; lights.hemi.intensity *= e; } // env.expK [[t, k]]: per-shot light level (interior close-ups vs bright street)
   if (NK) { const k = fx.nightK; fx.sunCol0 ||= lights.sun.color.clone(); fx.fog0 ||= scene.fog?.color.clone(); lights.sun.color.copy(fx.sunCol0).lerp(_moonCol, k); lights.sun.intensity *= 1 - .45 * k; lights.hemi.intensity *= 1 - .45 * k; // moonlight: cool, softer
     if (fx.sky) { const u = fx.sky.material.uniforms; fx.skyG0 ??= u.skyGain.value; u.skyGain.value = fx.skyG0 * (1 - .86 * k); u.skyTint.value.set(lerp(.8, .5, k), lerp(.93, .72, k), lerp(1.15, 1.45, k)); }
     if (fx.cloudMat) { fx.cloudMat.emissiveIntensity = .35 * (1 - .85 * k); fx.cloudMat.color.setRGB(1 - .55 * k, 1 - .48 * k, 1 - .3 * k); }
@@ -619,6 +620,7 @@ function updateEffects(t, bi) {
     if (fx.cloudMat && !NK) fx.cloudMat.color.setRGB(1 - .12 * k, 1 - .06 * k, 1); if (scene.fog && !NK) { fx.fogC ||= scene.fog.color.clone(); scene.fog.color.copy(fx.fogC).lerp(_coldFog, k * .6); } }
   if (!TEX.sky && plan.env?.sky !== 'sky3d') { scene.background.set(fx.nightK ? '#24427a' : (plan.env?.bg || '#3d7fd0')); scene.fog.color.copy(scene.background); }
   else scene.backgroundIntensity = scene.environmentIntensity = (plan.env?.envLight ?? .9) * (1 - .6 * fx.nightK);
+  if (plan.env?.expK) scene.environmentIntensity *= kv(plan.env.expK, t, 1); // indoor shots: less sky light bouncing off every surface
   lights.heat.intensity = hot ? 40 + Math.sin(t * 5) * 8 : 0;
   fx.rays.visible = !fx.nightK;
 }
@@ -11310,3 +11312,186 @@ Object.assign(RIG_POSES, { // village hospital (rough, contact tolerance .2-.4 m
 function gloomBox(p = {}) { const g = new THREE.Group(), S = p.size || [4, 3, 4], m = new THREE.MeshStandardMaterial({ color: col(p.color || '#05070b'), transparent: true, opacity: 0, depthWrite: false, roughness: 1 });
   const b = box(...S, m); b.position.y = S[1] / 2; g.add(b); g.userData.tick = (t) => { const o = clamp(kv(p.opK, t, 0)) * (p.max ?? .62); m.opacity = o; b.visible = o > .01; }; return g; }
 Object.assign(ASSETS, { gloom_box: gloomBox, ambulance, wheelchair, generator, med_fridge: medFridge, med_shelf: medShelf, surg_lamp: surgLamp, cough_cloud: coughCloud });
+// ---------- falafel shop (2026-12-06): foul cart + qidra, flies/dust, corner shop (glass front, takeaway window), frying pan fire + grease flare + fire blanket,
+// hood with roof duct, extinguisher, soggy/good falafel plates, falafel cutaway (oil soaking in), thermostat fryer, indoor smoke, tables ----------
+const fsShow = (p, t) => kv(p.showK, t, 1) > .5;
+const fsA = g => (m, x, y, z, r = [0, 0, 0]) => { m.position.set(x, y, z); m.rotation.set(...r); g.add(m); return m; };
+// foul cart: wooden handcart 1.7 x .8 m deck at .85 m on two bicycle wheels; copper qidra (belly .44 m, narrow neck, lid) in a charcoal stove, bread, plates.
+function fsCart(p = {}) { const g = new THREE.Group(), a = fsA(g), WD = std('#7a5634', { r: .8 }), WD2 = std('#5c3f25', { r: .85 }), CU = std('#b8733a', { r: .32, m: .75 }), MT = std('#3b3d40', { r: .5, m: .6 });
+  a(box(1.7, .06, .8, WD), 0, .85, 0); a(box(1.7, .12, .04, WD2), 0, .94, .38); a(box(1.7, .12, .04, WD2), 0, .94, -.38); a(box(.04, .12, .8, WD2), .83, .94, 0);
+  for (const z of [-.25, .25]) a(cyl(.018, .018, .75, WD2, 8), -1.2, .92, z, [0, 0, Math.PI / 2 - .12]);                       // handle shafts (grip at x -1.55, y .95)
+  for (const z of [-.44, .44]) { const w = a(new THREE.Mesh(new THREE.TorusGeometry(.33, .025, 8, 28), std('#1b1b1b', { r: .9 })), .25, .33, z);
+    a(new THREE.Mesh(new THREE.TorusGeometry(.3, .008, 6, 28), MT), .25, .33, z); for (let k = 0; k < 8; k++) a(cyl(.004, .004, .6, MT, 4), .25, .33, z, [0, 0, k * Math.PI / 8]); }
+  a(cyl(.015, .015, .9, MT, 8), .25, .33, 0, [Math.PI / 2, 0, 0]); for (const x of [-.75]) for (const z of [-.3, .3]) a(cyl(.02, .02, .85, WD2, 8), x, .42, z);
+  // charcoal stove (tin box with sand) + qidra
+  a(box(.5, .22, .5, MT), .35, .97, 0); a(box(.46, .02, .46, std('#2a2522', { r: 1 })), .35, 1.08, 0);
+  const pts = [[0, 0], [.12, .01], [.2, .07], [.225, .17], [.2, .28], [.13, .36], [.085, .41], [.08, .47], [.1, .49]].map(([r, y]) => new THREE.Vector2(r, y));
+  const pot = a(new THREE.Mesh(new THREE.LatheGeometry(pts, 32), CU), .35, 1.09, 0); pot.material.side = THREE.DoubleSide;
+  a(cyl(.075, .075, .02, std('#8a5428', { r: .4, m: .7 }), 20), .35, 1.59, 0); a(sph(.02, CU), .35, 1.61, 0);
+  // bread stack, plates with foul, lemons
+  for (let k = 0; k < 6; k++) a(cyl(.11, .11, .012, std(k % 2 ? '#c8935a' : '#d8a86a', { r: .9 }), 20), -.35, .89 + k * .013, .2);
+  for (const [x, z] of [[-.05, -.2], [-.45, -.18]]) { a(cyl(.1, .07, .03, std('#f2f0ea', { r: .3 }), 22), x, .895, z); a(cyl(.075, .075, .012, std('#7a4a26', { r: .55 }), 20), x, .91, z); a(sph(.008, std('#e8d36a', { r: .5 })), x + .02, .92, z); }
+  for (const [x, z] of [[.75, .28], [.69, .3]]) a(sph(.03, std('#d9cf3a', { r: .5 })), x, .885, z);
+  // steam from the neck: thin pale sprites
+  const st = []; const r = rng(p.seed || 61); for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); g.add(s); st.push({ s, ph: r(), ox: (r() - .5) * .05 }); }
+  g.userData.tick = t => { g.visible = fsShow(p, t); if (p.xK) g.position.x = kv(p.xK, t, g.position.x); st.forEach(o => { const u = (t * .35 + o.ph) % 1; o.s.position.set(.35 + o.ox + u * .08, 1.62 + u * .45, 0); o.s.scale.setScalar(.06 + u * .16); o.s.material.opacity = .22 * Math.sin(u * Math.PI); }); };
+  return g; }
+// flies: dark house flies (7 mm body, wings) that buzz in from the side and land on the given food points; fine dust grains drift across (no lens discs)
+function fsFlies(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 71), n = p.n || 12, T = p.targets || [[0, 1, 0]], t0 = p.t0 || 0, F = [];
+  const bm = std('#1a1715', { r: .45 }), wm = new THREE.MeshStandardMaterial({ color: col('#c9d2d8'), roughness: .2, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false });
+  for (let i = 0; i < n; i++) { const f = new THREE.Group(); const b = sph(.0045, bm); b.scale.set(1, .8, 1.6); f.add(b); const h = sph(.003, bm); h.position.z = .007; f.add(h);
+    const w1 = new THREE.Mesh(new THREE.CircleGeometry(.005, 8), wm), w2 = w1.clone(); w1.position.set(.004, .003, -.002); w2.position.set(-.004, .003, -.002); w1.rotation.x = w2.rotation.x = -Math.PI / 2; f.add(w1, w2);
+    f.scale.setScalar(p.scale || 1.6); g.add(f); const tg = T[i % T.length];
+    F.push({ f, w1, w2, from: V3(tg[0] + 1.2 + r() * .8, tg[1] + .4 + r() * .4, tg[2] + (r() - .5) * 1.2), to: V3(tg[0] + (r() - .5) * .12, tg[1] + .01, tg[2] + (r() - .5) * .1), dl: r() * (p.stagger ?? 1.2), dur: .9 + r() * .5, ph: r() * 6, hop: r() }); }
+  const D = []; const dm = () => new THREE.SpriteMaterial({ map: hpDot(), color: 0xd8c49a, transparent: true, opacity: 0, depthWrite: false });
+  for (let i = 0; i < (p.dust || 0); i++) { const s = new THREE.Sprite(dm()); g.add(s); D.push({ s, y: .5 + r() * 1.4, z: (p.dustZ || 0) + (r() - .5) * 1.2, ph: r(), sp: .6 + r() * .6, sz: .006 + r() * .01 }); }
+  g.userData.tick = t => { const a = t - t0; g.visible = a > 0 && fsShow(p, t); if (!g.visible) return;
+    F.forEach(o => { const u = clamp((a - o.dl) / o.dur), e = 1 - Math.pow(1 - u, 2.2), P = o.from.clone().lerp(o.to, e);
+      if (u < 1) { P.x += .06 * Math.sin(a * 9 + o.ph) * (1 - e); P.y += .05 * Math.sin(a * 13 + o.ph) * (1 - e); o.w1.rotation.z = o.w2.rotation.z = Math.sin(a * 90) * .9; o.f.lookAt(o.to); o.f.rotation.x = 0; }
+      else { const hp = (a * .7 + o.hop) % 3 < .25; if (hp) P.y += .02 * Math.sin(((a * .7 + o.hop) % 3) / .25 * Math.PI); o.w1.rotation.z = o.w2.rotation.z = hp ? Math.sin(a * 90) : .3; o.f.rotation.y = o.ph + .3 * Math.sin(a * .5 + o.ph); }
+      o.f.position.copy(P); o.f.visible = a > o.dl; });
+    D.forEach(o => { const u = (a * .18 * o.sp + o.ph) % 1; o.s.position.set((p.dustX || 0) + 2.5 - u * 5, o.y + .2 * Math.sin(a + o.ph * 6), o.z); o.s.scale.setScalar(o.sz); o.s.material.opacity = .8 * Math.sin(u * Math.PI) * clamp(a / .8); }); };
+  return g; }
+// corner shop 6 x 4.5 x 3.4 m, origin at the front-wall centre on the ground, interior toward -z. Glass door (left), shopfront glass, a takeaway pane
+// over the frying counter (right) that slides up at takeK; plain fascia (no sign text), plaster outside, white tiles inside, warm ceiling light.
+function fsShop(p = {}) { const g = new THREE.Group(), a = fsA(g), W = 6, Dp = 4.5, H = 3.4, PL = std(p.wall || '#e4d3b2', { r: .95 }), ST = std('#8f8a80', { r: .8 }), TL = std('#4f8796', { r: .35 }),
+    AL = std('#b9bec2', { r: .3, m: .85 }), GLS = [], GLm = () => { const m = new THREE.MeshStandardMaterial({ color: col('#9fbcc6'), roughness: .04, metalness: .1, transparent: true, opacity: .1, depthWrite: false }); GLS.push(m); return m; }, FL = std('#d9d2c4', { r: .5 });
+  a(box(W, .12, Dp, FL), 0, .06, -Dp / 2); a(box(W + .2, H, .2, PL), 0, H / 2, -Dp); a(box(.2, H, Dp, PL), -W / 2, H / 2, -Dp / 2); a(box(.2, H, Dp, PL), W / 2, H / 2, -Dp / 2);
+  a(box(W - .2, 1.8, .02, TL), 0, 1.0, -Dp + .11); a(box(.02, 1.8, Dp - .2, TL), -W / 2 + .11, 1.0, -Dp / 2); a(box(.02, 1.8, Dp - .2, TL), W / 2 - .11, 1.0, -Dp / 2);
+  a(box(W + .5, .22, Dp + .35, std('#cfc8ba', { r: .9 })), 0, H + .11, -Dp / 2 + .1); a(box(W + .5, .5, .1, std('#cfc8ba', { r: .9 })), 0, H + .45, .3);         // slab + parapet
+  // front: pillar L, door, pillar, glass A, mullion, takeaway pane B over the counter, pillar R; fascia band; stone sill under glass
+  a(box(.4, H, .25, PL), -2.8, H / 2, 0); a(box(.3, H, .25, PL), -1.55, H / 2, 0); a(box(.4, H, .25, PL), 2.8, H / 2, 0); a(box(W + .1, .8, .27, std('#3b4a52', { r: .5 })), 0, H - .4, 0);
+  a(box(1.0, .5, .27, PL), -2.1, H - 1.05, 0);
+  a(box(.9, 2.2, .04, GLm()), -2.1, 1.1, .02); for (const [w, h, x, y] of [[.9, .05, -2.1, 2.2], [.9, .08, -2.1, .04], [.05, 2.2, -2.57, 1.1], [.05, 2.2, -1.63, 1.1]]) a(box(w, h, .06, AL), x, y, .03);
+  a(box(.04, .3, .04, AL), -1.75, 1.05, .07);
+  a(box(4.0, .9, .27, ST), .6, .45, 0); a(box(1.9, 1.7, .03, GLm()), -.4, 1.75, .02); a(box(.06, 1.7, .08, AL), .6, 1.75, .03);
+  for (const y of [.9, 2.6]) a(box(4.0, .06, .08, AL), .6, y, .03);
+  const pane = a(box(1.95, 1.7, .03, GLm()), 1.62, 1.75, .02), frameB = a(box(.05, 1.7, .06, AL), 2.58, 1.75, .04);
+  const sill = new THREE.Group(); a(sill, 1.62, .92, .1); const sb = box(1.9, .05, .45, std('#c7ccd0', { r: .25, m: .8 })); sb.position.z = .12; sill.add(sb); sill.scale.set(1, 1, .001);
+  // inside: floor tiles grid lines, frying counter (front right), prep table, ceiling light
+  for (let x = -2.7; x < 3; x += .6) a(box(.01, .002, Dp - .2, std('#bdb5a6')), x, .121, -Dp / 2);
+  a(box(1.9, .88, .6, std('#c9ced2', { r: .3, m: .75 })), 1.62, .45, -.65); a(box(1.95, .04, .64, std('#dde1e4', { r: .2, m: .85 })), 1.62, .9, -.65);
+  a(box(1.6, .85, .6, std('#c9ced2', { r: .3, m: .75 })), 1.4, .43, -3.9); a(box(1.65, .04, .64, std('#dde1e4', { r: .2, m: .85 })), 1.4, .87, -3.9);
+  for (let k = 0; k < 3; k++) a(cyl(.16, .14, .3, std(['#d8c27a', '#6f8f3a', '#e9e4d8'][k], { r: .7 }), 18), .9 + k * .45, 1.04, -3.9);       // tahini, green dough, bread
+  const lm = new THREE.MeshStandardMaterial({ color: col('#fff6e6'), emissive: col('#fff1d6'), emissiveIntensity: .8 }); a(box(1.2, .03, .3, lm), -.5, H - .02, -2.2); a(box(1.2, .03, .3, lm), 1.6, H - .02, -1.6);
+  const L1 = new THREE.PointLight('#ffe7c4', p.light ?? 5, 7, 1.6); L1.position.set(-.5, H - .3, -2.2); g.add(L1); const L2 = new THREE.PointLight('#ffe7c4', p.light ?? 5, 6, 1.6); L2.position.set(1.6, H - .4, -1.4); g.add(L2);
+  g.userData.tick = t => { const gk = clamp(kv(p.glassK, t, 1)); GLS.forEach(m => { m.opacity = .1 * gk; m.visible = gk > .01; }); const k = clamp(kv(p.takeK, t, 0)); pane.position.y = 1.75 + k * 1.72; pane.visible = k < .98; sill.scale.z = Math.max(.001, k); };
+  return g; }
+// frying pan on a gas ring: oil heats (smoke wisps), catches fire (fireK), water thrown at flareT -> steam burst + fireball to the ceiling, fire blanket laid over at blanketT.
+function fsPan(p = {}) { const g = new THREE.Group(), a = fsA(g), r = rng(p.seed || 81), MT = std('#2b2c2e', { r: .45, m: .7 }), ST = std('#c7ccd0', { r: .25, m: .85 });
+  a(box(.5, .08, .45, ST), 0, .04, 0); a(new THREE.Mesh(new THREE.TorusGeometry(.09, .012, 6, 20), MT), 0, .09, 0, [Math.PI / 2, 0, 0]);
+  for (let k = 0; k < 4; k++) a(box(.24, .015, .02, MT), 0, .1, 0, [0, k * Math.PI / 4, 0]);
+  const pts = [[0, 0], [.17, 0], [.2, .015], [.215, .065], [.205, .07], [.19, .02], [0, .012]].map(([x, y]) => new THREE.Vector2(x, y));
+  a(new THREE.Mesh(new THREE.LatheGeometry(pts, 36), MT), 0, .11, 0); a(cyl(.014, .012, .3, std('#141414', { r: .8 }), 8), -.36, .17, 0, [0, 0, Math.PI / 2 - .2]);
+  const oilM = new THREE.MeshStandardMaterial({ color: col('#c99a2e'), roughness: .06, metalness: .1, emissive: col('#000000') }); a(cyl(.188, .188, .01, oilM, 36), 0, .14, 0);
+  for (let i = 0; i < 6; i++) a(sph(.022, std('#8a5a24', { r: .5 })), (r() - .5) * .2, .15, (r() - .5) * .2).scale.set(1, .75, 1);
+  const blue = []; for (let k = 0; k < 14; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x4f8cff, map: puffTex(), transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending })); const an = k / 14 * Math.PI * 2; s.position.set(Math.cos(an) * .09, .095, Math.sin(an) * .09); s.scale.setScalar(.03); g.add(s); blue.push(s); }
+  const fl = []; for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); g.add(s); fl.push({ s, x: (r() - .5) * .3, z: (r() - .5) * .3, ph: r() * 6, w: .5 + r() * .5 }); }
+  const sm = []; for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: 0x8c8884, transparent: true, opacity: 0, depthWrite: false })); g.add(s); sm.push({ s, ph: r(), ox: (r() - .5) * .25, oz: (r() - .5) * .2 }); }
+  const wt = []; for (let i = 0; i < 40; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: hpDot(), color: 0xcfe8ff, transparent: true, opacity: 0, depthWrite: false })); g.add(s); wt.push({ s, v: V3((r() - .5) * .25, .1 + r() * .3, (.42 + r() * .2) * (p.wz ?? 1)), dl: r() * .12 }); }
+  const glow = new THREE.PointLight('#ff8a35', 0, 5, 1.6); glow.position.set(0, .5, .2); g.add(glow);
+  const bl = new THREE.Mesh(new THREE.BoxGeometry(.75, .012, .75, 6, 1, 6), std('#d9d2bf', { r: 1 })); g.add(bl); bl.visible = false; const from = V3(...(p.blanketFrom || [.8, 1.0, -.2]));
+  const src = V3(...(p.waterFrom || [0, .55, .7]));
+  g.userData.tick = t => { g.visible = fsShow(p, t);
+    const heat = clamp(kv(p.heatK, t, 0)), fire0 = clamp(kv(p.fireK, t, 0)), fa = t - (p.flareT ?? 1e9), flare = fa < 0 ? 0 : fa < .35 ? fa / .35 : Math.max(0, 1 - (fa - .35) / 1.6);
+    const bt = t - (p.blanketT ?? 1e9), bk = clamp(bt / .7), out = bt > .45;
+    oilM.color.set('#c99a2e').lerp(col('#6a4310'), heat); oilM.emissive.set('#ff5a10').multiplyScalar(fire0 * .15 * (out ? 0 : 1));
+    const F = out ? 0 : Math.max(fire0, flare * 3.2); blue.forEach((s, k) => { s.material.opacity = (p.gasOff && t > p.gasOff ? 0 : .45) * (.8 + .2 * Math.sin(t * 20 + k)); });
+    fl.forEach(o => { const h = Math.max(.001, F * (.35 + .25 * Math.sin(t * 13 + o.ph)) * (1 + o.w)), wd = Math.max(.001, (.18 + flare * .5) * o.w * (F > 0 ? 1 : 0));
+      o.s.position.set(o.x * (1 + flare * 2.2), .15 + h * .45, o.z * (1 + flare * 1.6) - flare * .05); o.s.scale.set(wd, h, 1); o.s.material.opacity = Math.min(.78, F * 1.4); });
+    glow.intensity = Math.min(6, F * 3);
+    const smk = Math.max(heat * (fire0 > .2 ? .4 : 1) * .55, out ? clamp(1 - (bt - .5) / 3) * .6 : 0, flare * .7);
+    sm.forEach(o => { const u = (t * .3 + o.ph) % 1; o.s.position.set(o.ox * (1 + u), .2 + u * (1.2 + flare), o.oz - u * .2); o.s.scale.setScalar(.12 + u * .5 + flare * .4); o.s.material.opacity = smk * .5 * Math.sin(u * Math.PI); });
+    wt.forEach(o => { const u = fa - o.dl; if (u < 0 || u > .9) { o.s.material.opacity = 0; return; } const e = Math.min(u, .3) / .3; o.s.position.set(src.x + o.v.x * e, src.y + (o.v.y + (u > .3 ? (u - .3) * 1.2 : 0)) * e * .4 + (u > .3 ? (u - .3) * .9 : 0), src.z + o.v.z * e);
+      o.s.scale.setScalar(u < .3 ? .025 : .05 + (u - .3) * .3); o.s.material.opacity = u < .3 ? .9 : .5 * (1 - (u - .3) / .6); });
+    bl.visible = bt > 0; if (bl.visible) { const P = from.clone().lerp(V3(0, .19, 0), 1 - Math.pow(1 - bk, 2)); P.y += Math.sin(bk * Math.PI) * .25; bl.position.copy(P); bl.rotation.set((1 - bk) * 1.3, 0, (1 - bk) * .3);
+      const pos = bl.geometry.attributes.position; if (!bl.userData.base) bl.userData.base = pos.array.slice(); const B = bl.userData.base;
+      for (let i = 0; i < pos.count; i++) { const x = B[i * 3], z = B[i * 3 + 2], d = Math.max(0, Math.hypot(x, z) - .2); pos.array[i * 3 + 1] = B[i * 3 + 1] - d * d * 1.6 * bk; } pos.needsUpdate = true; } };
+  return g; }
+// hood: stainless canopy 1.2 x .8 m (bottom 2.0 m), filters, duct to the ceiling; ductK grows the duct above the roof with a rain cowl; smoke leaves at the top when ductK = 1
+function fsHood(p = {}) { const g = new THREE.Group(), a = fsA(g), SS = std('#c3c8cc', { r: .22, m: .9 }), DK = std('#7d8388', { r: .4, m: .7 });
+  const can = a(new THREE.Mesh(new THREE.CylinderGeometry(.32, .78, .45, 4, 1), SS), 0, 2.22, 0, [0, Math.PI / 4, 0]); can.scale.set(1, 1, .7);
+  a(box(1.12, .06, .8, SS), 0, 2.0, 0); for (let k = 0; k < 5; k++) a(box(.02, .03, .68, DK), -.4 + k * .2, 1.98, 0);
+  a(cyl(.16, .16, (p.ceil || 3.4) - 2.42, SS, 20), 0, (2.42 + (p.ceil || 3.4)) / 2, 0);
+  const up = new THREE.Group(); a(up, 0, (p.ceil || 3.4) + .22, 0); const d = cyl(.16, .16, 1, SS, 20); d.position.y = .5; up.add(d); const cw = new THREE.Mesh(new THREE.ConeGeometry(.3, .18, 20), SS); up.add(cw);
+  const r = rng(91), sm = []; for (let i = 0; i < 14; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: 0xb9b6b2, transparent: true, opacity: 0, depthWrite: false })); g.add(s); sm.push({ s, ph: r(), ox: (r() - .5) * .3 }); }
+  g.userData.tick = t => { g.visible = fsShow(p, t); const k = clamp(kv(p.ductK, t, 0)), L = Math.max(.001, k * (p.ductLen || 1.6)); d.scale.y = L; d.position.y = L / 2; cw.position.y = L + .2; up.visible = k > .01; cw.visible = k > .9;
+    const ex = clamp(kv(p.exK, t, 0)); sm.forEach(o => { const u = (t * .25 + o.ph) % 1; o.s.position.set(o.ox + u * .8, (p.ceil || 3.4) + .22 + L + .05 + u * 1.6, -u * .3); o.s.scale.setScalar(.25 + u * 1.0); o.s.material.opacity = ex * .4 * Math.sin(u * Math.PI); }); };
+  return g; }
+// extinguisher 6 kg (red, .55 m), wall hook; fire blanket pouch (red, white pull tapes, no text)
+function fsSafety(p = {}) { const g = new THREE.Group(), a = fsA(g), RD = std('#c3161c', { r: .35, m: .15 }), BK = std('#151515', { r: .7 }), CH = std('#b8bdc1', { r: .25, m: .9 });
+  a(cyl(.08, .08, .5, RD, 24), 0, .3, 0); a(sph(.08, RD), 0, .55, 0).scale.set(1, .5, 1); a(cyl(.03, .035, .08, CH, 12), 0, .62, 0); a(box(.16, .025, .04, BK), .05, .68, 0, [0, 0, .25]); a(box(.12, .02, .035, BK), .04, .64, 0);
+  a(new THREE.Mesh(new THREE.TorusGeometry(.09, .01, 6, 20, Math.PI), BK), .09, .45, 0, [0, Math.PI / 2, -Math.PI / 2]); a(cyl(.018, .01, .08, BK, 8), .09, .33, 0);
+  a(box(.14, .04, .04, CH), 0, .9, -.09); a(cyl(.085, .085, .05, BK, 24), 0, .06, 0);
+  const bp = new THREE.Group(); a(bp, ...(p.blanket || [-.5, 1.4, -.03])); const pb = box(.3, .36, .07, RD); bp.add(pb); for (const x of [-.07, .07]) { const tp = box(.03, .14, .01, std('#f4f4f0')); tp.position.set(x, -.24, .03); bp.add(tp); }
+  g.userData.tick = t => { g.visible = fsShow(p, t); }; return g; }
+// falafel plate: n patties 4.5 cm (golden-brown crust, sesame), one broken open (green inside); soggy=true: pale, glossy, slumped, oil drips + a puddle on the paper
+function fsPlate(p = {}) { const g = new THREE.Group(), a = fsA(g), r = rng(p.seed || 97), sog = !!p.soggy;
+  a(cyl(.13, .1, .025, std('#f2f0ea', { r: .3 }), 28), 0, .012, 0); a(box(.24, .002, .22, std('#efe6cf', { r: .95 })), 0, .026, 0, [0, .3, 0]);
+  if (sog) { const pd = a(cyl(.09, .09, .002, new THREE.MeshStandardMaterial({ color: col('#c9932e'), roughness: .04, transparent: true, opacity: .55 }), 28), .01, .028, .01); pd.scale.set(1, 1, .8); }
+  const crust = sog ? new THREE.MeshStandardMaterial({ color: col('#b88a3e'), roughness: .12, metalness: .05 }) : std('#7e4517', { r: .78 }), ses = std('#efe2b8', { r: .6 }), grn = std('#4f7f2a', { r: .9 });
+  const P = []; for (let i = 0; i < (p.n || 6); i++) { const an = i / (p.n || 6) * Math.PI * 2 + .3, x = Math.cos(an) * .055, z = Math.sin(an) * .05; const f = sph(.0225, crust); f.scale.set(1, sog ? .55 : .7, 1); a(f, x, .043, z); P.push(f);
+    for (let k = 0; k < 5; k++) { const sd = sph(.0028, ses); sd.scale.set(1, .4, 1.6); a(sd, x + (r() - .5) * .03, .057 - (sog ? .004 : 0), z + (r() - .5) * .03); } }
+  const hf = sph(.0225, crust); hf.scale.set(1, .7, 1); a(hf, 0, .043, 0); const face = a(new THREE.Mesh(new THREE.CircleGeometry(.021, 24), sog ? std('#7c8a3a', { r: .5 }) : grn), 0, .043, .0005);
+  face.scale.set(1, .7, 1); for (let k = 0; k < 10; k++) a(sph(.0025, std(sog ? '#a2902f' : '#2f5a1a')), (r() - .5) * .028, .043 + (r() - .5) * .018, .002);
+  const dr = []; if (sog) for (let i = 0; i < 5; i++) { const d = sph(.004, new THREE.MeshStandardMaterial({ color: col('#d39a2a'), roughness: .05 })); g.add(d); dr.push({ d, src: P[i % P.length].position, ph: r() }); }
+  g.userData.tick = t => { g.visible = fsShow(p, t); dr.forEach(o => { const u = (t * .6 + o.ph) % 1; o.d.position.set(o.src.x * 1.35, .03 + .01 * (1 - u * u), o.src.z * 1.35); o.d.scale.setScalar(.6 + u * .6); }); };
+  return g; }
+// cutaway (magnified x6): a falafel cut in half, face to +z, half sunk in oil. Cold oil: droplets creep in through the crust and the green crumb turns oily yellow (soakK).
+function fsCut(p = {}) { const g = new THREE.Group(), a = fsA(g), r = rng(p.seed || 103), R = p.r || .16;
+  const crust = std('#9a6224', { r: .75 }); const back = new THREE.Mesh(new THREE.SphereGeometry(R, 40, 28, Math.PI, Math.PI), crust); a(back, 0, 0, 0, [0, 0, 0]); back.scale.set(1, .78, 1);
+  const crumbM = new THREE.MeshStandardMaterial({ color: col('#5a8a2e'), roughness: .85, side: THREE.DoubleSide }); const face = a(new THREE.Mesh(new THREE.CircleGeometry(R * .9, 48), crumbM), 0, 0, .001); face.scale.set(1, .78, 1);
+  const ring = a(new THREE.Mesh(new THREE.RingGeometry(R * .9, R, 48), new THREE.MeshStandardMaterial({ color: col('#7a4516'), roughness: .8, side: THREE.DoubleSide })), 0, 0, .0015); ring.scale.set(1, .78, 1);
+  const bits = []; for (let k = 0; k < 70; k++) { const an = r() * Math.PI * 2, rr = Math.sqrt(r()) * R * .85; const b = new THREE.Mesh(new THREE.CircleGeometry(.004 + r() * .006, 8), std(r() < .5 ? '#2f5a1a' : '#c9c08a', { r: .9 }));
+    a(b, Math.cos(an) * rr, Math.sin(an) * rr * .78, .002); bits.push(b); }
+  const oilM = new THREE.MeshStandardMaterial({ color: col('#d8a63a'), roughness: .05, transparent: true, opacity: .5, depthWrite: false }); a(box(R * 4.2, R * .9, R * 2.6, oilM), 0, -R * .55, -R * .4);
+  const surf = a(box(R * 4.2, .002, R * 2.6, new THREE.MeshStandardMaterial({ color: col('#e9bd55'), roughness: .03, metalness: .2, transparent: true, opacity: .55 })), 0, -R * .1, -R * .4);
+  a(box(R * 4.3, .02, R * 2.7, std('#2b2c2e', { r: .45, m: .7 })), 0, -R * 1.0, -R * .4);
+  const drops = []; const dm = new THREE.MeshStandardMaterial({ color: col('#e2a52c'), roughness: .05, metalness: .1, emissive: col('#4a2a00'), emissiveIntensity: .3 });
+  for (let k = 0; k < 34; k++) { const an = r() * Math.PI * 2, rr = Math.sqrt(r()) * R * .8; const to = V3(Math.cos(an) * rr, Math.sin(an) * rr * .78, .004); const side = to.x >= 0 ? 1 : -1;
+    const from = V3(side * (R * 1.05 + r() * R * .5), -R * .2 - r() * R * .25, .01); const d = sph(.006 + r() * .004, dm); g.add(d); drops.push({ d, from, to, dl: r() * 1.8 }); }
+  g.userData.tick = t => { g.visible = fsShow(p, t); const a0 = t - (p.t0 || 0), soak = clamp(kv(p.soakK, t, 0));
+    crumbM.color.set('#5a8a2e').lerp(col('#a89a3a'), soak * .85);
+    drops.forEach(o => { const u = clamp((a0 - o.dl) / 1.4), e = u * u * (3 - 2 * u); o.d.visible = a0 > o.dl; const P = o.from.clone().lerp(o.to, e); if (u < .5) P.z += .02 * Math.sin(u * Math.PI); o.d.position.copy(P); o.d.scale.set(1, 1, u > .95 ? .3 : 1); }); };
+  return g; }
+// thermostat fryer (countertop, stainless .5 x .5 x .32 m): oil well, basket of falafel; wordless dial + round gauge (ticks, green band), needle rises to the band
+// (needleK 0..1), green lamp at ready; vigorous small bubbles when hot; falafel colour goes from green dough to golden-brown (cookK)
+function fsFryer(p = {}) { const g = new THREE.Group(), a = fsA(g), r = rng(p.seed || 111), SS = std('#c9ced2', { r: .22, m: .9 }), BK = std('#161616', { r: .6 }), W = std('#f6f6f2', { r: .4 });
+  a(box(.5, .3, .5, SS), 0, .15, 0); a(box(.46, .015, .46, std('#9ea4a8', { r: .3, m: .9 })), 0, .305, 0); a(box(.5, .1, .1, SS), 0, .36, -.25);
+  const oil = a(box(.4, .005, .36, new THREE.MeshStandardMaterial({ color: col('#c08a24'), roughness: .04, metalness: .15 })), 0, .27, .02);
+  const bk = new THREE.Group(); a(bk, 0, .27, .02); const mesh = new THREE.MeshStandardMaterial({ color: col('#aab0b4'), roughness: .3, metalness: .9, wireframe: true }); const bb = box(.32, .1, .28, mesh); bb.position.y = -.02; bk.add(bb);
+  const hd = cyl(.012, .012, .32, BK, 8); hd.rotation.x = Math.PI / 2 - .5; hd.position.set(0, .1, .25); bk.add(hd);
+  const fM = std('#6f8a3c', { r: .7 }), fal = []; for (let i = 0; i < 9; i++) { const f = sph(.0225, fM); f.scale.set(1, .7, 1); f.position.set(-.1 + (i % 3) * .1 + (r() - .5) * .02, .004, -.08 + Math.floor(i / 3) * .08); bk.add(f); fal.push(f); }
+  // control face (+z): dial knob, gauge, lamp
+  const face = new THREE.Group(); a(face, 0, .15, .252); a(box(.46, .2, .004, std('#e4e7e9', { r: .3, m: .6 })), 0, .15, .251);
+  const knob = cyl(.03, .034, .03, BK, 20); knob.rotation.x = Math.PI / 2; knob.position.set(-.13, 0, .015); face.add(knob); const kp = box(.006, .03, .004, W); kp.position.set(-.13, .012, .032); face.add(kp);
+  for (let k = 0; k < 9; k++) { const an = -2.2 + k * .55, tk = box(.004, .012, .002, BK); tk.position.set(-.13 + Math.sin(an) * .048, Math.cos(an) * .048, .002); tk.rotation.z = -an; face.add(tk); }
+  const gd = cyl(.065, .065, .012, W, 32); gd.rotation.x = Math.PI / 2; gd.position.set(.08, 0, .006); face.add(gd); const rim = new THREE.Mesh(new THREE.TorusGeometry(.066, .006, 8, 32), SS); rim.position.set(.08, 0, .012); face.add(rim);
+  const band = new THREE.Mesh(new THREE.RingGeometry(.045, .058, 24, 1, Math.PI / 2 - .55, .4), std('#2fb84a', { r: .5 })); band.position.set(.08, 0, .0125); face.add(band);
+  const redB = new THREE.Mesh(new THREE.RingGeometry(.045, .058, 24, 1, Math.PI / 2 - 1.05, .45), std('#d8342a', { r: .5 })); redB.position.set(.08, 0, .0125); face.add(redB);
+  for (let k = 0; k < 11; k++) { const an = -2.2 + k * .44, tk = box(.003, .01, .002, BK); tk.position.set(.08 + Math.sin(an) * .052, Math.cos(an) * .052, .0135); tk.rotation.z = -an; face.add(tk); }
+  const nd = new THREE.Group(); nd.position.set(.08, 0, .014); face.add(nd); const nb = box(.004, .05, .003, std('#d0201a', { r: .4 })); nb.position.y = .022; nd.add(nb); const hub = cyl(.007, .007, .006, BK, 12); hub.rotation.x = Math.PI / 2; nd.add(hub);
+  const ledM = new THREE.MeshStandardMaterial({ color: col('#0b2a12'), emissive: col('#39ff6a'), emissiveIntensity: 0 }); const led = sph(.009, ledM); led.position.set(.19, .05, .006); face.add(led);
+  const bub = []; for (let i = 0; i < 60; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: hpDot(), color: 0xfff4d6, transparent: true, opacity: 0, depthWrite: false })); g.add(s); bub.push({ s, x: (r() - .5) * .36, z: (r() - .5) * .3, ph: r(), sz: .006 + r() * .01 }); }
+  g.userData.tick = t => { g.visible = fsShow(p, t); const n = clamp(kv(p.needleK, t, 0)), ck = clamp(kv(p.cookK, t, 0)), hot = clamp(kv(p.hotK, t, n));
+    nd.rotation.z = 2.2 - n * 2.2 * (1 - .2); knob.rotation.y = n * 2; kp.position.set(-.13 + Math.sin(-2.2 + n * 3.4) * .02, Math.cos(-2.2 + n * 3.4) * .02, .032); kp.rotation.z = -(-2.2 + n * 3.4);
+    ledM.emissiveIntensity = n > .95 ? 1.4 : 0; bk.position.y = .27 - .03 * clamp(kv(p.dipK, t, 1));
+    fM.color.set('#6f8a3c').lerp(col('#a8662a'), clamp(ck * 1.4)).lerp(col('#7a4316'), clamp(ck * 1.4 - .4));
+    fal.forEach((f, i) => { f.position.y = .004 + hot * .004 * Math.sin(t * 9 + i); });
+    bub.forEach(o => { const u = (t * 2.2 + o.ph) % 1; o.s.position.set(o.x, .275 + u * .012, o.z + .02); o.s.scale.setScalar(o.sz * (1 + u)); o.s.material.opacity = hot * .8 * Math.sin(u * Math.PI); }); };
+  return g; }
+// indoor smoke: grey haze that fills the shop volume (fillK) and creeps under the ceiling; sprites stay > .5 m from typical cameras (no lens smear)
+function fsSmoke(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 121), S = p.size || [5.6, 3.2, 4.2], L = [];
+  for (let i = 0; i < (p.n || 40); i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: col(p.color || '#8d8a86'), transparent: true, opacity: 0, depthWrite: false })); g.add(s);
+    L.push({ s, x: (r() - .5) * S[0], y: .6 + r() * (S[1] - .6), z: -r() * S[2], sz: .8 + r() * 1.2, ph: r() * 6, dl: r() }); }
+  g.userData.tick = t => { const k = clamp(kv(p.fillK, t, 0)); g.visible = k > .005; L.forEach(o => { const c = clamp(k * 1.6 - o.dl * .6), y = S[1] - (S[1] - o.y) * c;
+    o.s.position.set(o.x + .15 * Math.sin(t * .3 + o.ph), y, o.z); o.s.scale.setScalar(o.sz * (.6 + .4 * c)); o.s.material.opacity = (p.max ?? .32) * c; }); };
+  return g; }
+// two cafe tables (round .7 m, .75 m high) with four stools and plates of falafel + bread
+function fsTables(p = {}) { const g = new THREE.Group(), a = fsA(g), TP = std('#e9e6df', { r: .35 }), MT = std('#40464b', { r: .4, m: .7 }), SE = std('#b5442e', { r: .6 });
+  for (const [x, z] of p.at || [[-2.0, -2.6], [-.6, -2.6]]) { a(cyl(.36, .36, .03, TP, 28), x, .75, z); a(cyl(.025, .025, .72, MT, 10), x, .38, z); a(cyl(.22, .22, .02, MT, 20), x, .02, z);
+    for (const dx of [-.55, .55]) { a(cyl(.17, .17, .04, SE, 20), x + dx, .46, z); a(cyl(.02, .02, .44, MT, 8), x + dx, .23, z); a(cyl(.13, .13, .015, MT, 16), x + dx, .01, z); }
+    a(cyl(.1, .08, .02, std('#f2f0ea', { r: .3 }), 22), x, .775, z); for (let k = 0; k < 4; k++) a(sph(.0225, std('#7e4517', { r: .78 })), x + (k - 1.5) * .035, .8, z).scale.set(1, .7, 1);
+    a(cyl(.1, .1, .01, std('#d8a86a', { r: .9 }), 20), x + .18, .77, z + .1); }
+  g.userData.tick = t => { g.visible = fsShow(p, t); }; return g; }
+Object.assign(ASSETS, { fs_cart: fsCart, fs_flies: fsFlies, fs_shop: fsShop, fs_pan: fsPan, fs_hood: fsHood, fs_safety: fsSafety, fs_plate: fsPlate, fs_cut: fsCut, fs_fryer: fsFryer, fs_smoke: fsSmoke, fs_tables: fsTables });

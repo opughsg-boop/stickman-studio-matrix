@@ -199,6 +199,24 @@ if sc_:
     fq = np.where((tt % 1.2) < .6, 660, 880); ph = 2 * np.pi * np.cumsum(fq) / SR
     y = lp(np.sin(ph) + .25 * np.sin(2 * ph), .15) * np.clip(tt / .4, 0, 1) * np.clip((s1 - s0 - tt) / .6, 0, 1)
     put(y / (np.max(np.abs(y)) + 1e-9), s0, min(CALL_G, sc_.get('gain', CALL_G)))
+# falafel shop (env.sfxFry = [{start, end, gain}] low-passed oil sizzle bed; env.sfxFlare = {times, gain}: water splash + low "whoomph" of a grease flare;
+# env.sfxPuff = {times, gain}: short soft extinguisher/blanket puff). All low-passed (no hiss), capped at bed/call levels.
+for c in env_cfg.get('sfxFry') or []:
+    n = int(max(0, c['end'] - c['start']) * SR)
+    if n > SR * .2:
+        y = lp(sizzle(n / SR), .35); y = y / (np.max(np.abs(y)) + 1e-9); put(y, c['start'], min(BED_G * 1.5, c.get('gain', BED_G)))
+def flare():
+    n = int(SR * 1.6); t = np.arange(n) / SR
+    sp = lp(noise(n), .3) * np.exp(-t / .12) * .6
+    body = lp(lp(noise(n), .05), .08) * (1 - np.exp(-np.maximum(0, t - .12) / .05)) * np.exp(-np.maximum(0, t - .12) / .5) * (t > .12)
+    body += .5 * np.sin(2 * np.pi * (70 - 25 * np.clip(t, 0, 1)) * t) * np.exp(-t / .5) * (t > .12)
+    y = sp + body * 1.6; return y / (np.max(np.abs(y)) + 1e-9)
+def puff():
+    n = int(SR * .5); t = np.arange(n) / SR; y = lp(lp(noise(n), .15), .2) * (1 - np.exp(-t / .01)) * np.exp(-t / .15); return y / (np.max(np.abs(y)) + 1e-9)
+fc = env_cfg.get('sfxFlare') or {}
+for t in fc.get('times', []): put(flare(), t, min(CALL_G, fc.get('gain', CALL_G)))
+pc = env_cfg.get('sfxPuff') or {}
+for t in pc.get('times', []): put(puff(), t, min(CALL_G, pc.get('gain', CALL_G)))
 track = np.tanh(track * 1.2) / 1.2
 tmp = out + '.sfx.wav'
 pcm = (np.clip(track, -1, 1) * 32767).astype('<i2')

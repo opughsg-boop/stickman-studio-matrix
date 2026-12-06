@@ -100,9 +100,9 @@
  {
   "code": "dead_beat",
   "rule": "Each beat must add an object, change a character mode, add an effect or change the camera.",
-  "count": 252,
-  "last_seen": "2026-12-03",
-  "example": "beat 4 adds nothing new visually"
+  "count": 253,
+  "last_seen": "2026-12-06",
+  "example": "beat 1 adds nothing new visually"
  },
  {
   "code": "flat_primitive_water",

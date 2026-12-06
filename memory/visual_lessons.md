@@ -437,3 +437,10 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake (preview, fixed): a bollard in front of the steps camera; the wife between camera and the lying patient; generator shot blocked by the OR side wall.
 - Works: cough cloud of small sprites (no lens smear), red thermometer + browning vials, generator/fridge/ambulance/wheelchair assets at real size, wheelchair rolls up the 1:8 ramp with pitch.
 - Source: runs/village_hospital/sheet_final.jpg.
+
+## 2026-12-06 falafel_shop (city corner shop, final sheet checked by eye)
+- Mistake: interior close-ups through a shopfront were milky (luma ~200, p10 ~140): sky IBL + hemi light every surface indoors and the glass panes added a veil. Fix: `env.expK` (new) scales sun, hemi and environment light per shot (.45 indoors), hide shop glass during inside shots (`glassK`), mid-tone teal tiles instead of white. Luma now 136-169.
+- Mistake: an asset that moves itself (`xK`) added to the holder pos: the cart sat off-screen. Fix: give such objects pos x 0.
+- Mistake: the duct-above-roof shot at dist 10 / elev .4 framed the parapet, not the duct. Fix: target the duct top at dist ~6, elev .5, from the side (az .8).
+- Works: cart in frame from frame 1, pot close-up large and centred, fire + flare, thermostat gauge readable and wordless, long queue along the sidewalk.
+- Source: runs/falafel_shop/sheet_final.jpg.

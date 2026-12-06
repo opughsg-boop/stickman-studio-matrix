@@ -123,3 +123,4 @@
 {"run": "village_school", "time": "2026-12-06 02:33", "score": 100, "issues": 0, "codes": []}
 {"run": "scooter_park", "time": "2026-12-06 03:22", "score": 100, "issues": 0, "codes": []}
 {"run": "village_hospital", "time": "2026-12-06 14:46", "score": 95, "issues": 1, "codes": ["too_bright"]}
+{"run": "falafel_shop", "time": "2026-12-06 15:49", "score": 95, "issues": 1, "codes": ["dead_beat"]}
