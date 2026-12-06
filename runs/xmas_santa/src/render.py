@@ -1,6 +1,6 @@
 import json, math, random, numpy as np, soundfile as sf, sys, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-W,H,FPS=1080,1920,30; S=2  # supersample for lines
+W,H,FPS=1080,1920,30; FLOOR=1500
 TL=json.load(open('xmas/tl.json')); voice,sr=sf.read('xmas/voice.wav')
 DUR=len(voice)/sr; N=int(DUR*FPS)
 INK=(20,20,20); GR=(150,148,142); BG=(216,213,205)
@@ -11,7 +11,11 @@ bg=np.full((H,W,3),BG,np.float32)
 blot=Image.fromarray((rng.random((H//40,W//40))*255).astype(np.uint8)).resize((W,H),Image.BICUBIC).filter(ImageFilter.GaussianBlur(30))
 bg+= (np.asarray(blot,np.float32)[...,None]-128)*.06
 bg+= rng.normal(0,10,(H,W,1))*.4
-BGI=Image.fromarray(np.clip(bg,0,255).astype(np.uint8))
+yy=np.linspace(0,1,H)[:,None,None]
+bg=bg*(1.06-0.12*yy)+np.array([10,4,-8])*(1-yy)  # warm wall gradient
+bg[FLOOR:]=bg[FLOOR:]*.9+np.array([150,118,86])*.1
+BGI=Image.fromarray(np.clip(bg,0,255).astype(np.uint8)); BGB=BGI.resize((W*2,H*2)); T=0
+VIG=np.clip(1-0.38*(((np.linspace(-1,1,W)[None,:])**2+(np.linspace(-1,1,H)[:,None])**2*.6)),0,1)[...,None]
 def env(t):
     i=int(t*sr); a=voice[max(0,i-400):i+400]; return min(1,float(np.sqrt((a**2).mean()))*9) if len(a) else 0
 def ease(x): x=max(0,min(1,x)); return x*x*(3-2*x)
@@ -19,15 +23,42 @@ def speaker(t):
     for L in TL:
         if L['s']-.1<=t<=L['e']+.15: return L['who']
     return None
-FLOOR=1500
-GUY_X,SAN_X=300,660
+
+GUY_X,SAN_X=280,620
+SS=2
+class SD:
+    def __init__(s,img): s.d=ImageDraw.Draw(img)
+    def _p(s,a):
+        if isinstance(a,(list,tuple)) and a and isinstance(a[0],(list,tuple)): return [(x*SS,y*SS) for x,y in a]
+        return [v*SS for v in a]
+    def __getattr__(s,n):
+        f=getattr(s.d,n)
+        def g(xy,*a,**k):
+            if 'width' in k: k['width']=int(k['width']*SS)
+            if 'radius' in k: k['radius']=k['radius']*SS
+            return f(s._p(xy),*a,**k)
+        return g
+WALL_TOP=FLOOR-760
+def walk_x(t):  # guy walks in during first 1.1 s
+    return GUY_X-420*(1-ease(t/1.1))
 def room(d):
-    for y in (FLOOR,): d.line([(-200,y),(W+200,y)],fill=GR,width=5)
-    d.line([(-200,FLOOR-760),(W+200,FLOOR-760)],fill=GR,width=3)  # wall trim
+    d.line([(-200,FLOOR),(W+200,FLOOR)],fill=GR,width=5)
+    for k in range(-6,8): d.line([(W/2+k*90,FLOOR),(W/2+k*260,H)],fill=(176,160,138),width=2)  # floor planks
+    d.line([(-200,FLOOR-760),(W+200,FLOOR-760)],fill=GR,width=3)
+    # fireplace + stockings
+    d.rectangle([420,1150,700,FLOOR],fill=(178,98,78),outline=GR,width=4)
+    for yy in range(1180,FLOOR,40): d.line([(420,yy),(700,yy)],fill=(150,80,64),width=2)
+    d.rectangle([465,1260,655,FLOOR],fill=(40,30,28))
+    d.rectangle([395,1125,725,1155],fill=(120,84,60),outline=GR,width=4)
+    for sx_,c in [(470,(200,40,40)),(560,(62,128,74)),(650,(200,40,40))]:
+        d.polygon([(sx_-18,1155),(sx_+18,1155),(sx_+18,1215),(sx_+36,1230),(sx_+30,1250),(sx_-18,1245)],fill=c,outline=GR)
+        d.rectangle([sx_-22,1155,sx_+22,1172],fill=(245,245,245))
     # window
-    d.rectangle([90,560,380,820],outline=GR,width=4); d.line([(235,560),(235,820)],fill=GR,width=3); d.line([(90,690),(380,690)],fill=GR,width=3)
+    d.rectangle([90,560,380,820],fill=(44,58,96),outline=GR,width=6)
+    for i in range(28):
+        sx_=90+(i*53)%290; sy_=560+((i*97+T*60*(1+i%3))%260); d.ellipse([sx_-4,sy_-4,sx_+4,sy_+4],fill=(240,244,255)); d.line([(235,560),(235,820)],fill=GR,width=3); d.line([(90,690),(380,690)],fill=GR,width=3)
     # tree (green, coloured prop)
-    tx=950;
+    tx=880;
     for k,(w,y) in enumerate([(130,1000),(170,1150),(210,1310)]):
         d.polygon([(tx,y-200),(tx-w,y),(tx+w,y)],fill=(62,128,74),outline=INK)
     d.rectangle([tx-22,1310,tx+22,FLOOR],fill=(120,80,50),outline=INK)
@@ -47,7 +78,12 @@ def stick(d,x,t,who,talk,look,pose,blown=0):
     sh=(x,sh[1]+br)
     hy=sh[1]-95
     # legs
-    limb(d,hip,(x-60,FLOOR),(x-30,FLOOR-150)); limb(d,hip,(x+60,FLOOR),(x+32,FLOOR-150))
+    ph=WALK.get(who,0)
+    if ph:
+        a=math.sin(ph)*70; lift=max(0,math.sin(ph))*40; lift2=max(0,-math.sin(ph))*40
+        limb(d,hip,(x+a,FLOOR-lift),(x+a*.4+20,FLOOR-150)); limb(d,hip,(x-a,FLOOR-lift2),(x-a*.4+20,FLOOR-150))
+    else:
+        limb(d,hip,(x-60,FLOOR),(x-30,FLOOR-150)); limb(d,hip,(x+60,FLOOR),(x+32,FLOOR-150))
     limb(d,hip,sh,(x+3,(hip[1]+sh[1])/2))
     # arms per pose
     if pose=='hold':      # santa holding gift in front
@@ -115,13 +151,13 @@ def caption(img,t,cx):
     d.text((W/2-tw/2,1640),txt,font=f,fill=col,stroke_width=10,stroke_fill=INK)
 # timeline keys
 L=TL; T_OPEN=L[1]['e']+.25; T_BLOW=L[4]['e']-.15
-os.makedirs('xmas/frames',exist_ok=True)
+os.makedirs('xmas/frames',exist_ok=True); WALK={}
 camx,camz=W/2,1.0
 part=[(rng.uniform(-1,1),rng.uniform(-1.6,-.4),tuple(int(c) for c in rng.choice([[210,40,40],[40,90,200],[240,196,40],[62,128,74]]))) for _ in range(40)]
 for fi in range(N):
-    t=fi/FPS; sp=speaker(t)
-    img=Image.new('RGB',(W,H)); img.paste(BGI)
-    d=ImageDraw.Draw(img); room(d)
+    t=fi/FPS; sp=speaker(t); WALK['guy']=t*11 if t<1.1 else 0
+    T=t; globals()['T']=t
+    big=BGB.copy(); d=SD(big); room(d)
     tg=env(t)
     gt=tg if sp=='guy' else 0; st=tg if sp=='santa' else 0
     openp=ease((t-T_OPEN)/.5); billp=ease((t-T_OPEN-.35)/.9)
@@ -131,7 +167,7 @@ for fi in range(N):
     else: gp,spz='headhands','belly'
     blown=1 if t>T_BLOW else 0
     # anticipation shake before blow
-    sx=GUY_X+(math.sin(t*70)*6*ease((t-L[4]['s'])/1.0) if L[4]['s']<t<T_BLOW else 0)
+    sx=walk_x(t)+(math.sin(t*70)*6*ease((t-L[4]['s'])/1.0) if L[4]['s']<t<T_BLOW else 0)
     stick(d,SAN_X,t,'santa',st,-1,spz)
     if spz=='hold' or t<T_OPEN+.6: gift(d,SAN_X-150 if spz=='hold' else 560,FLOOR-430 if spz=='hold' else FLOOR-70,openp)
     hy=stick(d,sx,t,'guy',gt,1,gp,blown)
@@ -146,6 +182,26 @@ for fi in range(N):
             ox,oy=sx+math.cos(a)*r*.6,hy-k*120+math.sin(a)*r*.4
             g=int(120+min(1,k)*90); d.ellipse([ox-55-k*30,oy-55-k*30,ox+55+k*30,oy+55+k*30],fill=(g,g,g),outline=INK,width=4)
         d.line([(sx,hy+95-9),(sx,hy+60)],fill=INK,width=9)  # neck stub
+    img=big.resize((W,H),Image.LANCZOS)
+    # contact shadows (multiply)
+    sh=Image.new('L',(W,H),0); sd=ImageDraw.Draw(sh)
+    for cx in (sx,SAN_X): sd.ellipse([cx-110,FLOOR-14,cx+110,FLOOR+18],fill=90)
+    sd.ellipse([800,FLOOR-14,960,FLOOR+18],fill=90)
+    sh=sh.filter(ImageFilter.GaussianBlur(14)); a=np.asarray(img,np.float32)*(1-np.asarray(sh,np.float32)[...,None]/255*.55)
+    # glow: fire + tree lights, flicker
+    gl=Image.new('RGB',(W,H)); gd=ImageDraw.Draw(gl)
+    fl=.75+.25*math.sin(t*13)*math.sin(t*7.3)
+    for j in range(5):
+        fx=490+j*35; fh=(60+25*math.sin(t*9+j*2))*fl
+        gd.polygon([(fx-20,FLOOR),(fx+20,FLOOR),(fx+4,FLOOR-fh)],fill=(255,150,40))
+    flame=np.asarray(gl,np.float32)
+    gd.ellipse([400,1200,720,1560],fill=(int(150*fl),70,10))
+    for i,(bx,by) in enumerate([(840,990),(925,1060),(830,1150),(950,1200),(800,1280),(900,1300),(860,1100)]):
+        on=.5+.5*math.sin(t*3+i*1.7); c=[(255,80,60),(80,160,255),(255,210,80)][i%3]
+        gd.ellipse([bx-9,by-9,bx+9,by+9],fill=tuple(int(v*on) for v in c))
+    g=np.asarray(gl.filter(ImageFilter.GaussianBlur(28)),np.float32)
+    a=a+g*.55+flame*.9; a=a*(.92+.08*np.asarray(VIG)) ; a=a*np.asarray(VIG)**.5
+    img=Image.fromarray(np.clip(a,0,255).astype(np.uint8))
     # camera: follow speaker, punch in at blow
     tx={'guy':GUY_X+120,'santa':SAN_X-120}.get(sp,W/2)
     tz=1.18 if sp else 1.05
@@ -155,7 +211,7 @@ for fi in range(N):
     shake=(rng.normal(0,10) if blown and t-T_BLOW<.35 else 0)
     cw,ch=W/camz,H/camz; cy=FLOOR-480
     x0=min(max(camx-cw/2+shake,0),W-cw); y0=min(max(cy-ch*.5+shake,0),H-ch)
-    img=img.crop((int(x0),int(y0),int(x0+cw),int(y0+ch))).resize((W,H),Image.BICUBIC)
+    img=img.crop((int(x0),int(y0),int(x0+cw),int(y0+ch))).resize((W,H),Image.LANCZOS)
     caption(img,t,W/2)
     img.save(f'xmas/frames/{fi:05d}.jpg',quality=90)
 print('frames',N,'blow',T_BLOW,'open',T_OPEN)
