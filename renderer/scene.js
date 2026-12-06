@@ -8405,11 +8405,13 @@ function brBird() { const M = brMats(), root = new THREE.Group(), legs = [];
   for (let i = 0; i < 4; i++) { const cb = new THREE.Mesh(BR_SPH, M.red); cb.scale.set(.006, .011 + .004 * Math.sin(i * 1.3 + 1), .01); cb.position.set(0, .04 + .002 * (i % 2), .024 - i * .013); head.add(cb); } // small single comb
   [-1, 1].forEach(s => { const wt = new THREE.Mesh(BR_SPH, M.red); wt.scale.set(.007, .012, .008); wt.position.set(s * .006, -.032, .045); head.add(wt); });
   const beak = new THREE.Mesh(BR_CONE, M.beak); beak.scale.set(.011, .028, .009); beak.rotation.x = Math.PI / 2 + .25; beak.position.set(0, -.004, .058); head.add(beak);
+  const beak2 = new THREE.Mesh(BR_CONE, M.beak); beak2.scale.set(.009, .022, .006); beak2.rotation.x = Math.PI / 2 + .3; beak2.position.set(0, -.009, .054); head.add(beak2);   // lower mandible (pant gape)
+  const mouth = new THREE.Mesh(BR_SPH, M.red); mouth.scale.set(.007, .004, .014); mouth.position.set(0, -.008, .05); mouth.visible = false; head.add(mouth);
   const eyes = [-1, 1].map(s => { const e = new THREE.Mesh(BR_SPH, M.eye); e.scale.setScalar(.0075); e.position.set(s * .033, .008, .022); head.add(e); return e; });
   const lids = [-1, 1].map(s => { const e = new THREE.Mesh(BR_SPH, M.lid); e.scale.setScalar(.0088); e.position.set(s * .033, .009, .022); e.visible = false; head.add(e); return e; });
   const sh = contactShadow(.13, .19, .42); root.add(sh); sh.position.y = .006;
   root.traverse(m => { if (m.isMesh && m !== sh) { m.castShadow = true; m.receiveShadow = true; } });
-  return { root, legs, bodyG, body, wings, tail, nk, head, eyes, lids }; }
+  return { root, legs, bodyG, body, wings, tail, nk, head, eyes, lids, beak, beak2, mouth }; }
 // two-circle packing: each bird = two discs of radius R, HL ahead of and behind its centre along its heading
 function brLayout(n, A, seed, o = {}) { const r = rng(seed), m = o.margin ?? .15, x0 = A[0] + m, x1 = A[1] - m, z0 = A[2] + m, z1 = A[3] - m, R = o.r ?? .1, HL = .07, av = o.avoid || [];
   const P = Array.from({ length: n }, () => ({ x: lerp(x0, x1, r()), z: lerp(z0, z1, r()), y: (o.yaw ?? 0) + (r() - .5) * (o.spread ?? 3) }));
@@ -8443,7 +8445,9 @@ function brFlock(p = {}) { const g = new THREE.Group(), n = p.n || 12, A = p.are
     if (f < .55) return { x: a[0], z: a[1], dist, yaw: yawPrev, sp: 0 };
     const u = (f - .55) / .45, e = trapE(u, .25), L = Math.hypot(c[0] - a[0], c[1] - a[1]);
     return { x: lerp(a[0], c[0], e), z: lerp(a[1], c[1], e), dist: dist + L * e, yaw: lerp(yawPrev, angTo(yawPrev, yawN), sEase(u / .3)), sp: L / (b.per * .45) * trapV(u, .25) }; };
-  const pose = (mode, t, b) => { const o = { nk: 0, pitch: 0, drop: 0, leg: 1, hry: 0, lid: 0, wing: 0, br: 0 };
+  const pose = (mode, t, b) => { const o = { nk: 0, pitch: 0, drop: 0, leg: 1, hry: 0, lid: 0, wing: 0, br: 0, gape: 0 };
+    if (mode === 'pant') { const per = 1.6, k = Math.floor((t + b.ph) / per), f = fr01((t + b.ph) / per);   // heat stress: head up, beak open, fast shallow breaths, wings held off the body
+      o.hry = lerp((hr(k, b.i) - .5) * .6, (hr(k + 1, b.i) - .5) * .6, clamp((f - .8) / .15)); o.nk = -.18; o.gape = .75 + .25 * Math.sin(t * 15 + b.ph); o.br = .045 * Math.sin(t * 15 + b.ph); o.wing = .75; o.drop = .02; }
     if (mode === 'idle' || mode === 'peck') { const per = .8, k = Math.floor((t + b.ph) / per), f = fr01((t + b.ph) / per);
       o.hry = lerp((hr(k, b.i) - .5) * 1.3, (hr(k + 1, b.i) - .5) * 1.3, clamp((f - .8) / .12)); o.nk = lerp((hr(k, b.i + 9) - .5) * .3, (hr(k + 1, b.i + 9) - .5) * .3, clamp((f - .8) / .12)); }
     if (mode === 'peck' || mode === 'idle') { const per = b.pk * (mode === 'idle' ? 2.6 : 1), ph = (t + b.ph * .7) / per, kk = Math.floor(ph), f = fr01(ph), on = mode === 'peck' || kk % 3 === 1;
@@ -8469,6 +8473,7 @@ function brFlock(p = {}) { const g = new THREE.Group(), n = p.n || 12, A = p.are
       b.nk.rotation.set(P.nk, 0, 0); b.head.rotation.set(-P.nk * .35, P.hry, 0, 'YXZ'); b.head.position.set(0, .115 + .025 * clamp(P.nk / 1.9) - .03 * P.lid, .035 + .02 * clamp(P.nk / 1.9));
       b.eyes.forEach(e => { e.visible = P.lid < .5; }); b.lids.forEach(e => { e.visible = P.lid >= .5; });
       b.wings.forEach(w2 => { w2.m.rotation.z = -w2.s * (.12 + .25 * P.wing); });
+      b.beak2.rotation.x = Math.PI / 2 + .3 + .55 * P.gape; b.beak.rotation.x = Math.PI / 2 + .25 - .2 * P.gape; b.mouth.visible = P.gape > .2;
       b.tail.rotation.x = -.6 + .3 * P.wing; }
     if (p.link) LINK[p.link] = { birds: birds.map(b => b.root.position.clone()) }; };
   return g; }
@@ -8599,6 +8604,84 @@ function brHaze(p = {}) { const g = new THREE.Group(), [x0, x1, z0, z1] = p.area
     stinks.forEach(s => { const f = fr01(t * .35 + s.ph); s.s.position.set(s.x, y1 + .05 + f * .35, s.z); s.s.scale.set(.07, .26, 1); s.s.material.opacity = sm * .85 * Math.sin(Math.PI * f); }); };
   return g; }
 Object.assign(ASSETS, { br_flock: brFlock, br_pen: brPen, br_litter: brLitter, br_trough: brTrough, br_sack: brSack, br_heap: brHeap, br_scoop: brScoop, br_vent: brVent, br_haze: brHaze });
+// ---- Poultry cooling pack (2026-12-06): a small tunnel-ventilated broiler house, cutaway front.
+// pc_house : long house along x (w x d, wall h), whitewashed block walls, open front with a low kerb, back-slope steel roof only (cutaway),
+//            back-wall windows with top-hung shutters (openK), right end wall holes for fans (fans: [z...]), left end wall hole for the pad.
+// pc_fan   : 50-inch galvanised box exhaust fan in a wall hole, axis along x, room side = -x * side; speedK rev/s (integrated), shutter louvres open with speed.
+// pc_pad   : evaporative cooling pad (cellulose honeycomb) along z, wetK darkens it, waterK runs a trickle down its face from the top pipe.
+// pc_air   : airflow streaks along x from x0 to x1 (speedK m/s integrated, alphaK), colour hot->cool by coolK (cooled near the pad), heatK adds rising shimmer.
+// pc_sensor: wall temperature / humidity box with a blinking LED; wire polylines to fans and pad, signal dots run along them (activeK).
+function pcIntegrate(keys, t, d = 0) { let a = 0; const dt = .05; for (let u = 0; u < t; u += dt) a += kv(keys, u, d) * Math.min(dt, t - u); return a; }
+function pcMetal() { return SPR.pcMetal ||= std('#b9bec2', { r: .38, m: .7 }); }
+function pcRoofTex() { return SPR.pcRoof ||= canvasT(128, 128, (c, w, h) => { for (let x = 0; x < w; x++) { const v = 150 + 55 * Math.sin(x / w * Math.PI * 8) ** 2; c.fillStyle = `rgb(${v},${v + 3},${v + 6})`; c.fillRect(x, 0, 1, h); }
+  const r = rng(41); for (let i = 0; i < 300; i++) { c.fillStyle = `rgba(90,80,70,${r() * .08})`; c.fillRect(r() * w, r() * h, 2 + r() * 6, 1 + r() * 3); } }, [1, 1]); }
+function pcHouse(p = {}) { const g = new THREE.Group(), W = p.w || 9, D = p.d || 3.2, H = p.h || 2.4, T = p.t || .2, x0 = -W / 2, x1 = W / 2, zb = -D / 2, zf = D / 2;
+  const ct = concreteTex().clone(); ct.wrapS = ct.wrapT = THREE.RepeatWrapping; ct.needsUpdate = true; const lime = new THREE.MeshStandardMaterial({ map: ct, color: col('#fbf8f1'), roughness: .92 }), out = new THREE.MeshStandardMaterial({ map: ct, color: col('#e6dfcf'), roughness: .95 });
+  const mats = inner => [0, 1, 2, 3, 4, 5].map(i => i === inner ? lime : out), su = .6;
+  const wins = (p.wins || [-2.6, 0, 2.6]).map(x => [x - .5, x + .5, 1.1, 1.8]);
+  holedWall(g, 'x', x0, x1, 0, H, zb, zb + T, wins, mats(4), su);                                                  // back wall, windows
+  const pad = p.pad || [zb + T + .25, zf - .35, .25, 1.85]; holedWall(g, 'z', zb, zf, 0, H, x0, x0 + T, [pad], mats(0), su);   // left end: pad opening
+  const fh = (p.fans || [-.75, .75]).map(z => [z - .58, z + .58, .55, 1.71]); holedWall(g, 'z', zb, zf, 0, H, x1 - T, x1, fh, mats(1), su);   // right end: fan holes
+  wbox(g, x0, x1, 0, .45, zf - .12, zf, mats(5), su);                                                              // low front kerb (cutaway)
+  const shut = wins.map(([a, b, y0, y1]) => { const hg = new THREE.Group(); hg.position.set((a + b) / 2, y1 + .02, zb + T + .01); g.add(hg);
+    for (let i = 0; i < 3; i++) hg.add(woodBox([b - a + .06, (y1 - y0 + .04) / 3 - .006, .025], 0, ['#8a6c4c', '#7d6145', '#93745a'][i], [0, -(i + .5) * (y1 - y0 + .04) / 3, .013])); return hg; });
+  const roofM = new THREE.MeshStandardMaterial({ map: pcRoofTex(), metalness: .55, roughness: .45, side: THREE.DoubleSide }); roofM.map = roofM.map.clone(); roofM.map.needsUpdate = true; roofM.map.repeat.set(W / 1.2, 1);
+  const rise = .9, run = D / 2 + .3, L = Math.hypot(rise, run), roof = box(W + .4, .04, L, roofM); roof.position.set(0, H + rise / 2, zb - .3 + run / 2); roof.rotation.x = Math.atan2(rise, run); g.add(roof);
+  for (let i = 0; i <= 6; i++) { const x = lerp(x0 + .1, x1 - .1, i / 6), tr = woodBox([.08, .12, L], 2, '#7a5c3c', [x, H + rise / 2 - .08, zb - .3 + run / 2]); tr.rotation.x = roof.rotation.x; g.add(tr); }
+  [x0 + T / 2, x1 - T / 2].forEach(x => { const gb = new THREE.Shape([new THREE.Vector2(-D / 2, 0), new THREE.Vector2(0, rise), new THREE.Vector2(0, 0)]);   // back half gable fill
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(gb, { depth: T, bevelEnabled: false }), out); m.rotation.y = Math.PI / 2; m.position.set(x - T / 2, H, 0); g.add(m); });
+  g.userData.tick = t => { const o = sEase(kv(p.openK, t, 0)); shut.forEach(h => { h.rotation.x = -1.25 * o; }); };
+  return shadowed(g); }
+function pcFan(p = {}) { const g = new THREE.Group(), s = p.side ?? 1, M = pcMetal(), S = 1.16, dark = std('#2b2e31', { r: .6, m: .4 });
+  const frame = new THREE.Group(); g.add(frame);
+  [[0, S / 2, 0, .45, .04, S], [0, -S / 2, 0, .45, .04, S], [0, 0, S / 2, .45, S, .04], [0, 0, -S / 2, .45, S, .04]].forEach(([x, y, z, a, b, c]) => { const m = box(a, b, c, M); m.position.set(x, y, z); frame.add(m); });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.53, .035, 8, 40), M); ring.rotation.y = Math.PI / 2; frame.add(ring);
+  const hub = new THREE.Group(); g.add(hub); const hb = cyl(.07, .07, .12, dark, 16); hb.rotation.z = Math.PI / 2; hub.add(hb);
+  for (let i = 0; i < 3; i++) { const bl = box(.012, .48, .2, M); bl.position.y = .27; const arm = new THREE.Group(); arm.rotation.x = i * 2 * Math.PI / 3; bl.rotation.y = .35; arm.add(bl); hub.add(arm); }
+  const blur = new THREE.Mesh(new THREE.CircleGeometry(.52, 40), new THREE.MeshBasicMaterial({ color: col('#9aa0a5'), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); blur.rotation.y = Math.PI / 2; g.add(blur);
+  for (let i = -4; i <= 4; i++) { const w = cyl(.006, .006, S - .1, M, 5); w.position.set(-s * .2, 0, i * .12); g.add(w); }                    // guard on the room side
+  const lv = Array.from({ length: 8 }, (_, i) => { const l = box(.01, .14, S - .06, M); l.position.set(s * .24, S / 2 - .08 - i * .143, 0); g.add(l); return l; });   // outside louvres
+  const motor = cyl(.09, .09, .2, dark, 14); motor.rotation.z = Math.PI / 2; motor.position.x = s * .14; g.add(motor);
+  g.userData.tick = t => { const sp = kv(p.speedK, t, 0), a = pcIntegrate(p.speedK, t) * 2 * Math.PI; hub.rotation.x = a * s;
+    blur.material.opacity = clamp((sp - 2) / 6) * .45; const op = clamp(sp / 3); lv.forEach(l => { l.rotation.z = -s * op * 1.2; l.position.x = s * (.24 + .05 * op); }); };
+  return shadowed(g); }
+function pcPadTex() { return SPR.pcPad ||= canvasT(256, 256, (c, w, h) => { c.fillStyle = '#d0ad74'; c.fillRect(0, 0, w, h); c.lineWidth = 3;
+  for (let i = -16; i < 32; i++) { c.strokeStyle = 'rgba(110,78,40,.55)'; c.beginPath(); c.moveTo(i * 16, 0); c.lineTo(i * 16 + h * .7, h); c.stroke(); c.strokeStyle = 'rgba(90,62,30,.45)'; c.beginPath(); c.moveTo(i * 16 + 8, 0); c.lineTo(i * 16 + 8 - h * .7, h); c.stroke(); } }, [1, 1]); }
+function pcPad(p = {}) { const g = new THREE.Group(), L = p.len || 2.4, H = p.h || 1.6, M = pcMetal();
+  const tex = pcPadTex().clone(); tex.needsUpdate = true; tex.repeat.set(L / .5, H / .5); const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .9 });
+  const pad = box(.15, H, L, mat); pad.position.y = H / 2; g.add(pad);
+  const pipe = cyl(.035, .035, L + .1, std('#e8e8e2', { r: .5 }), 12); pipe.rotation.x = Math.PI / 2; pipe.position.set(0, H + .05, 0); g.add(pipe);
+  const gut = box(.2, .06, L + .1, M); gut.position.set(0, .03, 0); g.add(gut);
+  const sm = new THREE.SpriteMaterial({ map: dotTex(), color: col('#cfefff'), transparent: true, depthWrite: false, opacity: 0 });
+  const drops = Array.from({ length: 40 }, (_, i) => { const d = new THREE.Sprite(sm); d.scale.set(.025, .06, 1); g.add(d); return { d, z: (hr(i, 2) - .5) * L * .95, ph: hr(i, 5) }; });
+  const dry = col('#d0ad74'), wet = col('#7d5c36');
+  g.userData.tick = t => { const w = clamp(kv(p.wetK, t, 0)), wa = clamp(kv(p.waterK, t, 0)); mat.color.copy(new THREE.Color(1, 1, 1).lerp(new THREE.Color(.58, .55, .5), w)); mat.roughness = .9 - .4 * w;
+    sm.opacity = wa * .9; drops.forEach(o => { const f = fr01(t * .8 + o.ph); o.d.position.set(.09, H - f * H, o.z); }); };
+  return shadowed(g); }
+function pcAir(p = {}) { const g = new THREE.Group(), x0 = p.x0 ?? -4, x1 = p.x1 ?? 4, [y0, y1] = p.y || [.3, 1.8], [z0, z1] = p.z || [-1.2, 1.2], n = p.n || 34;
+  const hot = col(p.hot || '#ff9d4a'), cool = col(p.cool || '#7fd0ff');
+  const ws = Array.from({ length: n }, (_, i) => { const m = new THREE.SpriteMaterial({ map: pgWispTex(), transparent: true, depthWrite: false, opacity: 0, color: hot.clone() }), s = new THREE.Sprite(m); g.add(s);
+    return { s, m, y: lerp(y0, y1, hr(i, 11)), z: lerp(z0, z1, hr(i, 12)), ph: hr(i, 13) }; });
+  const hm = new THREE.SpriteMaterial({ map: pgPuffTex(), transparent: true, depthWrite: false, opacity: 0, color: col('#ffb27a') });
+  const heat = Array.from({ length: 10 }, (_, i) => { const s = new THREE.Sprite(hm); g.add(s); return { s, x: lerp(x0, x1, hr(i, 21)), z: lerp(z0, z1, hr(i, 22)), ph: hr(i, 23) }; });
+  g.userData.tick = t => { const d = pcIntegrate(p.speedK, t, 0), sp = kv(p.speedK, t, 0), al = clamp(kv(p.alphaK, t, 0)), ck = clamp(kv(p.coolK, t, 0)), Lx = x1 - x0;
+    ws.forEach(w => { const u = fr01(w.ph + (d + .15 * t) / Lx), x = x0 + u * Lx; w.s.position.set(x, w.y + .04 * Math.sin(t * 1.3 + w.ph * 9), w.z); w.s.scale.set(.6 + .4 * clamp(sp / 2), .12, 1);
+      w.m.opacity = al * .95 * Math.sin(Math.PI * u); w.m.color.copy(hot).lerp(cool, ck * (1 - .4 * u)); });
+    const hk = clamp(kv(p.heatK, t, 0)); hm.opacity = hk * .28; heat.forEach(h => { const f = fr01(t * .25 + h.ph); h.s.position.set(h.x, .2 + f * 1.8, h.z); const s = .6 + .3 * f; h.s.scale.set(s, s, 1); }); };
+  return g; }
+function pcSensor(p = {}) { const g = new THREE.Group(), dev = new THREE.Group(); dev.rotation.y = p.rotY ?? 0; g.add(dev); const body = box(.05, .2, .14, std('#f2f2ee', { r: .4 })); dev.add(body);
+  const grille = cyl(.035, .035, .012, std('#8d9297', { r: .5 }), 16); grille.rotation.z = Math.PI / 2; grille.position.set(.03, -.04, 0); dev.add(grille);
+  const scr = box(.006, .05, .09, std('#1c3d52', { r: .2, extra: { emissive: col('#2a7fb0'), emissiveIntensity: .5 } })); scr.position.set(.028, .05, 0); dev.add(scr);
+  const led = new THREE.Mesh(new THREE.SphereGeometry(.012, 10, 8), new THREE.MeshBasicMaterial({ color: col('#3cff6a') })); led.position.set(.03, -.085, .045); dev.add(led);
+  const wm = std('#2c2c2c', { r: .6 }), base = new THREE.Vector3(...(p.pos || [0, 0, 0]));
+  const sdm = new THREE.SpriteMaterial({ map: dotTex(), color: col('#7dffb0'), transparent: true, depthWrite: false, opacity: 0 });
+  const wires = (p.wires || []).map((pts, wi) => { const P = pts.map(q => new THREE.Vector3(...q).sub(base)); let len = 0; const seg = [];
+    for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], l = a.distanceTo(b); const c = cyl(.008, .008, l, wm, 5); c.position.copy(a).add(b).multiplyScalar(.5); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); g.add(c); seg.push([a, b, len, l]); len += l; }
+    const dots = Array.from({ length: Math.max(2, Math.round(len / .8)) }, () => { const s = new THREE.Sprite(sdm); s.scale.setScalar(.09); g.add(s); return s; }); return { seg, len, dots, wi }; });
+  g.userData.tick = t => { const a = clamp(kv(p.activeK, t, 0)); led.visible = fr01(t * 1.2) < .5 || a > .5; sdm.opacity = a;
+    wires.forEach(w => w.dots.forEach((s, k) => { const d = fr01(t * .5 + k / w.dots.length) * w.len; const sg = w.seg.find(q => d >= q[2] && d <= q[2] + q[3]) || w.seg[w.seg.length - 1]; s.position.copy(sg[0]).lerp(sg[1], clamp((d - sg[2]) / sg[3])); })); };
+  return shadowed(g); }
+Object.assign(ASSETS, { pc_house: pcHouse, pc_fan: pcFan, pc_pad: pcPad, pc_air: pcAir, pc_sensor: pcSensor });
 
 // ================= Cabbage pack (2026-11-28, plans/cabbage_cold.mjs) =================
 // Real sizes (green cabbage, Brassica oleracea var. capitata): mature head 0.2-0.25 m across, wrapper leaves 0.3-0.4 m long and nearly as

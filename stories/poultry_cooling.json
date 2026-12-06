@@ -1,0 +1,1 @@
+{ "title": "تبريد عنبر الفراخ", "plan": "plans/poultry_cooling.mjs", "note": "directed plan (pc_* renderer pack); run.mjs --plan" }

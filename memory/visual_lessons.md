@@ -403,3 +403,6 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** the new goat legs were thin with darkened cannons (coat x .78), so they read as black sticks under a round body; a 3 cm dorsal stripe read as a lump on the back. **Fix:** upper leg r .05/.03, cannons coat x .92, stripe r .022 flattened to .2.
 - Works: walker flow keys (steady pace through track waypoints), stride scaled to the walker height, flock overlap checked with a key-sampling script (min centre gaps >= .55 m side by side, fences >= .39 m at the gates), every beat bright.
 - Source: runs/goat_path/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## 2026-12-06 poultry_cooling
+- Mistake: in the preview most shots were walls filling the frame (camera dist 1.2-3 m on a 9 m house, targets at 1.4 m). Fix: dist >= 4.5 m for the house, targets under 1 m, close-ups only on birds. The village limeTex shows brown mud blotches; on a modern block house use concreteTex tinted white. Source: runs/poultry_cooling/sheet_preview.jpg; real tunnel-ventilated broiler houses have smooth white block or panel walls.
