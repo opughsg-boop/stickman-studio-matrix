@@ -1,0 +1,32 @@
+[
+ {
+  "who": "guy",
+  "text": "Dear Santa... this year, I want something that'll blow my mind.",
+  "s": 0.4,
+  "e": 3.7706666666666666
+ },
+ {
+  "who": "santa",
+  "text": "Say less.",
+  "s": 4.320666666666667,
+  "e": 5.152666666666667
+ },
+ {
+  "who": "guy",
+  "text": "Wait... is this... my credit card bill?",
+  "s": 6.752666666666666,
+  "e": 9.014
+ },
+ {
+  "who": "santa",
+  "text": "From Black Friday. Ho, ho, ho.",
+  "s": 9.564,
+  "e": 12.252
+ },
+ {
+  "who": "guy",
+  "text": "Mind... blown.",
+  "s": 12.802,
+  "e": 13.868666666666666
+ }
+]
