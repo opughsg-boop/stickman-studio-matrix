@@ -120,3 +120,4 @@
 {"run": "cheese_kitchen", "time": "2026-12-04 20:08", "score": 96, "issues": 2, "codes": ["beat_too_short"]}
 {"run": "poultry_cooling", "time": "2026-12-06 01:06", "score": 94, "issues": 3, "codes": ["beat_too_short", "loudness"]}
 {"run": "cattle_barn", "time": "2026-12-06 02:00", "score": 76, "issues": 12, "codes": ["beat_too_short"]}
+{"run": "village_school", "time": "2026-12-06 02:33", "score": 100, "issues": 0, "codes": []}
