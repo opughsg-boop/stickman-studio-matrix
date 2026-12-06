@@ -438,6 +438,78 @@
     return g;
   }
 
+
+  // a goat (adult or kid), side profile facing +x; userData.goat.anim(t, o) moves head, jaw, ears, tail, legs
+  function goat(o) {
+    o = Object.assign({ color: "#f2ede2", color2: null, horns: true, beard: true, kid: false, seed: 1 }, o || {});
+    const g = new T.Group(), k = o.kid ? 0.62 : 1, bodyM = toon(o.color), hm = toon(o.color2 || o.color), legM = toon(o.color2 || o.color);
+    const hoof = toon("#3a2c22"), hornM = toon("#bfae8e"), ink = toon("#1d1512"), pink = toon("#d98f8a");
+    const rig = new T.Group(); rig.scale.setScalar(k); g.add(rig);
+    const body = mesh(new T.SphereGeometry(0.5, 22, 16), bodyM, { p: [0, 0.6, 0], s: [0.86, 0.5, 0.46] }); rig.add(body);
+    rig.add(mesh(new T.SphereGeometry(0.5, 16, 12), bodyM, { p: [-0.24, 0.62, 0], s: [0.46, 0.46, 0.44] }));
+    rig.add(mesh(new T.SphereGeometry(0.5, 16, 12), bodyM, { p: [0.24, 0.62, 0], s: [0.4, 0.46, 0.4] }));
+    const legs = [];
+    for (const [x, z] of [[0.25, 0.12], [0.25, -0.12], [-0.26, 0.12], [-0.26, -0.12]]) {
+      const L = new T.Group(); L.position.set(x, 0.48, z);
+      L.add(cyl(0.065, 0.045, 0.44, 8, legM, [0, -0.2, 0])); L.add(cyl(0.045, 0.052, 0.06, 8, hoof, [0, -0.45, 0]));
+      rig.add(L); legs.push(L);
+    }
+    const neck = cyl(0.11, 0.16, 0.32, 10, bodyM, [0.38, 0.8, 0]); neck.rotation.z = -0.7; rig.add(neck);
+    const head = new T.Group(); head.position.set(0.48, 0.92, 0); rig.add(head);
+    head.add(mesh(new T.SphereGeometry(0.5, 18, 14), hm, { p: [0.03, 0, 0], s: [0.26, 0.21, 0.19] }));
+    const muz = mesh(new T.SphereGeometry(0.5, 16, 12), hm, { p: [0.16, -0.07, 0], s: [0.22, 0.13, 0.13] }); muz.rotation.z = -0.45; head.add(muz);
+    head.add(mesh(new T.SphereGeometry(0.018, 8, 6), ink, { p: [0.26, -0.12, 0.03] }));
+    head.add(mesh(new T.SphereGeometry(0.018, 8, 6), ink, { p: [0.26, -0.12, -0.03] }));
+    const jaw = new T.Group(); jaw.position.set(0.08, -0.13, 0); head.add(jaw);
+    jaw.add(mesh(new T.BoxGeometry(0.15, 0.035, 0.07), hm, { p: [0.08, -0.01, 0], r: [0, 0, -0.45] }));
+    jaw.add(mesh(new T.BoxGeometry(0.1, 0.02, 0.06), pink, { p: [0.07, 0.012, 0] }));
+    if (o.beard && !o.kid) { const b = mesh(new T.ConeGeometry(0.035, 0.14, 8), hm, { p: [0.05, -0.08, 0], r: [0, 0, Math.PI - 0.2] }); jaw.add(b); }
+    for (const z of [1, -1]) {
+      const e = new T.Group(); e.add(mesh(new T.SphereGeometry(0.042, 12, 8), toon("#f3e3a0"), { p: [0, 0, 0], s: [1, 1, 0.5] }));
+      e.add(mesh(new T.SphereGeometry(0.024, 10, 8), ink, { p: [0.01, 0, 0.018], s: [1.5, 0.7, 1] }));
+      e.add(mesh(new T.SphereGeometry(0.008, 6, 4), toon("#ffffff"), { p: [0.02, 0.01, 0.035] }));
+      e.position.set(0.07, 0.04, z * 0.082); e.rotation.y = z > 0 ? 0 : Math.PI; e.scale.z = z; head.add(e);
+    }
+    const earM = toon("#" + new T.Color(o.color2 || o.color).multiplyScalar(0.72).getHexString());
+    const ears = [];
+    for (const z of [1, -1]) {
+      const E = new T.Group(); E.position.set(-0.03, 0.04, z * 0.09);
+      E.add(mesh(new T.SphereGeometry(0.5, 12, 8), earM, { p: [0.0, -0.12, z * 0.035], s: [0.12, 0.28, 0.04] }));
+      E.rotation.x = -z * 0.5; head.add(E); ears.push(E);
+    }
+    if (o.horns) for (const z of [1, -1]) { const h = mesh(new T.ConeGeometry(0.03, o.kid ? 0.07 : 0.2, 8), hornM, { p: [-0.06, 0.12, z * 0.045], r: [z * 0.15, 0, 0.9] }); head.add(h); }
+    const tail = new T.Group(); tail.position.set(-0.46, 0.76, 0); rig.add(tail);
+    tail.add(mesh(new T.ConeGeometry(0.035, 0.13, 8), bodyM, { p: [0, 0.06, 0], r: [0, 0, 0.5] }));
+    const ph = (o.seed * 1.37) % 6.28;
+    g.userData.goat = { anim(t, a) {
+      a = a || {};
+      const br = 1 + 0.02 * Math.sin(t * 3.1 + ph); body.scale.y = 0.44 * br;
+      const wag = Math.max(0, Math.sin(t * 0.9 + ph)) ** 6; tail.rotation.z = 0.5 * Math.sin(t * 22) * wag + 0.2;
+      const flick = Math.max(0, Math.sin(t * 0.7 + ph * 2)) ** 12; ears.forEach((E, i) => { E.rotation.x = (i ? 1 : -1) * (0.5 + 0.25 * flick * Math.sin(t * 30)); E.rotation.z = 0.15 * flick; });
+      let pitch = 0.04 * Math.sin(t * 1.3 + ph), open = 0.06 * Math.max(0, Math.sin(t * 5 + ph)) * (a.chew ? 1 : 0);
+      if (a.graze) { pitch = -0.95 + 0.05 * Math.sin(t * 4 + ph); open = 0.15 * Math.max(0, Math.sin(t * 6)); }
+      if (a.bleat > 0) { const b = a.bleat; pitch += 0.45 * b; open = 0.55 * b * (0.8 + 0.2 * Math.sin(t * 40)); head.position.y = 0.92 + 0.01 * Math.sin(t * 45) * b; } else head.position.y = 0.92;
+      head.rotation.z = pitch; jaw.rotation.z = -open;
+      const w = a.walk || 0; legs.forEach((L, i) => { L.rotation.z = w ? 0.45 * Math.sin(t * 9 + (i === 0 || i === 3 ? 0 : Math.PI)) : 0; });
+      rig.position.y = w ? 0.02 * Math.abs(Math.sin(t * 9)) : 0;
+    } };
+    return g;
+  }
+  function fence(len, o) {
+    o = o || {}; const g = new T.Group(), wm = toon(o.color || "#8a6440"), n = Math.max(2, Math.round(len / 1.2) + 1);
+    for (let i = 0; i < n; i++) g.add(cyl(0.05, 0.06, 1.1, 6, wm, [-len / 2 + (i * len) / (n - 1), 0.55, 0]));
+    for (const y of [0.4, 0.85]) g.add(box(len, 0.07, 0.04, wm, [0, y, 0]));
+    return g;
+  }
+  function hay(o) { o = Object.assign({ color: "#d8b24a" }, o || {}); const g = new T.Group(), m = toon(o.color, { map: texRep("sand", 1, 1) }); g.add(box(1.0, 0.5, 0.6, m, [0, 0.25, 0])); for (const x of [-0.25, 0.25]) g.add(box(0.03, 0.52, 0.62, toon("#8a6a2a"), [x, 0.25, 0])); return g; }
+  function trough(o) { const g = new T.Group(), m = toon("#7b7b7b"); g.add(box(1.4, 0.35, 0.5, m, [0, 0.18, 0])); g.add(plane(1.3, 0.4, toon("#6fb3d2", { emissive: "#2a8fbf", ei: 0.2 }), [0, 0.355, 0], [-Math.PI / 2, 0, 0])); return g; }
+  function shed(o) {
+    o = Object.assign({ w: 4, d: 3, h: 2.4 }, o || {}); const g = new T.Group(), pole = toon("#6b4a2b");
+    for (const x of [-o.w / 2, o.w / 2]) for (const z of [-o.d / 2, o.d / 2]) g.add(cyl(0.07, 0.07, o.h, 6, pole, [x, o.h / 2, z]));
+    const roof = box(o.w + 0.6, 0.14, o.d + 0.6, toon("#b99a5a", { map: texRep("sand", 2, 2) }), [0, o.h + 0.07, 0]); roof.rotation.x = 0.08; g.add(roof);
+    return g;
+  }
+
   // a two-storey Riyadh house front: plaster box, triangular parapet, windows with frames, a wall and a gate
   function house(o) {
     o = Object.assign({ w: 11, h: 7, d: 9, color: "#e6d3b0", trim: "#c9a77a", seed: 1, wall: true, gate: "#2f5a4a", ac: true }, o || {});
@@ -572,6 +644,24 @@
       for (let i = 0; i < 9; i++) { const p = palm({ h: 5 + r() * 2, seed: 140 + i }); p.position.set(-30 + i * 7 + r() * 3, 0, -26 - r() * 8); g.add(p); }
       const t3 = tent({ color: "#3b2a1e", w: 5, d: 3.6 }); t3.position.set(-6, 0, -6); g.add(t3);
       addAnchors("desert", { center: { x: 0, z: 0 }, tent: { x: -6, z: -3 }, far: { x: 8, z: -10 } });
+    } else if (name === "farm") {
+      g.add(ground(500, 500, toon("#b7a670", { map: texRep("sand", 120, 120) }), [0, -0.02, 0]));
+      g.add(ground(500, 120, toon("#7ea24a"), [0, -0.01, -80]));
+      const gm = toon("#6f9e3e"), gm2 = toon("#5b8a33");
+      for (let i = 0; i < 8; i++) g.add(ground(40, 1.1, i % 2 ? gm : gm2, [-30, 0.003, 6 + i * 1.4]));
+      for (let i = 0; i < 8; i++) g.add(ground(30, 1.1, i % 2 ? gm : gm2, [26, 0.003, -14 - i * 1.4]));
+      g.add(ground(9.6, 6.4, toon("#b89a68", { map: texRep("sand", 4, 3) }), [0, 0.004, -1]));
+      const f1 = fence(9.6); f1.position.set(0, 0, -4.2); g.add(f1);
+      for (const x of [-4.8, 4.8]) { const f = fence(6.4); f.position.set(x, 0, -1); f.rotation.y = Math.PI / 2; g.add(f); }
+      for (const x of [-3.3, 3.3]) { const f = fence(3); f.position.set(x, 0, 2.2); g.add(f); }
+      const sh = shed({ w: 3.6, d: 2.4 }); sh.position.set(-2.4, 0, -2.9); g.add(sh);
+      add(hay(), -3.6, 0, -3.5); add(hay(), -2.5, 0, -3.6, 0.2); const h3 = add(hay(), -3.0, 0.5, -3.55); h3.rotation.y = -0.1;
+      add(trough(), 2.2, 0, -3.4);
+      const hs = house({ w: 7, h: 3.4, d: 5, color: "#c9a27a", trim: "#8a6440", wall: false, ac: false }); if (hs) { hs.position.set(9, 0, -9); g.add(hs); }
+      const hs2 = house({ w: 6, h: 3.2, d: 5, color: "#d6b48c", trim: "#7a5636", wall: false, ac: false, seed: 4 }); if (hs2) { hs2.position.set(-12, 0, -11); g.add(hs2); }
+      for (let i = 0; i < 9; i++) { const p = palm({ h: 6 + (i % 3), seed: 300 + i }); p.position.set(-26 + i * 6.5, 0, -16 - (i % 2) * 3); g.add(p); }
+      for (const [x, z] of [[-9, 0], [8.5, 1.5]]) { const p = palm({ h: 6.5, seed: 330 + x }); p.position.set(x, 0, z); g.add(p); }
+      addAnchors("farm", { center: { x: 0, z: -0.6 }, pen: { x: 0, z: -1.6 }, gate: { x: 0, z: 2.8 }, out: { x: 6.4, z: 1.6 }, shed: { x: -2.4, z: -2.4 }, trough: { x: 2.2, z: -2.7 }, hay: { x: -3, z: -2.8 }, house: { x: 8, z: -5.5 }, road: { x: 2, z: 5.5 } });
     } else if (name === "sea") {
       g.add(ground(400, 200, toon("#e4cc98", { map: texRep("sand", 90, 45) }), [0, -0.02, -95]));
       const w = mesh(new T.PlaneGeometry(500, 300, 1, 1), toon("#ffffff", { map: texRep("water", 60, 36), emissive: "#2a8fbf", ei: 0.25 }), { r: [-Math.PI / 2, 0, 0], cast: false });
@@ -603,7 +693,7 @@
     const a = (anchors[placeName] || {})[name];
     return a ? { x: a.x, z: a.z, y: a.y || 0 } : null;
   }
-  const PROPS = { car, can, palm, lamp, sign, tires, barrel, toolbox, table, chair, puddle, ac: acUnit, dhow, tent,
+  const PROPS = { goat, fence: (o) => fence((o || {}).len || 4, o), hay, trough, shed, car, can, palm, lamp, sign, tires, barrel, toolbox, table, chair, puddle, ac: acUnit, dhow, tent,
     box: (o) => { o = Object.assign({ w: 1, h: 1, d: 1, color: "#c9a77a" }, o || {}); const g = new T.Group(); g.add(box(o.w, o.h, o.d, toon(o.color), [0, o.h / 2, 0])); return g; },
     ball: (o) => { o = Object.assign({ r: 0.5, color: "#d9312c" }, o || {}); const g = new T.Group(); g.add(mesh(new T.SphereGeometry(o.r, 20, 14), toon(o.color), { p: [0, o.r, 0] })); return g; },
     cylinder: (o) => { o = Object.assign({ r: 0.5, h: 1, color: "#8f8f8f" }, o || {}); const g = new T.Group(); g.add(cyl(o.r, o.r, o.h, 24, toon(o.color), [0, o.h / 2, 0])); return g; },
