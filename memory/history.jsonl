@@ -122,3 +122,4 @@
 {"run": "cattle_barn", "time": "2026-12-06 02:00", "score": 76, "issues": 12, "codes": ["beat_too_short"]}
 {"run": "village_school", "time": "2026-12-06 02:33", "score": 100, "issues": 0, "codes": []}
 {"run": "scooter_park", "time": "2026-12-06 03:22", "score": 100, "issues": 0, "codes": []}
+{"run": "village_hospital", "time": "2026-12-06 14:46", "score": 95, "issues": 1, "codes": ["too_bright"]}

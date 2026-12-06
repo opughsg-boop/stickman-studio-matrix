@@ -175,6 +175,30 @@ zc = env_cfg.get('sfxZaps') or {}
 for t in zc.get('times', []): put(zap(), t, min(CALL_G, zc.get('gain', CALL_G)))
 cc = env_cfg.get('sfxClicks') or {}
 for t in cc.get('times', []): put(clack(), t, min(CALL_G, cc.get('gain', CALL_G)))
+# village hospital (env.sfxCough = {times, gain}; env.sfxGen = {start, end, gain}; env.sfxSiren = {start, end, gain}); all low-passed, capped at call/bed levels
+def cough():
+    n = int(SR * .55); y = np.zeros(n); t = np.arange(n) / SR
+    for t0, a in [(0, 1), (.2, .7)]:
+        i0 = int(SR * t0); m = int(SR * .22); tt = np.arange(m) / SR
+        b = lp(lp(noise(m), .25), .3) * (1 - np.exp(-tt / .006)) * np.exp(-tt / .07) * a
+        b += .3 * np.sin(2 * np.pi * 140 * tt) * np.exp(-tt / .05) * a
+        y[i0:i0 + m] += b[:len(y[i0:i0 + m])]
+    return y / (np.max(np.abs(y)) + 1e-9)
+for t in (env_cfg.get('sfxCough') or {}).get('times', []): put(cough(), t - .03, min(CALL_G, (env_cfg.get('sfxCough') or {}).get('gain', CALL_G)))
+gc = env_cfg.get('sfxGen')
+if gc:
+    s0, s1 = float(gc['start']), float(gc['end']); n = int(max(0, s1 - s0) * SR); tt = np.arange(n) / SR
+    crank = np.sign(np.sin(2 * np.pi * (9 + 6 * np.clip(tt / .7, 0, 1)) * tt)) * (tt < .8) * .5
+    rpm = 12 + 13 * np.clip((tt - .6) / .5, 0, 1); ph = 2 * np.pi * np.cumsum(rpm) / SR
+    eng = (np.sin(ph) + .5 * np.sin(2 * ph) + .3 * np.sin(3 * ph) + .15 * lp(noise(n), .05)) * np.clip((tt - .55) / .3, 0, 1)
+    y = lp(crank + eng, .2); f = min(n // 2, int(SR * .5)); y[-f:] *= np.linspace(1, 0, f)
+    put(y / (np.max(np.abs(y)) + 1e-9), s0, min(CALL_G, gc.get('gain', CALL_G)))
+sc_ = env_cfg.get('sfxSiren')
+if sc_:
+    s0, s1 = float(sc_['start']), float(sc_['end']); n = int(max(0, s1 - s0) * SR); tt = np.arange(n) / SR
+    fq = np.where((tt % 1.2) < .6, 660, 880); ph = 2 * np.pi * np.cumsum(fq) / SR
+    y = lp(np.sin(ph) + .25 * np.sin(2 * ph), .15) * np.clip(tt / .4, 0, 1) * np.clip((s1 - s0 - tt) / .6, 0, 1)
+    put(y / (np.max(np.abs(y)) + 1e-9), s0, min(CALL_G, sc_.get('gain', CALL_G)))
 track = np.tanh(track * 1.2) / 1.2
 tmp = out + '.sfx.wav'
 pcm = (np.clip(track, -1, 1) * 32767).astype('<i2')

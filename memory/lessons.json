@@ -37,9 +37,9 @@
  {
   "code": "too_bright",
   "rule": "Avoid white objects filling the frame; lower exposure or change angle.",
-  "count": 4,
-  "last_seen": "2026-11-18",
-  "example": "beat 11 washed out (luma 214)"
+  "count": 5,
+  "last_seen": "2026-12-06",
+  "example": "beat 6 washed out (luma 208)"
  },
  {
   "code": "caption_too_long",

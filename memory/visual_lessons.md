@@ -430,3 +430,10 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: heat_haze sprites smear a close-up lens; hot cells bloom to white. Fix: remove haze before close-ups; keep emissive <= .35 for red glow.
 - Works: city ground reads as an Egyptian street (curb, asphalt, blocks); breaker panel close-up fills the frame; cutaway tray shows the 30 cells.
 - Source: runs/scooter_park/sheet_final.jpg.
+
+## 2026-12-06 village_hospital (courtyard, final sheet checked by eye)
+- Mistake: isolation-room beat (white walls, camera 7.6 m at az .32) washed out (luma 208) and the door/window read weakly. Fix: shoot pale buildings with a darker background side, exposure -.06, frame the door+window at dist ~4.
+- Mistake: the stairs-bump shot sampled before the wheelchair arrived showed only steps; the ambulance in the street shot filled the foreground. Fix: start the mover inside the frame at the beat start; raise elev or move the camera off the vehicle's path.
+- Mistake (preview, fixed): a bollard in front of the steps camera; the wife between camera and the lying patient; generator shot blocked by the OR side wall.
+- Works: cough cloud of small sprites (no lens smear), red thermometer + browning vials, generator/fridge/ambulance/wheelchair assets at real size, wheelchair rolls up the 1:8 ramp with pitch.
+- Source: runs/village_hospital/sheet_final.jpg.
