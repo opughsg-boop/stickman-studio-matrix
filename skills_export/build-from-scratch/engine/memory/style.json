@@ -1,0 +1,13 @@
+{
+ "render": {
+  "exposure": 1.44,
+  "camScale": 0.901,
+  "drift": 0.17
+ },
+ "maxBeat": 3.5,
+ "minBeat": 3,
+ "cine": {
+  "bright": 0.92,
+  "handheld": 1.6
+ }
+}
