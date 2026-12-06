@@ -157,6 +157,24 @@ def sickle_cut():
 cuts_cfg = env_cfg.get('sfxCuts') or {}
 for t in cuts_cfg.get('times', []): put(sickle_cut(), t - .05, min(CALL_G, cuts_cfg.get('gain', CALL_G)))
 
+# electric short (one plan only: env.sfxZaps = {times, gain}): a dark crackle burst (low-passed noise pops, no hiss) + a 100 Hz buzz tail
+def zap():
+    n = int(SR * .45); y = np.zeros(n)
+    for k in range(14):
+        i = int(SR * rng.uniform(0, .25)); m = int(SR * .01)
+        if i + m < n: y[i:i + m] += lp(noise(m), .3) * np.exp(-np.arange(m) / (SR * .002)) * rng.uniform(.5, 1)
+    tt = np.arange(n) / SR; y += .35 * np.sign(np.sin(2 * np.pi * 100 * tt)) * np.exp(-tt / .12)
+    y = lp(y, .35); return y / (np.max(np.abs(y)) + 1e-9)
+# breaker trip (env.sfxClicks = {times, gain}): a short hard plastic clack, two transients 18 ms apart, low-passed
+def clack():
+    n = int(SR * .08); y = np.zeros(n)
+    for i0, a in [(0, 1), (int(SR * .018), .6)]:
+        m = int(SR * .006); y[i0:i0 + m] += lp(noise(m), .5) * np.exp(-np.arange(m) / (SR * .0012)) * a
+    return y / (np.max(np.abs(y)) + 1e-9)
+zc = env_cfg.get('sfxZaps') or {}
+for t in zc.get('times', []): put(zap(), t, min(CALL_G, zc.get('gain', CALL_G)))
+cc = env_cfg.get('sfxClicks') or {}
+for t in cc.get('times', []): put(clack(), t, min(CALL_G, cc.get('gain', CALL_G)))
 track = np.tanh(track * 1.2) / 1.2
 tmp = out + '.sfx.wav'
 pcm = (np.clip(track, -1, 1) * 32767).astype('<i2')

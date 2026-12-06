@@ -403,3 +403,30 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** the new goat legs were thin with darkened cannons (coat x .78), so they read as black sticks under a round body; a 3 cm dorsal stripe read as a lump on the back. **Fix:** upper leg r .05/.03, cannons coat x .92, stripe r .022 flattened to .2.
 - Works: walker flow keys (steady pace through track waypoints), stride scaled to the walker height, flock overlap checked with a key-sampling script (min centre gaps >= .55 m side by side, fences >= .39 m at the gates), every beat bright.
 - Source: runs/goat_path/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## 2026-12-06 poultry_cooling
+- Mistake: in the preview most shots were walls filling the frame (camera dist 1.2-3 m on a 9 m house, targets at 1.4 m). Fix: dist >= 4.5 m for the house, targets under 1 m, close-ups only on birds. The village limeTex shows brown mud blotches; on a modern block house use concreteTex tinted white. Source: runs/poultry_cooling/sheet_preview.jpg; real tunnel-ventilated broiler houses have smooth white block or panel walls.
+
+## 2026-12-06 cattle_barn (final sheet checked by eye)
+- Mistake: a centre front column (camera side) of the barn stood between the camera and the cow. Fix: front posts only at the corners; any middle post goes on the back line.
+- Mistake: the pail placed behind the cow (z -1.9) gave a close shot through the cow's body. Fix: put close-up props on the camera side (+z) of the animal.
+- Mistake: machine close-ups at 2.4 m filled the frame with the barrel; the teat cups read small. Fix: dist ~2.8-3 m, low elev, target at teat height (.5 m), az ~ -1.
+- Works: audio now -13.8 LUFS (compressor + limiter before the linear loudnorm in pipeline/render.mjs); barn at real size (6.4 x 4.1 m, 3.6 m eaves).
+- Source: runs/cattle_barn/sheet_final.jpg.
+
+## 2026-12-06 village_school (final sheet checked by eye)
+- Mistake: tall-room close-ups (ceiling fans at 2.8-3 m) with a level camera at y 2.4 showed the back wall; the fans sat as thin lines at the top. Fix: put the camera low and look up at the fan (elev -.25, dist ~3, target at blade height).
+- Mistake: the taps beat (az 1.0 from the +x side) looked at the toilet block roof edge, not at the basin. Fix: check that nothing (building blocks) sits between the camera and an outdoor prop; target the prop at dist 3-4.
+- Mistake: realism ground-cover grass showed through a thin room floor. Fix: raise the floor as a .25 m plinth and use cover 'low' around buildings.
+- Works: no beat under 1.5 s (auto-merge of short beats in the plan, sticker delays kept); kids' faces seen from the board side (az -.6); north windows + gloom box read dark vs bright.
+- Source: runs/village_school/sheet_final.jpg.
+
+## Ground presets (2026-12-06)
+- **Mistake:** every scene sat on farmland; the interlock paver texture rendered brick-red and the Poly Haven concrete rendered dark blue-grey under the sky light. **Fix:** `env.ground` presets (GROUNDS.md); tint pavers `[.68,.78,.9]` and concrete `[1.7,1.6,1.42]`. **Source:** runs/grounds_test/sheet.jpg.
+
+## 2026-12-06 scooter_park (first city ground, final sheet checked by eye)
+- Mistake: drop-anim dust puffs and motes covered the frames with beige discs. Fix: dust:false, motes 0 on hard-ground scenes.
+- Mistake: charger and extinguisher close-ups shot from the road were blocked by the parked scooters. Fix: shoot close-ups of props behind a row from the open side (az PI+.4).
+- Mistake: heat_haze sprites smear a close-up lens; hot cells bloom to white. Fix: remove haze before close-ups; keep emissive <= .35 for red glow.
+- Works: city ground reads as an Egyptian street (curb, asphalt, blocks); breaker panel close-up fills the frame; cutaway tray shows the 30 cells.
+- Source: runs/scooter_park/sheet_final.jpg.

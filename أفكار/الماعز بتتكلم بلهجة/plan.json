@@ -1,0 +1,1253 @@
+{
+ "title": "الماعز بتتكلم بلهجة",
+ "postTitle": "إزاي الماعز بتتكلم بلهجة؟",
+ "caption": "إزاي الماعز بتتكلم بلهجة؟ 🐐\nحسنين راهن إن صوت المعيز في دمها… والجديان كان ليها رأي تاني",
+ "fps": 30,
+ "tail": 0.9,
+ "bed": "light",
+ "bedStops": [
+  "رد"
+ ],
+ "cover": {
+  "cam": {
+   "on": [
+    0.3,
+    0.4,
+    -0.9
+   ],
+   "size": "medium",
+   "height": "low",
+   "dist": 1.1,
+   "move": "still"
+  },
+  "time": "noon",
+  "lines": [
+   "إزاي الماعز",
+   "بتتكلم بلهجة؟"
+  ],
+  "red": 1,
+  "y": 330
+ },
+ "board": [
+  0,
+  4,
+  6,
+  15,
+  19,
+  22,
+  25,
+  27,
+  38
+ ],
+ "cast": {
+  "saber": {
+   "name": "صابر",
+   "skin": "#c99a6e",
+   "wear": "robe",
+   "color": "#5f7d8f",
+   "head": "turban",
+   "headColor": "#f3efe7",
+   "moustache": true,
+   "beard": "stubble",
+   "beardColor": "#3a2a20",
+   "age": "old"
+  },
+  "hassanein": {
+   "name": "حسنين",
+   "skin": "#b98a5e",
+   "wear": "robe",
+   "color": "#8a6440",
+   "head": "kufi",
+   "headColor": "#f3efe7",
+   "moustache": true,
+   "beard": "none",
+   "build": "wide"
+  },
+  "doc": {
+   "name": "العالمة",
+   "skin": "#f3dcc0",
+   "wear": "shirt",
+   "color": "#f4f4f4",
+   "head": "hair",
+   "headColor": "#6b4a2b",
+   "glasses": "round",
+   "build": "slim"
+  },
+  "boy": {
+   "name": "الواد",
+   "skin": "#c08a5a",
+   "wear": "shirt",
+   "color": "#d9542b",
+   "head": "hair",
+   "headColor": "#241a15",
+   "age": "young",
+   "size": 0.8,
+   "beard": "none",
+   "moustache": false
+  },
+  "friend": {
+   "name": "صاحبه",
+   "skin": "#d6a77a",
+   "wear": "shirt",
+   "color": "#2f7fa8",
+   "head": "hair",
+   "headColor": "#3a2a20",
+   "age": "young",
+   "size": 0.8,
+   "beard": "none",
+   "moustache": false
+  }
+ },
+ "props": [
+  {
+   "id": "k1",
+   "type": "goat",
+   "place": "farm",
+   "at": [
+    -1.1,
+    -0.6
+   ],
+   "opts": {
+    "kid": true,
+    "color": "#f4f0e6",
+    "color2": null,
+    "seed": 1
+   },
+   "rot": 10
+  },
+  {
+   "id": "k2",
+   "type": "goat",
+   "place": "farm",
+   "at": [
+    -0.2,
+    -1.2
+   ],
+   "opts": {
+    "kid": true,
+    "color": "#8a5a32",
+    "color2": null,
+    "seed": 2
+   },
+   "rot": -15
+  },
+  {
+   "id": "k3",
+   "type": "goat",
+   "place": "farm",
+   "at": [
+    0.7,
+    -0.5
+   ],
+   "opts": {
+    "kid": true,
+    "color": "#2a2420",
+    "color2": "#f4f0e6",
+    "seed": 3
+   },
+   "rot": 190
+  },
+  {
+   "id": "hk",
+   "type": "goat",
+   "place": "farm",
+   "at": [
+    1.5,
+    -1.3
+   ],
+   "opts": {
+    "kid": true,
+    "color": "#d9a55f",
+    "color2": "#f4f0e6",
+    "seed": 4
+   },
+   "rot": 20,
+   "from": 9
+  },
+  {
+   "id": "hb",
+   "type": "goat",
+   "place": "farm",
+   "at": [
+    7.2,
+    -6.6
+   ],
+   "opts": {
+    "kid": true,
+    "color": "#d9a55f",
+    "color2": "#f4f0e6",
+    "seed": 5
+   },
+   "rot": 20
+  },
+  {
+   "id": "mom",
+   "type": "goat",
+   "place": "farm",
+   "at": [
+    9.6,
+    -7.4
+   ],
+   "opts": {
+    "color": "#c8955a",
+    "seed": 6
+   },
+   "rot": 30
+  }
+ ],
+ "shots": [
+  {
+   "say": "الجديان دي،",
+   "place": "farm",
+   "time": "dawn",
+   "cam": {
+    "on": "k2",
+    "size": "close",
+    "height": "low",
+    "move": "push"
+   },
+   "set": {
+    "k2": {
+     "bleat": {
+      "at": 0.3,
+      "voice": "thin",
+      "dur": 0.9
+     }
+    }
+   }
+  },
+  {
+   "say": "بتتكلم بلهجة!",
+   "cam": {
+    "on": "center",
+    "size": "medium",
+    "height": "low",
+    "angle": -10,
+    "move": "crash"
+   },
+   "set": {
+    "k1": {
+     "bleat": {
+      "at": 0.1,
+      "voice": "hoarse",
+      "dur": 0.9
+     }
+    },
+    "k3": {
+     "bleat": {
+      "at": 0.4,
+      "voice": "long",
+      "dur": 0.9
+     }
+    }
+   },
+   "marks": [
+    {
+     "type": "!",
+     "on": "k2",
+     "at": 0.3
+    }
+   ],
+   "time": "noon"
+  },
+  {
+   "say": "عم صابر جاب تلات جديان،",
+   "cam": {
+    "on": "saber",
+    "size": "medium",
+    "angle": -25,
+    "move": "right"
+   },
+   "people": [
+    {
+     "id": "saber",
+     "at": [
+      -4.6,
+      2.2
+     ],
+     "to": [
+      -1.0,
+      1.0
+     ],
+     "face": "proud",
+     "turn": 0.3
+    }
+   ]
+  },
+  {
+   "say": "من تلات مزارع مختلفة،",
+   "insert": {
+    "kind": "map",
+    "places": [
+     {
+      "icon": "goat",
+      "x": 0.2,
+      "y": 0.18
+     },
+     {
+      "icon": "goat",
+      "x": 0.8,
+      "y": 0.3
+     },
+     {
+      "icon": "goat",
+      "x": 0.3,
+      "y": 0.82
+     },
+     {
+      "icon": "house",
+      "x": 0.55,
+      "y": 0.55
+     }
+    ],
+    "route": [
+     [
+      0.2,
+      0.18
+     ],
+     [
+      0.55,
+      0.55
+     ],
+     [
+      0.8,
+      0.3
+     ],
+     [
+      0.55,
+      0.55
+     ],
+     [
+      0.3,
+      0.82
+     ]
+    ],
+    "ring": 4
+   }
+  },
+  {
+   "say": "وحطهم في حظيرة واحدة.",
+   "cam": {
+    "on": "center",
+    "size": "wide",
+    "height": "high",
+    "angle": -15,
+    "move": "pull"
+   },
+   "people": [
+    {
+     "id": "saber",
+     "at": [
+      -1.0,
+      1.0
+     ],
+     "face": "happy",
+     "pose": "hips"
+    }
+   ]
+  },
+  {
+   "say": "جاره المعلم حسنين ضحك:",
+   "cam": {
+    "on": "hassanein",
+    "size": "medium",
+    "angle": 20,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "hassanein",
+     "at": [
+      6.4,
+      2.6
+     ],
+     "to": [
+      3.4,
+      3.0
+     ],
+     "w1": 0.7,
+     "face": "laugh",
+     "turn": -0.4
+    }
+   ]
+  },
+  {
+   "say": "المعيز صوتها في دمها،",
+   "cam": {
+    "on": "hassanein",
+    "size": "close",
+    "move": "still"
+   },
+   "people": [
+    {
+     "id": "hassanein",
+     "at": [
+      3.4,
+      3.0
+     ],
+     "face": "smug",
+     "pose": "point",
+     "talk": true,
+     "look": "saber"
+    }
+   ]
+  },
+  {
+   "say": "مبيتعلمش حاجة.",
+   "cam": {
+    "on": [
+     0.5,
+     1,
+     1.2
+    ],
+    "size": "medium",
+    "angle": 5,
+    "dist": 1.2,
+    "move": "left"
+   },
+   "people": [
+    {
+     "id": "saber",
+     "at": [
+      -1.0,
+      1.0
+     ],
+     "face": "confused",
+     "look": "hassanein",
+     "dx": 1.2,
+     "dz": 0.4
+    },
+    {
+     "id": "hassanein",
+     "at": [
+      3.4,
+      3.0
+     ],
+     "face": "smug",
+     "pose": "cross",
+     "talk": true,
+     "dx": -0.6
+    }
+   ]
+  },
+  {
+   "say": "وعشان يثبت كلامه،",
+   "cam": {
+    "on": "hassanein",
+    "size": "medium",
+    "angle": -30,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "hassanein",
+     "at": [
+      3.4,
+      3.0
+     ],
+     "face": "smug",
+     "pose": "hold",
+     "turn": 0.4
+    }
+   ]
+  },
+  {
+   "say": "حط جدي من عنده معاهم،",
+   "cam": {
+    "on": "hk",
+    "size": "medium",
+    "height": "low",
+    "move": "right"
+   },
+   "set": {
+    "hk": {
+     "move": [
+      -2.5,
+      2
+     ],
+     "w1": 0.7
+    }
+   },
+   "people": [
+    {
+     "id": "hassanein",
+     "at": [
+      3.6,
+      0.6
+     ],
+     "face": "smile",
+     "pose": "point"
+    }
+   ]
+  },
+  {
+   "say": "وساب أخوه في البيت.",
+   "cam": {
+    "on": "hb",
+    "size": "medium",
+    "angle": 15,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "hassanein",
+     "at": [
+      6.2,
+      -6.0
+     ],
+     "face": "smug",
+     "turn": 0.3
+    }
+   ],
+   "set": {
+    "hb": {
+     "chew": true
+    }
+   }
+  },
+  {
+   "say": "والرهان؟",
+   "cam": {
+    "on": [
+     0.5,
+     1,
+     1.2
+    ],
+    "size": "close",
+    "dist": 1.2,
+    "move": "crash"
+   },
+   "people": [
+    {
+     "id": "saber",
+     "at": [
+      -1.0,
+      1.0
+     ],
+     "face": "think",
+     "dx": 1.4,
+     "dz": 0.4,
+     "look": "hassanein"
+    },
+    {
+     "id": "hassanein",
+     "at": [
+      3.4,
+      3.0
+     ],
+     "face": "smug",
+     "dx": -0.6,
+     "look": "saber"
+    }
+   ],
+   "marks": [
+    {
+     "type": "?",
+     "on": "saber",
+     "at": 0.2
+    }
+   ]
+  },
+  {
+   "say": "أحسن معزة في المزرعتين.",
+   "cam": {
+    "on": "mom",
+    "size": "medium",
+    "angle": 20,
+    "move": "orbit"
+   },
+   "marks": [
+    {
+     "type": "money",
+     "on": "mom",
+     "at": 0.3
+    }
+   ],
+   "set": {
+    "mom": {
+     "chew": true
+    }
+   }
+  },
+  {
+   "say": "أول يوم،",
+   "cam": {
+    "on": "center",
+    "size": "wide",
+    "height": "high",
+    "angle": -10,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "saber",
+     "at": [
+      -1.0,
+      1.0
+     ],
+     "face": "neutral"
+    }
+   ]
+  },
+  {
+   "say": "كل جدي بيمأمأ بطريقته:",
+   "cam": {
+    "on": "k3",
+    "size": "medium",
+    "height": "low",
+    "angle": 10,
+    "move": "left"
+   },
+   "set": {
+    "k1": {
+     "bleat": {
+      "at": 0.1,
+      "voice": "hoarse",
+      "dur": 0.9
+     }
+    },
+    "k3": {
+     "bleat": {
+      "at": 0.45,
+      "voice": "long",
+      "dur": 0.9
+     }
+    }
+   }
+  },
+  {
+   "say": "واحد صوته رفيع،",
+   "cam": {
+    "on": "k1",
+    "size": "close",
+    "angle": 20,
+    "move": "push"
+   },
+   "set": {
+    "k1": {
+     "bleat": {
+      "at": 0.15,
+      "voice": "thin",
+      "dur": 1.0
+     }
+    }
+   }
+  },
+  {
+   "say": "وواحد مبحوح،",
+   "cam": {
+    "on": "k2",
+    "size": "close",
+    "angle": -15,
+    "move": "push"
+   },
+   "set": {
+    "k2": {
+     "bleat": {
+      "at": 0.1,
+      "voice": "hoarse",
+      "dur": 1.0
+     }
+    }
+   },
+   "marks": [
+    {
+     "type": "anger",
+     "on": "k2",
+     "at": 0.2
+    }
+   ]
+  },
+  {
+   "say": "وواحد بيطوّل.",
+   "cam": {
+    "on": "k3",
+    "size": "close",
+    "angle": 160,
+    "move": "pull"
+   },
+   "set": {
+    "k3": {
+     "bleat": {
+      "at": 0.05,
+      "voice": "long",
+      "dur": 1.3
+     }
+    }
+   }
+  },
+  {
+   "say": "حسنين بيضحك،",
+   "cam": {
+    "on": "hassanein",
+    "size": "close",
+    "angle": 15,
+    "move": "shake"
+   },
+   "people": [
+    {
+     "id": "hassanein",
+     "at": [
+      3.4,
+      3.0
+     ],
+     "face": "laugh",
+     "pose": "cheer"
+    }
+   ]
+  },
+  {
+   "say": "وصابر بيسجل على الموبايل،",
+   "cam": {
+    "on": "saber",
+    "size": "close",
+    "angle": -20,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "saber",
+     "at": [
+      -1.0,
+      1.0
+     ],
+     "face": "think",
+     "pose": "phone",
+     "hold": "phone"
+    }
+   ],
+   "set": {
+    "k1": {
+     "bleat": {
+      "at": 0.4,
+      "voice": "thin",
+      "dur": 0.9
+     }
+    }
+   }
+  },
+  {
+   "say": "كل أسبوع.",
+   "cam": {
+    "on": "saber",
+    "size": "medium",
+    "angle": 10,
+    "move": "still"
+   },
+   "time": "noon",
+   "timeTo": "sunset",
+   "timeLapse": true,
+   "people": [
+    {
+     "id": "saber",
+     "at": [
+      -1.0,
+      1.0
+     ],
+     "face": "neutral",
+     "pose": "phone",
+     "hold": "phone"
+    }
+   ]
+  },
+  {
+   "say": "وبعد خمس أسابيع…",
+   "cam": {
+    "on": "center",
+    "size": "vwide",
+    "height": "high",
+    "move": "up"
+   },
+   "time": "sunset",
+   "people": [
+    {
+     "id": "saber",
+     "at": [
+      -1.0,
+      1.0
+     ],
+     "face": "worry",
+     "hold": "phone"
+    }
+   ]
+  },
+  {
+   "say": "الأربعة بقى صوتهم",
+   "cam": {
+    "on": [
+     0.2,
+     0.4,
+     -0.9
+    ],
+    "size": "wide",
+    "height": "eye",
+    "dist": 1.0,
+    "move": "push"
+   },
+   "set": {
+    "k1": {
+     "bleat": {
+      "at": 0.1,
+      "voice": "mid",
+      "dur": 0.9
+     }
+    },
+    "k2": {
+     "bleat": {
+      "at": 0.3,
+      "voice": "mid",
+      "dur": 0.9
+     }
+    },
+    "k3": {
+     "bleat": {
+      "at": 0.5,
+      "voice": "mid",
+      "dur": 0.9
+     }
+    },
+    "hk": {
+     "bleat": {
+      "at": 0.7,
+      "voice": "mid",
+      "dur": 0.9
+     }
+    }
+   }
+  },
+  {
+   "say": "شبه بعض.",
+   "cam": {
+    "on": "k2",
+    "size": "close",
+    "move": "crash"
+   },
+   "marks": [
+    {
+     "type": "check",
+     "on": "k2",
+     "at": 0.2
+    }
+   ],
+   "set": {
+    "k2": {
+     "bleat": {
+      "at": 0.1,
+      "voice": "mid",
+      "dur": 0.9
+     }
+    }
+   }
+  },
+  {
+   "say": "حسنين نادى على جديه…",
+   "cam": {
+    "on": "hassanein",
+    "size": "medium",
+    "angle": -20,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "hassanein",
+     "at": [
+      3.4,
+      3.0
+     ],
+     "face": "smug",
+     "pose": "wave",
+     "talk": true
+    }
+   ]
+  },
+  {
+   "say": "رد بلهجة صابر!",
+   "cam": {
+    "on": "hk",
+    "size": "medium",
+    "angle": 25,
+    "move": "crash"
+   },
+   "set": {
+    "hk": {
+     "bleat": {
+      "at": 0.1,
+      "voice": "mid",
+      "dur": 1.0
+     }
+    }
+   },
+   "marks": [
+    {
+     "type": "!",
+     "on": "hk",
+     "at": 0.25
+    }
+   ]
+  },
+  {
+   "say": "وأخوه في البيت؟",
+   "cam": {
+    "on": "hb",
+    "size": "close",
+    "angle": 10,
+    "move": "push"
+   },
+   "set": {
+    "hb": {
+     "bleat": {
+      "at": 0.4,
+      "voice": "hoarse",
+      "dur": 1.0
+     }
+    }
+   }
+  },
+  {
+   "say": "صوته مختلف خالص.",
+   "cam": {
+    "on": "hassanein",
+    "size": "face",
+    "move": "shake"
+   },
+   "people": [
+    {
+     "id": "hassanein",
+     "at": [
+      3.4,
+      3.0
+     ],
+     "face": "shock",
+     "pose": "shock"
+    }
+   ],
+   "marks": [
+    {
+     "type": "sweat",
+     "on": "hassanein",
+     "at": 0.2,
+     "side": 1
+    }
+   ]
+  },
+  {
+   "say": "وده بالظبط",
+   "place": "classroom",
+   "time": "noon",
+   "cam": {
+    "on": "board",
+    "size": "wide",
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "doc",
+     "at": "board",
+     "face": "smile",
+     "pose": "point"
+    }
+   ]
+  },
+  {
+   "say": "اللي لقاه علما في لندن.",
+   "cam": {
+    "on": "doc",
+    "size": "medium",
+    "angle": -15,
+    "move": "right"
+   },
+   "people": [
+    {
+     "id": "doc",
+     "at": "board",
+     "face": "happy",
+     "pose": "hold",
+     "hold": "paper",
+     "talk": true
+    }
+   ]
+  },
+  {
+   "say": "سجلوا جديان صغيرة،",
+   "insert": {
+    "kind": "cards",
+    "cards": [
+     {
+      "icon": "goat",
+      "word": "جديان"
+     },
+     {
+      "icon": "wave",
+      "word": "تسجيل"
+     }
+    ]
+   }
+  },
+  {
+   "say": "واللي اتربوا مع بعض،",
+   "insert": {
+    "kind": "cards",
+    "cards": [
+     {
+      "icon": "goat",
+      "word": "جديان"
+     },
+     {
+      "icon": "house",
+      "word": "حظيرة واحدة"
+     }
+    ]
+   }
+  },
+  {
+   "say": "صوتهم قرّب من بعض،",
+   "insert": {
+    "kind": "cards",
+    "cards": [
+     {
+      "icon": "house",
+      "word": "حظيرة واحدة"
+     },
+     {
+      "icon": "wave",
+      "word": "صوت واحد",
+      "mark": "check"
+     }
+    ]
+   }
+  },
+  {
+   "say": "حتى لو مش إخوات.",
+   "insert": {
+    "kind": "cards",
+    "cards": [
+     {
+      "icon": "dna",
+      "word": "مش إخوات",
+      "mark": "x"
+     },
+     {
+      "icon": "wave",
+      "word": "صوت واحد",
+      "mark": "check"
+     }
+    ]
+   }
+  },
+  {
+   "say": "يعني الصوت",
+   "place": "farm",
+   "time": "sunset",
+   "cam": {
+    "on": "hk",
+    "size": "close",
+    "angle": 30,
+    "move": "push"
+   },
+   "set": {
+    "hk": {
+     "bleat": {
+      "at": 0.3,
+      "voice": "mid",
+      "dur": 0.9
+     }
+    }
+   }
+  },
+  {
+   "say": "مش وراثة وبس،",
+   "insert": {
+    "kind": "cards",
+    "cards": [
+     {
+      "icon": "dna",
+      "word": "وراثة"
+     }
+    ]
+   }
+  },
+  {
+   "say": "ده بيتعلم من الشلة.",
+   "insert": {
+    "kind": "cards",
+    "cards": [
+     {
+      "icon": "dna",
+      "word": "وراثة"
+     },
+     {
+      "icon": "goat",
+      "word": "الشلة",
+      "mark": "check"
+     }
+    ]
+   }
+  },
+  {
+   "say": "زي الواد اللي ينزل من الصعيد،",
+   "place": "farm",
+   "time": "noon",
+   "cam": {
+    "on": "boy",
+    "size": "medium",
+    "angle": -20,
+    "move": "right"
+   },
+   "people": [
+    {
+     "id": "boy",
+     "at": [
+      0,
+      6.5
+     ],
+     "to": [
+      1.6,
+      5.2
+     ],
+     "face": "worry",
+     "hold": "paper"
+    },
+    {
+     "id": "friend",
+     "at": [
+      3.0,
+      5.0
+     ],
+     "face": "smile",
+     "look": "boy"
+    }
+   ]
+  },
+  {
+   "say": "بعد شهر يتكلم زي صحابه.",
+   "cam": {
+    "on": [
+     2.2,
+     1,
+     5.1
+    ],
+    "size": "medium",
+    "dist": 1.2,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "boy",
+     "at": [
+      1.6,
+      5.2
+     ],
+     "face": "laugh",
+     "talk": true,
+     "pose": "cheer"
+    },
+    {
+     "id": "friend",
+     "at": [
+      2.9,
+      5.0
+     ],
+     "face": "laugh",
+     "look": "boy"
+    }
+   ]
+  },
+  {
+   "say": "وحسنين خسر المعزة…",
+   "time": "sunset",
+   "cam": {
+    "on": "hassanein",
+    "size": "medium",
+    "angle": -25,
+    "move": "left"
+   },
+   "people": [
+    {
+     "id": "hassanein",
+     "at": [
+      3.4,
+      0.4
+     ],
+     "to": [
+      2.2,
+      -0.4
+     ],
+     "face": "sad",
+     "pose": "walk"
+    }
+   ],
+   "set": {
+    "mom": {
+     "at": [
+      3.6,
+      0.2
+     ],
+     "move": [
+      1.5,
+      0.8
+     ],
+     "w1": 1
+    }
+   }
+  },
+  {
+   "say": "بس كسب جدي",
+   "cam": {
+    "on": "saber",
+    "size": "medium",
+    "angle": 10,
+    "move": "push"
+   },
+   "people": [
+    {
+     "id": "saber",
+     "at": [
+      -1.0,
+      1.0
+     ],
+     "face": "laugh",
+     "pose": "cheer"
+    }
+   ],
+   "marks": [
+    {
+     "type": "heart",
+     "on": "saber",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "بيتكلم صابراوي.",
+   "cam": {
+    "on": "hk",
+    "size": "close",
+    "height": "low",
+    "move": "pull"
+   },
+   "set": {
+    "hk": {
+     "bleat": {
+      "at": 0.2,
+      "voice": "mid",
+      "dur": 1.0
+     }
+    },
+    "k1": {
+     "bleat": {
+      "at": 0.4,
+      "voice": "mid",
+      "dur": 0.9
+     }
+    }
+   },
+   "marks": [
+    {
+     "type": "sparkle",
+     "on": "hk",
+     "at": 0.5
+    }
+   ]
+  }
+ ]
+}
