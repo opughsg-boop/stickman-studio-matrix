@@ -413,3 +413,10 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: machine close-ups at 2.4 m filled the frame with the barrel; the teat cups read small. Fix: dist ~2.8-3 m, low elev, target at teat height (.5 m), az ~ -1.
 - Works: audio now -13.8 LUFS (compressor + limiter before the linear loudnorm in pipeline/render.mjs); barn at real size (6.4 x 4.1 m, 3.6 m eaves).
 - Source: runs/cattle_barn/sheet_final.jpg.
+
+## 2026-12-06 village_school (final sheet checked by eye)
+- Mistake: tall-room close-ups (ceiling fans at 2.8-3 m) with a level camera at y 2.4 showed the back wall; the fans sat as thin lines at the top. Fix: put the camera low and look up at the fan (elev -.25, dist ~3, target at blade height).
+- Mistake: the taps beat (az 1.0 from the +x side) looked at the toilet block roof edge, not at the basin. Fix: check that nothing (building blocks) sits between the camera and an outdoor prop; target the prop at dist 3-4.
+- Mistake: realism ground-cover grass showed through a thin room floor. Fix: raise the floor as a .25 m plinth and use cover 'low' around buildings.
+- Works: no beat under 1.5 s (auto-merge of short beats in the plan, sticker delays kept); kids' faces seen from the board side (az -.6); north windows + gloom box read dark vs bright.
+- Source: runs/village_school/sheet_final.jpg.
