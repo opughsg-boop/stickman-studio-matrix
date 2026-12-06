@@ -157,6 +157,66 @@ def sickle_cut():
 cuts_cfg = env_cfg.get('sfxCuts') or {}
 for t in cuts_cfg.get('times', []): put(sickle_cut(), t - .05, min(CALL_G, cuts_cfg.get('gain', CALL_G)))
 
+# electric short (one plan only: env.sfxZaps = {times, gain}): a dark crackle burst (low-passed noise pops, no hiss) + a 100 Hz buzz tail
+def zap():
+    n = int(SR * .45); y = np.zeros(n)
+    for k in range(14):
+        i = int(SR * rng.uniform(0, .25)); m = int(SR * .01)
+        if i + m < n: y[i:i + m] += lp(noise(m), .3) * np.exp(-np.arange(m) / (SR * .002)) * rng.uniform(.5, 1)
+    tt = np.arange(n) / SR; y += .35 * np.sign(np.sin(2 * np.pi * 100 * tt)) * np.exp(-tt / .12)
+    y = lp(y, .35); return y / (np.max(np.abs(y)) + 1e-9)
+# breaker trip (env.sfxClicks = {times, gain}): a short hard plastic clack, two transients 18 ms apart, low-passed
+def clack():
+    n = int(SR * .08); y = np.zeros(n)
+    for i0, a in [(0, 1), (int(SR * .018), .6)]:
+        m = int(SR * .006); y[i0:i0 + m] += lp(noise(m), .5) * np.exp(-np.arange(m) / (SR * .0012)) * a
+    return y / (np.max(np.abs(y)) + 1e-9)
+zc = env_cfg.get('sfxZaps') or {}
+for t in zc.get('times', []): put(zap(), t, min(CALL_G, zc.get('gain', CALL_G)))
+cc = env_cfg.get('sfxClicks') or {}
+for t in cc.get('times', []): put(clack(), t, min(CALL_G, cc.get('gain', CALL_G)))
+# village hospital (env.sfxCough = {times, gain}; env.sfxGen = {start, end, gain}; env.sfxSiren = {start, end, gain}); all low-passed, capped at call/bed levels
+def cough():
+    n = int(SR * .55); y = np.zeros(n); t = np.arange(n) / SR
+    for t0, a in [(0, 1), (.2, .7)]:
+        i0 = int(SR * t0); m = int(SR * .22); tt = np.arange(m) / SR
+        b = lp(lp(noise(m), .25), .3) * (1 - np.exp(-tt / .006)) * np.exp(-tt / .07) * a
+        b += .3 * np.sin(2 * np.pi * 140 * tt) * np.exp(-tt / .05) * a
+        y[i0:i0 + m] += b[:len(y[i0:i0 + m])]
+    return y / (np.max(np.abs(y)) + 1e-9)
+for t in (env_cfg.get('sfxCough') or {}).get('times', []): put(cough(), t - .03, min(CALL_G, (env_cfg.get('sfxCough') or {}).get('gain', CALL_G)))
+gc = env_cfg.get('sfxGen')
+if gc:
+    s0, s1 = float(gc['start']), float(gc['end']); n = int(max(0, s1 - s0) * SR); tt = np.arange(n) / SR
+    crank = np.sign(np.sin(2 * np.pi * (9 + 6 * np.clip(tt / .7, 0, 1)) * tt)) * (tt < .8) * .5
+    rpm = 12 + 13 * np.clip((tt - .6) / .5, 0, 1); ph = 2 * np.pi * np.cumsum(rpm) / SR
+    eng = (np.sin(ph) + .5 * np.sin(2 * ph) + .3 * np.sin(3 * ph) + .15 * lp(noise(n), .05)) * np.clip((tt - .55) / .3, 0, 1)
+    y = lp(crank + eng, .2); f = min(n // 2, int(SR * .5)); y[-f:] *= np.linspace(1, 0, f)
+    put(y / (np.max(np.abs(y)) + 1e-9), s0, min(CALL_G, gc.get('gain', CALL_G)))
+sc_ = env_cfg.get('sfxSiren')
+if sc_:
+    s0, s1 = float(sc_['start']), float(sc_['end']); n = int(max(0, s1 - s0) * SR); tt = np.arange(n) / SR
+    fq = np.where((tt % 1.2) < .6, 660, 880); ph = 2 * np.pi * np.cumsum(fq) / SR
+    y = lp(np.sin(ph) + .25 * np.sin(2 * ph), .15) * np.clip(tt / .4, 0, 1) * np.clip((s1 - s0 - tt) / .6, 0, 1)
+    put(y / (np.max(np.abs(y)) + 1e-9), s0, min(CALL_G, sc_.get('gain', CALL_G)))
+# falafel shop (env.sfxFry = [{start, end, gain}] low-passed oil sizzle bed; env.sfxFlare = {times, gain}: water splash + low "whoomph" of a grease flare;
+# env.sfxPuff = {times, gain}: short soft extinguisher/blanket puff). All low-passed (no hiss), capped at bed/call levels.
+for c in env_cfg.get('sfxFry') or []:
+    n = int(max(0, c['end'] - c['start']) * SR)
+    if n > SR * .2:
+        y = lp(sizzle(n / SR), .35); y = y / (np.max(np.abs(y)) + 1e-9); put(y, c['start'], min(BED_G * 1.5, c.get('gain', BED_G)))
+def flare():
+    n = int(SR * 1.6); t = np.arange(n) / SR
+    sp = lp(noise(n), .3) * np.exp(-t / .12) * .6
+    body = lp(lp(noise(n), .05), .08) * (1 - np.exp(-np.maximum(0, t - .12) / .05)) * np.exp(-np.maximum(0, t - .12) / .5) * (t > .12)
+    body += .5 * np.sin(2 * np.pi * (70 - 25 * np.clip(t, 0, 1)) * t) * np.exp(-t / .5) * (t > .12)
+    y = sp + body * 1.6; return y / (np.max(np.abs(y)) + 1e-9)
+def puff():
+    n = int(SR * .5); t = np.arange(n) / SR; y = lp(lp(noise(n), .15), .2) * (1 - np.exp(-t / .01)) * np.exp(-t / .15); return y / (np.max(np.abs(y)) + 1e-9)
+fc = env_cfg.get('sfxFlare') or {}
+for t in fc.get('times', []): put(flare(), t, min(CALL_G, fc.get('gain', CALL_G)))
+pc = env_cfg.get('sfxPuff') or {}
+for t in pc.get('times', []): put(puff(), t, min(CALL_G, pc.get('gain', CALL_G)))
 track = np.tanh(track * 1.2) / 1.2
 tmp = out + '.sfx.wav'
 pcm = (np.clip(track, -1, 1) * 32767).astype('<i2')

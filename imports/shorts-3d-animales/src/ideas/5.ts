@@ -1,0 +1,37 @@
+// Idea 5 — Cachorro en casa. Guion: Guiones/5 - Cachorro.txt
+import { Idea } from "../motor/idea";
+
+export const IDEA: Idea = {
+  titulo: "ما تسيبش الجرو لوحده أول ليلة",
+  subir: "ما تسيبش جروك لوحده أول ليلة 🐶",
+  tags: "#جرو #كلاب #حيوانات_أليفة #shorts",
+  animal: "perro",
+  cuantos: 1,
+  recinto: "ninguno",
+  musica: "tranquilo",
+  momentos: [
+    { en: "سرير", pon: "cama-perro", donde: [0, -0.45] },
+    { en: "بيت", uno: { donde: [0, -0.1] } },
+    { en: "ليلة", noche: true },
+    { en: "بيعيط", problema: "ruido", donde: [0, -0.1], uno: { accion: "temblar" } },
+    { en: "اخواته", problema: "corazon", donde: [0, -0.1] },
+    { en: "بطانية", pon: "manta", donde: [0.05, -0.4] },
+    { en: "أمه", uno: { donde: [0, -0.4], accion: "dormir" } },
+    { en: ["ده اسمه", 1], nombre: "البطانية" },
+    { en: "بيبي", noche: false, uno: { donde: [0.8, 0.5], accion: "nada" } },
+    { en: "حتة", problema: "agua", donde: [0.8, 0.5] },
+    { en: "فوطة", pon: "empapador", donde: [0.95, 0.75] },
+    { en: ["ده اسمه", 2], nombre: "ركن البيبي" },
+    { en: "بيعض", uno: { donde: [-0.8, 0.3] }, problema: "alerta", donde: [-0.8, 0.3] },
+    { en: "سنانه", problema: "dolor", donde: [-0.8, 0.3] },
+    { en: "عضاضة", pon: "mordedor-perro", donde: [-0.55, 0.45] },
+    { en: "لثته", uno: { donde: [-0.6, 0.3], accion: "comer" } },
+    { en: ["ده اسمه", 3], nombre: "العضاضة" },
+    { en: "بيهرب", uno: { donde: [1, 1], accion: "contento" }, problema: "alerta", donde: [1, 1] },
+    { en: "سور", pon: "parque", donde: [0, 0] },
+    { en: "وميته", pon: "cuenco-agua", donde: [0.35, 0.25] },
+    { en: "ولعبه", pon: "pelota", donde: [-0.35, 0.35] },
+    { en: "جواه", uno: { donde: [0, 0.1], accion: "nada" } },
+    { en: ["ده اسمه", 4], nombre: "السور", uno: { donde: [0, 0.1], accion: "contento" } },
+  ],
+};

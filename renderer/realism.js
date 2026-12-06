@@ -72,6 +72,7 @@ export function makePost(renderer, W, H, style) {
 const HZ = {
   hills: { near: { H: 24, c: ['#4f7a2a', '#6d9a35', '#8aa347'] }, far: { H: 52, c: ['#6f8a6a', '#8ea08a', '#a4b3a6'] }, trees: 560, palms: 6, village: ['#efe9df', '#d9cdb8', '#b5523a'] },
   nile: { near: { H: 4, c: ['#56802f', '#6f9a3a', '#88a845'] }, far: { H: 40, c: ['#d8c39a', '#e4d3ae', '#cdb48a'] }, trees: 120, palms: 170, village: ['#c9a87a', '#b88f5f', '#ddc8a4'] },
+  city: { near: { H: 3, c: ['#b9a98c', '#c8b99c', '#a99a80'] }, far: { H: 30, c: ['#d6c8ae', '#e0d4bd', '#cbbca0'] }, trees: 60, palms: 60, village: null, towers: 420 }, // ground presets: Egyptian new-city skyline
   desert: { near: { H: 18, c: ['#d7b27a', '#e3c38f', '#c99f66'] }, far: { H: 46, c: ['#e2cfa8', '#ecdcba', '#d6bf95'] }, trees: 0, palms: 26, village: ['#d8bf94', '#c7a679'] },
 };
 function noise1(r, k = 6) { const ph = Array.from({ length: k }, () => r() * 6.283), fr = Array.from({ length: k }, (_, i) => 2 + i * 3 + Math.floor(r() * 3));
@@ -127,6 +128,13 @@ export function buildHorizon(scene, env, waterY) {
       const top = new THREE.Vector3(0, h, 0).applyQuaternion(q).add(v); m4.compose(top, new THREE.Quaternion().setFromEuler(e.set(0, r() * 6, 0)), s.set(1, 1, 1)); ci.setMatrixAt(i, m4);
       ci.setColorAt(i, cc.set('#3c5a26').lerp(C('#5d7a35'), r())); }
     grp.add(ti, ci); }
+  // city skyline: dense apartment blocks 12-40 m in sand / beige / terracotta plaster, a few taller towers
+  if (S.towers) { const geo = new THREE.BoxGeometry(1, 1, 1); geo.translate(0, .5, 0); const cols = ['#d8c3a0', '#cdb08a', '#e2d3b6', '#c79f7a', '#bfb2a0', '#e6e0d4'];
+    const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 1, color: '#ffffff' }), S.towers);
+    for (let i = 0; i < S.towers; i++) { const a = r() * 6.283, u = r() * .35, R = D * (.55 + u), y = 0, h = r() < .08 ? 40 + r() * 35 : 12 + r() * 16;
+      m4.compose(v.set(Math.sin(a) * R, y - .3, -Math.cos(a) * R), q.setFromEuler(e.set(0, -a + (r() - .5) * .2, 0)), s.set(12 + r() * 14, h, 12 + r() * 10));
+      im.setMatrixAt(i, m4); im.setColorAt(i, cc.set(cols[Math.floor(r() * cols.length)]).multiplyScalar(.88 + .14 * r())); }
+    grp.add(im); }
   // small village: low boxes with flat roofs in two clusters
   if (S.village) { const n = 34, geo = new THREE.BoxGeometry(1, 1, 1); geo.translate(0, .5, 0);
     const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 1, color: '#ffffff' }), n);

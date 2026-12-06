@@ -407,3 +407,59 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 ## husky (2026-12-06)
 - Mistake: cameras placed outside a fenced run looked through rails/posts (preview) and an inside camera still put a post across the digging dog. Fix: cameras for fenced pens sit inside the pen (dist small enough to stay inside) or high above the rail line; keep >=1 m from posts. Source: husky preview + review sheet_01.
 - Mistake: a person walking between camera and animal hid the animal (twist beat). Fix: route people to the side of the camera-subject line. Source: husky review sheet_01.
+## 2026-12-06 poultry_cooling
+- Mistake: in the preview most shots were walls filling the frame (camera dist 1.2-3 m on a 9 m house, targets at 1.4 m). Fix: dist >= 4.5 m for the house, targets under 1 m, close-ups only on birds. The village limeTex shows brown mud blotches; on a modern block house use concreteTex tinted white. Source: runs/poultry_cooling/sheet_preview.jpg; real tunnel-ventilated broiler houses have smooth white block or panel walls.
+
+## 2026-12-06 cattle_barn (final sheet checked by eye)
+- Mistake: a centre front column (camera side) of the barn stood between the camera and the cow. Fix: front posts only at the corners; any middle post goes on the back line.
+- Mistake: the pail placed behind the cow (z -1.9) gave a close shot through the cow's body. Fix: put close-up props on the camera side (+z) of the animal.
+- Mistake: machine close-ups at 2.4 m filled the frame with the barrel; the teat cups read small. Fix: dist ~2.8-3 m, low elev, target at teat height (.5 m), az ~ -1.
+- Works: audio now -13.8 LUFS (compressor + limiter before the linear loudnorm in pipeline/render.mjs); barn at real size (6.4 x 4.1 m, 3.6 m eaves).
+- Source: runs/cattle_barn/sheet_final.jpg.
+
+## 2026-12-06 village_school (final sheet checked by eye)
+- Mistake: tall-room close-ups (ceiling fans at 2.8-3 m) with a level camera at y 2.4 showed the back wall; the fans sat as thin lines at the top. Fix: put the camera low and look up at the fan (elev -.25, dist ~3, target at blade height).
+- Mistake: the taps beat (az 1.0 from the +x side) looked at the toilet block roof edge, not at the basin. Fix: check that nothing (building blocks) sits between the camera and an outdoor prop; target the prop at dist 3-4.
+- Mistake: realism ground-cover grass showed through a thin room floor. Fix: raise the floor as a .25 m plinth and use cover 'low' around buildings.
+- Works: no beat under 1.5 s (auto-merge of short beats in the plan, sticker delays kept); kids' faces seen from the board side (az -.6); north windows + gloom box read dark vs bright.
+- Source: runs/village_school/sheet_final.jpg.
+
+## Ground presets (2026-12-06)
+- **Mistake:** every scene sat on farmland; the interlock paver texture rendered brick-red and the Poly Haven concrete rendered dark blue-grey under the sky light. **Fix:** `env.ground` presets (GROUNDS.md); tint pavers `[.68,.78,.9]` and concrete `[1.7,1.6,1.42]`. **Source:** runs/grounds_test/sheet.jpg.
+
+## 2026-12-06 scooter_park (first city ground, final sheet checked by eye)
+- Mistake: drop-anim dust puffs and motes covered the frames with beige discs. Fix: dust:false, motes 0 on hard-ground scenes.
+- Mistake: charger and extinguisher close-ups shot from the road were blocked by the parked scooters. Fix: shoot close-ups of props behind a row from the open side (az PI+.4).
+- Mistake: heat_haze sprites smear a close-up lens; hot cells bloom to white. Fix: remove haze before close-ups; keep emissive <= .35 for red glow.
+- Works: city ground reads as an Egyptian street (curb, asphalt, blocks); breaker panel close-up fills the frame; cutaway tray shows the 30 cells.
+- Source: runs/scooter_park/sheet_final.jpg.
+
+## 2026-12-06 village_hospital (courtyard, final sheet checked by eye)
+- Mistake: isolation-room beat (white walls, camera 7.6 m at az .32) washed out (luma 208) and the door/window read weakly. Fix: shoot pale buildings with a darker background side, exposure -.06, frame the door+window at dist ~4.
+- Mistake: the stairs-bump shot sampled before the wheelchair arrived showed only steps; the ambulance in the street shot filled the foreground. Fix: start the mover inside the frame at the beat start; raise elev or move the camera off the vehicle's path.
+- Mistake (preview, fixed): a bollard in front of the steps camera; the wife between camera and the lying patient; generator shot blocked by the OR side wall.
+- Works: cough cloud of small sprites (no lens smear), red thermometer + browning vials, generator/fridge/ambulance/wheelchair assets at real size, wheelchair rolls up the 1:8 ramp with pitch.
+- Source: runs/village_hospital/sheet_final.jpg.
+
+## 2026-12-06 falafel_shop (city corner shop, final sheet checked by eye)
+- Mistake: interior close-ups through a shopfront were milky (luma ~200, p10 ~140): sky IBL + hemi light every surface indoors and the glass panes added a veil. Fix: `env.expK` (new) scales sun, hemi and environment light per shot (.45 indoors), hide shop glass during inside shots (`glassK`), mid-tone teal tiles instead of white. Luma now 136-169.
+- Mistake: an asset that moves itself (`xK`) added to the holder pos: the cart sat off-screen. Fix: give such objects pos x 0.
+- Mistake: the duct-above-roof shot at dist 10 / elev .4 framed the parapet, not the duct. Fix: target the duct top at dist ~6, elev .5, from the side (az .8).
+- Works: cart in frame from frame 1, pot close-up large and centred, fire + flare, thermostat gauge readable and wordless, long queue along the sidewalk.
+- Source: runs/falafel_shop/sheet_final.jpg.
+
+## 2026-12-06 cane_juice_shop (city corner shop, final sheet checked by eye)
+- Mistake: shooting the press from outside through the shopfront put pillars and the mullion in the frame (preview 1). Fix: put interior cameras inside the shop (az -1.2..-1.45 or from the back, az 2.4-2.5) with the glass hidden.
+- Mistake: pose-only cranking cannot trace a circle (palm path 2-30 cm off). Fix: `reach` two-bone arm IK on rig_person + closed-form crank angle (cjCrankAngle); probe with tools/probe_palms.mjs (error 0-0.1 m).
+- Mistake: the blue bagasse barrel and the sidewalk crate sat in the foreground of later shots; queue people hid the second press. Fix: check occluders per shot; remove props after their beat.
+- Mistake: knee-high pile filmed low between the press legs reads as scattered strips. Fix: frame a person's knee next to the pile, camera at hip height from 2 m.
+- Works: crank close-up with the palm on the knob, juice mug filling/darkening at .6 m, apple halves browning beside the mug, ice mug lifted to the lips, 20-person summer queue, glossy tiles + drain + squeegee, slip flail with held pose.
+- Source: runs/cane_juice_shop/sheet_final.jpg.
+
+## 2026-12-06 ostrich_farm (village yard -> modern farm, final sheet checked by eye)
+- Mistake: a big animal built from smooth tubes and one black ellipsoid reads stylised. Fix (partly done): feather cards (soft barbs, alphaTest .22) for skirt, back ruffles, white wing/tail plumes; next: noisier skin, thicker drumstick muscle, rim light on black plumage.
+- Mistake: chicks made of a ball + dark cone studs read as spiky toys. Fix next: buff down with dark longitudinal back stripes painted in a texture, fewer, softer spikes. Real chicks: ~25-30 cm, striped buff, spiky only at the tips.
+- Mistake: the night shot (nightK 1 + wet floor) went strong blue. Fix next: nightK .7 with the heat lamps as the key light.
+- Mistake: a camera move from one set to another across an empty floor (nest -> incubator) gives a dead frame. Fix: put the next set within the camEase path or cut the move short with a closer start.
+- Works: race chase camera (car + ostrich side by side), the fence knocked down, gizzard window, egg crack under a planted foot (probe-placed), egg lowered from the palms into the sand nest, red heat lamps with warm pools, bucket kick with anticipation.
+- Source: runs/ostrich_farm/sheet_final.jpg.

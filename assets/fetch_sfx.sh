@@ -28,3 +28,9 @@ fetch_cat bubbles 8   # aquarium beds (goldfish video): idx 2 = 1321 "Deep water
 fetch_cat sheep 4   # sheep bleats (sheep_thorns line 4); the plan skips the call if the category is empty
 # street bed (gas station video): Mixkit 2465 "Urban ambient sound"
 mkdir -p assets/sfx/street; [ -s assets/sfx/street/2465.mp3 ] || curl -s -m 60 -A "$UA" -o assets/sfx/street/2465.mp3 "https://assets.mixkit.co/active_storage/sfx/2465/2465-preview.mp3" || true
+# cane juice shop (2026-12-06): Mixkit 2745 "Low drone engine hum" (press motor), 41 "Large fly buzzing", 2834 "Dropping ice into a glass",
+# 2826 "Pouring water in a glass", 3207 "Soft slurp". idx = position in the sorted folder.
+for p in motor/2745 fly/41 drink/2826 drink/2834 drink/3207; do c=${p%/*}; id=${p#*/}; mkdir -p assets/sfx/$c
+  [ -s assets/sfx/$c/$id.mp3 ] || curl -s -m 60 -A "$UA" -o assets/sfx/$c/$id.mp3 "https://assets.mixkit.co/active_storage/sfx/$id/$id-preview.mp3" || true; done
+# ostrich farm (2026-12-06): Mixkit 2980 metal hit (fence knock-down, bucket kick). idx = position in the sorted folder.
+mkdir -p assets/sfx/hit; [ -s assets/sfx/hit/2980.mp3 ] || curl -s -m 60 -A "$UA" -o assets/sfx/hit/2980.mp3 "https://assets.mixkit.co/active_storage/sfx/2980/2980-preview.mp3" || true
