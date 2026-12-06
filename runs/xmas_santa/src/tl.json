@@ -3,30 +3,63 @@
   "who": "guy",
   "text": "Dear Santa... this year, I want something that'll blow my mind.",
   "s": 0.4,
-  "e": 3.7706666666666666
+  "e": 3.6639999999999997,
+  "pause": 0.5
  },
  {
   "who": "santa",
   "text": "Say less.",
-  "s": 4.320666666666667,
-  "e": 5.152666666666667
+  "s": 4.164,
+  "e": 4.9959999999999996,
+  "pause": 1.6
  },
  {
   "who": "guy",
   "text": "Wait... is this... my credit card bill?",
-  "s": 6.752666666666666,
-  "e": 9.014
+  "s": 6.596,
+  "e": 8.793333333333333,
+  "pause": 0.5
  },
  {
   "who": "santa",
-  "text": "From Black Friday. Ho, ho, ho.",
-  "s": 9.564,
-  "e": 12.252
+  "text": "From Black Friday.",
+  "s": 9.293333333333333,
+  "e": 10.637333333333332,
+  "pause": 1.7
+ },
+ {
+  "who": "guy",
+  "text": "Twelve hundred dollars... on socks?!",
+  "s": 12.337333333333333,
+  "e": 14.321333333333333,
+  "pause": 0.45
+ },
+ {
+  "who": "santa",
+  "text": "You said they were a steal.",
+  "s": 14.771333333333335,
+  "e": 16.328666666666667,
+  "pause": 0.6
+ },
+ {
+  "who": "guy",
+  "text": "Okay... can I at least return it?",
+  "s": 16.92866666666667,
+  "e": 18.78466666666667,
+  "pause": 0.45
+ },
+ {
+  "who": "santa",
+  "text": "Sure. Fifteen percent restocking fee.",
+  "s": 19.23466666666667,
+  "e": 22.157333333333337,
+  "pause": 0.6
  },
  {
   "who": "guy",
   "text": "Mind... blown.",
-  "s": 12.802,
-  "e": 13.868666666666666
+  "s": 22.757333333333335,
+  "e": 23.781333333333336,
+  "pause": 2.6
  }
 ]
