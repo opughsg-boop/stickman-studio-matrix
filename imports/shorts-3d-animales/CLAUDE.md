@@ -89,3 +89,11 @@ Enlace: https://club-creadores-ia.com/yt-bru3d-plantilla
   se diga, o la voz no dice el guion tal cual → que la genere otra vez con el texto exacto.
 - No toques `herramientas/`, `instalar/`, ni los guiones de las ideas 1-5. En `src/motor/` solo para añadir un objeto
   nuevo (ver la guía) o arreglar un error.
+
+## 7. Notas añadidas (versión árabe egipcia, nube Linux)
+- El usuario habla árabe egipcio: respóndele en egipcio sencillo.
+- Instalación en Linux (no hay instalar.sh para Linux): `npm ci`, `python3 -m venv .venv && .venv/bin/pip install -r instalar/requirements.txt`,
+  y crea el atajo `animales` que ejecuta `.venv/bin/python herramientas/animales.py "$@"`. `remotion.config.ts` usa `swangle` en Linux.
+- La idea 5 (cachorro) ya está en egipcio: guion en `Guiones/5 - Cachorro.txt`, momentos con palabras árabes en `src/ideas/5.ts`.
+  Las copias en español están en `*.es.*.bak`. La transcripción usa `ar` si el guion es árabe; fuente Cairo para el texto árabe.
+- En árabe, las palabras con «و» pegada cuentan como otra palabra: usa la forma exacta del guion (p. ej. «وميته», no «ميته»).
