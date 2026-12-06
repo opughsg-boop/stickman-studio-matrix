@@ -10965,3 +10965,68 @@ Object.assign(RIG_POSES, { // birdhouse (Farmer 1.75 m); palm offsets from the p
   bhPull: { adL: 1.45, adR: 1.45, fL: .95, fR: .95, eL: .35, eR: .35, sp: .45, hd: -.1, hold: 1 },                  // palms (+-.172, 1.209, .499)
   bhCarry: { adL: 1.3, fL: .05, eL: .2, adR: 1.3, fR: .25, eR: .5, sp: .04, hd: 0, hold: .6 },
   bhPlant: { adL: 1.4, fL: .5, eL: .4, adR: 1.35, fR: .45, eR: .5, sp: .3, hd: -.25, hold: 1 } });
+// ---------- husky video (2026-12-06): steel chain, wooden dog house, dog sled, snow patch, dug hole, buried wire mesh, cool floor tiles ----------
+function dogChain(p = {}) { const g = new THREE.Group(), A = V3(...(p.from || [0, .3, 0])), B = V3(...(p.to || [1.5, .45, 0])), L = A.distanceTo(B), n = Math.max(8, Math.round(L / .045));
+  const m = std('#8a8d90', { m: .85, r: .32 }), geo = new THREE.TorusGeometry(.018, .0045, 6, 12), sag = p.sag ?? Math.min(.35, L * .28), links = [];
+  for (let i = 0; i <= n; i++) { const k = new THREE.Mesh(geo, m); k.castShadow = true; g.add(k); links.push(k); }
+  const place = t => { for (let i = 0; i <= n; i++) { const u = i / n, P = A.clone().lerp(B, u); P.y = Math.max(.02, P.y - sag * 4 * u * (1 - u) + Math.sin(t * 2.3 + u * 6) * .01 * u);
+      const k = links[i]; k.position.copy(P); const d = B.clone().sub(A).normalize(); k.lookAt(P.clone().add(V3(-d.z, 0, d.x))); k.rotateY(Math.PI / 2); if (i % 2) k.rotateX(Math.PI / 2); } };
+  place(0); g.userData.tick = t => place(t);
+  const stake = cyl(.03, .03, .45, m, 8); stake.position.copy(A); stake.position.y = A.y - .1; g.add(stake);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.075, .014, 8, 20), std('#7a2a1e', { r: .6 })); collar.position.copy(B); collar.rotation.x = Math.PI / 2; g.add(collar); return g; }
+function dogHouse(p = {}) { const g = new THREE.Group(), w = p.w || .95, d = p.d || 1.15, h = p.h || .75, r = rng(p.seed || 31);
+  const tex = canvasT(256, 256, (c, W, H) => { c.fillStyle = '#9a6a3f'; c.fillRect(0, 0, W, H); for (let y = 0; y < H; y += 32) { c.fillStyle = `rgba(40,22,10,${.5})`; c.fillRect(0, y, W, 2);
+      for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(${r() > .5 ? '150,105,62' : '70,45,25'},${r() * .35})`; c.fillRect(r() * W, y + r() * 30, 20 + r() * 60, 1 + r() * 2); } } });
+  const wm = new THREE.MeshStandardMaterial({ map: tex, roughness: .85 }), body = box(w, h, d, wm); body.position.y = h / 2 + .04; g.add(body);
+  const base = box(w + .1, .05, d + .1, std('#5d4630')); base.position.y = .025; g.add(base);
+  const door = new THREE.Mesh(new THREE.CylinderGeometry(.2, .2, .02, 20, 1, false, 0, Math.PI), std('#1b120b')); door.rotation.set(Math.PI / 2, 0, Math.PI / 2); door.rotation.order = 'ZXY';
+  const dr = box(.4, .3, .02, std('#1b120b')); dr.position.set(0, .19, d / 2 + .006); g.add(dr); const da = new THREE.Mesh(new THREE.CircleGeometry(.2, 20, 0, Math.PI), std('#1b120b')); da.position.set(0, .34, d / 2 + .012); g.add(da);
+  const rm = std('#6b3a26', { r: .7 }), rh = .38, sl = Math.hypot(w / 2 + .08, rh);
+  for (const s of [-1, 1]) { const pl = box(sl, .035, d + .16, rm); pl.position.set(s * (w / 4 + .02), h + .04 + rh / 2, 0); pl.rotation.z = -s * Math.atan2(rh, w / 2 + .08); g.add(pl); }
+  const gab = new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, rh)]);
+  for (const s of [-1, 1]) { const gm = new THREE.Mesh(new THREE.ShapeGeometry(gab), wm); gm.position.set(0, h + .04, s * d / 2); if (s < 0) gm.rotation.y = Math.PI; g.add(gm); }
+  return shadowed(g); }
+function dogSled(p = {}) { const g = new THREE.Group(), L = p.len || 1.8, wm = std('#8b5a32', { r: .7 }), mm = std('#3d3d40', { m: .7, r: .35 });
+  for (const s of [-1, 1]) { const run = box(.03, .025, L, mm); run.position.set(s * .25, .015, 0); g.add(run); const tip = box(.03, .025, .2, mm); tip.position.set(s * .25, .07, L / 2 + .06); tip.rotation.x = -.7; g.add(tip);
+    for (const z of [-.6, 0, .6]) { const st = box(.03, .28, .03, wm); st.position.set(s * .25, .16, z * L / 2); g.add(st); }
+    const hb = box(.03, .7, .03, wm); hb.position.set(s * .25, .5, -L / 2 + .05); hb.rotation.x = -.2; g.add(hb); }
+  for (let i = 0; i < 9; i++) { const sl = box(.56, .02, .1, wm); sl.position.set(0, .31, -L / 2 + .25 + i * (L - .5) / 8); g.add(sl); }
+  const bar = box(.56, .035, .035, wm); bar.position.set(0, .84, -L / 2 - .07); g.add(bar);
+  const line = cyl(.008, .008, p.line || 2.2, std('#c23b22'), 6); line.rotation.x = Math.PI / 2; line.position.set(0, .2, L / 2 + (p.line || 2.2) / 2); g.add(line); shadowed(g);
+  // p.path [[x,z],[x,z]] + p.walkSpeed: follows a glb dog on the same ping-pong path (same formula as ASSETS.glb footLock), hidden on the way back
+  if (p.path) { const [a, b] = p.path, segL = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ps = (p.walkSpeed || 3) / segL, off = L / 2 + (p.line || 2.2) + (p.lead ?? .35);
+    const H = new THREE.Group(); H.add(g); g.userData.tick = null;
+    H.userData.tick = t => { const u = (t * ps) % 2, k = u < 1 ? u : 2 - u, d = u < 1 ? 1 : -1, dx = (b[0] - a[0]) / segL, dz = (b[1] - a[1]) / segL;
+      const x = a[0] + (b[0] - a[0]) * k - dx * off, z = a[1] + (b[1] - a[1]) * k - dz * off; H.visible = d > 0;
+      H.position.set(x - (H.parent?.position.x || 0), Math.abs(Math.sin(t * 9)) * .01, z - (H.parent?.position.z || 0)); H.rotation.y = Math.atan2(dx, dz); };
+    return H; }
+  return g; }
+function snowPatch(p = {}) { const g = new THREE.Group(), R = p.r || 2.2, r = rng(p.seed || 7);
+  const tex = canvasT(512, 512, (c, W, H) => { const gr = c.createRadialGradient(W / 2, H / 2, W * .1, W / 2, H / 2, W / 2); gr.addColorStop(0, 'rgba(250,252,255,1)'); gr.addColorStop(.75, 'rgba(236,242,250,1)'); gr.addColorStop(1, 'rgba(236,242,250,0)');
+    c.fillStyle = gr; c.fillRect(0, 0, W, H); for (let i = 0; i < 4000; i++) { c.fillStyle = `rgba(${r() > .5 ? '200,212,230' : '255,255,255'},${r() * .35})`; c.fillRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 3); } });
+  const geo = new THREE.CircleGeometry(R, 64); geo.rotateX(-Math.PI / 2); const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), q = 1 - Math.hypot(x, z) / R; pos.setY(i, .012 + Math.max(0, q) * (.05 + .03 * Math.sin(x * 3.1) * Math.cos(z * 2.7))); }
+  geo.computeVertexNormals(); const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: .55, color: '#ffffff' })); m.receiveShadow = true; g.add(m);
+  // falling flakes, alive
+  const N = p.flakes ?? 140, fg = new THREE.BufferGeometry(), fp = new Float32Array(N * 3), seeds = []; for (let i = 0; i < N; i++) seeds.push([r() * 2 - 1, r() * 2 - 1, r()]);
+  fg.setAttribute('position', new THREE.BufferAttribute(fp, 3)); const fl = new THREE.Points(fg, new THREE.PointsMaterial({ color: '#ffffff', size: .03, transparent: true, opacity: .85 })); g.add(fl);
+  g.userData.tick = t => { for (let i = 0; i < N; i++) { const [a, b, c] = seeds[i]; fp[i * 3] = a * R + Math.sin(t * .8 + c * 9) * .15; fp[i * 3 + 1] = 3 - ((t * .45 + c * 3) % 3); fp[i * 3 + 2] = b * R; } fg.attributes.position.needsUpdate = true; };
+  return g; }
+function dugHole(p = {}) { const g = new THREE.Group(), W = p.w || .55, D = p.d || .4, r = rng(p.seed || 9);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(.5, 28), std('#2a1c12', { r: 1 })); hole.rotation.x = -Math.PI / 2; hole.scale.set(W, D, 1); hole.position.y = .012; g.add(hole);
+  const mm = std('#7a5a3c', { r: 1 }); for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.SphereGeometry(.09 + r() * .07, 10, 8), mm); const a = Math.PI * (.65 + r() * .7);
+    c.position.set(Math.cos(a) * W * .75, 0, Math.sin(a) * D * .9 - D * .15); c.scale.y = .55; g.add(c); }
+  return shadowed(g); }
+function wireMesh(p = {}) { const g = new THREE.Group(), [x0, z0, x1, z1] = p.seg || [0, 0, 3, 0], L = Math.hypot(x1 - x0, z1 - z0), H = p.h || 1.8, BUR = p.bury ?? .5, step = .1;
+  const wm = std('#9ea3a6', { m: .8, r: .35 }), pm = std('#6f7275', { m: .6, r: .45 }), inner = new THREE.Group(); g.add(inner); inner.position.set(x0, 0, z0); inner.rotation.y = Math.atan2(x1 - x0, z1 - z0) - Math.PI / 2;
+  const showB = p.showBuried !== false, yb = showB ? -BUR : 0;
+  for (let x = 0; x <= L + 1e-3; x += step) { const v = cyl(.003, .003, H - yb, wm, 4); v.position.set(x, (H + yb) / 2, 0); inner.add(v); }
+  for (let y = yb; y <= H + 1e-3; y += step) { const h = cyl(.003, .003, L, wm, 4); h.rotation.z = Math.PI / 2; h.position.set(L / 2, y, 0); inner.add(h); }
+  for (let x = 0; x <= L + 1e-3; x += Math.min(2, L)) { const po = cyl(.03, .03, H + .1, pm, 8); po.position.set(x, (H + .1) / 2, 0); inner.add(po); }
+  if (showB) { const tr = box(L, .02, .22, std('#3a2a1c', { r: 1 })); tr.position.set(L / 2, .005, 0); inner.add(tr); }
+  return g; }
+function tilePad(p = {}) { const W = p.w || 1.6, D = p.d || 1.2, r = rng(p.seed || 5);
+  const tex = canvasT(512, Math.round(512 * D / W), (c, w, h) => { c.fillStyle = '#7d7f80'; c.fillRect(0, 0, w, h); const n = Math.round(W / .3), s = w / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j * s < h; j++) { const v = 196 + r() * 30; c.fillStyle = `rgb(${v},${v - 6},${v - 14})`; c.fillRect(i * s + 3, j * s + 3, s - 6, s - 6); } });
+  const m = box(W, .03, D, new THREE.MeshStandardMaterial({ map: tex, roughness: .35 })); m.position.y = .015; m.receiveShadow = true; const g = new THREE.Group(); g.add(m); return g; }
+Object.assign(ASSETS, { dog_chain: dogChain, dog_house: dogHouse, dog_sled: dogSled, snow_patch: snowPatch, dug_hole: dugHole, wire_mesh: wireMesh, tile_pad: tilePad });

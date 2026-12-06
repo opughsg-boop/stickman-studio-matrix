@@ -403,3 +403,7 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - **Mistake:** the new goat legs were thin with darkened cannons (coat x .78), so they read as black sticks under a round body; a 3 cm dorsal stripe read as a lump on the back. **Fix:** upper leg r .05/.03, cannons coat x .92, stripe r .022 flattened to .2.
 - Works: walker flow keys (steady pace through track waypoints), stride scaled to the walker height, flock overlap checked with a key-sampling script (min centre gaps >= .55 m side by side, fences >= .39 m at the gates), every beat bright.
 - Source: runs/goat_path/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
+
+## husky (2026-12-06)
+- Mistake: cameras placed outside a fenced run looked through rails/posts (preview) and an inside camera still put a post across the digging dog. Fix: cameras for fenced pens sit inside the pen (dist small enough to stay inside) or high above the rail line; keep >=1 m from posts. Source: husky preview + review sheet_01.
+- Mistake: a person walking between camera and animal hid the animal (twist beat). Fix: route people to the side of the camera-subject line. Source: husky review sheet_01.
