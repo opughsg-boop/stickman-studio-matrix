@@ -10,7 +10,9 @@ const normal = (s: string) =>
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9ñ ]/g, "")
+    .replace(/[\u064b-\u0652]/g, "")
+    .replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/[^a-z0-9ñ\u0621-\u064a ]/g, "")
     .trim();
 
 /** Segundo en que la voz dice «texto» (la vez nº «vez»). Vale una palabra o varias seguidas. */

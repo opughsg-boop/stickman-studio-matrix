@@ -105,7 +105,8 @@ def duracion(audio):
 def normal(s):
     s = unicodedata.normalize("NFD", s.lower())
     s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
-    return re.sub(r"[^a-z0-9ñ]", "", s)
+    s = s.translate(str.maketrans("أإآةى", "اااهي"))
+    return re.sub(r"[^a-z0-9ñ\u0621-\u064a]", "", s)
 
 
 def numero(args):
@@ -173,7 +174,7 @@ def cmd_voz(args):
     from faster_whisper import WhisperModel
 
     modelo = WhisperModel(os.environ.get("ANIMALES_WHISPER", "small"), device="cpu", compute_type="int8")
-    segs, _ = modelo.transcribe(str(voz), language="es", word_timestamps=True, vad_filter=False, condition_on_previous_text=False, initial_prompt=texto)
+    segs, _ = modelo.transcribe(str(voz), language=("ar" if re.search(r"[\u0600-\u06ff]", texto) else "es"), word_timestamps=True, vad_filter=False, condition_on_previous_text=False, initial_prompt=texto)
     oidas = [(w.word.strip(), float(w.start), float(w.end)) for s in segs for w in (s.words or []) if w.word.strip()]
     if not oidas:
         fallo("No se oye ninguna palabra en ese audio. Vuelve a generar la voz en ElevenLabs.")
