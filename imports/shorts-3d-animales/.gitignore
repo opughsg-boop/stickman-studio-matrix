@@ -1,2 +1,6 @@
 .venv/
 node_modules/
+public/voces/
+salida/
+Pon aquí tu voz/*
+Vídeos listos/*.mp4
