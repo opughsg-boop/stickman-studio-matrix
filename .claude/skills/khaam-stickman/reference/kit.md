@@ -57,6 +57,12 @@ three people, two cars, a can, the drip, paper inserts, a custom cover). Copy it
 - `room`: `center`, `sofa`, `window`, `door`, `table`. `souq`: `center`, `stall`, `sign`. `desert`: `center`, `tent`,
   `far`. `sea` (water and a dhow): `shore`, `dhow`, `sand`. `classroom`: `board`, `center`, `desk`.
 
+- `farm` (an Egyptian countryside farm: a fenced goat pen, a shade shed, hay bales, a water trough, mud-brick houses,
+  palms and green fields): `center`, `pen`, `gate`, `out`, `shed`, `trough`, `hay`, `house`, `road`.
+- `goat` prop (Zaraibi look, long floppy ears): opts `color`, `color2` (head and legs), `kid`, `horns`, `beard`, `seed`.
+  Per shot in `set`: `bleat: {"at"|"word", "voice": thin|hoarse|long|mid|low, "dur"}` (head up, mouth opens, a bleat
+  sound), `graze: true`, `chew: true`; `move` makes it walk. Paper icons added: `goat`, `wave`, `dna`.
+
 ## Props
 `{"id", "type", "place", "at", "y", "dx", "dz", "rot", "scale", "hide", "from", "opts"}`: `at` is an anchor, a
 prop id or `[x, z]`; `y` lifts it (the can on a car's bonnet: `"y": 0.99`); `rot` turns it in degrees; `scale` sizes

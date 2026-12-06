@@ -83,6 +83,7 @@ function buildFilm(times) {
     t0prev = s.t0;
     if (!s.insert) { s.place = s.place || place; s.time = s.time || time; place = s.place; time = s.timeLapse && s.timeTo ? s.timeTo : s.time; }
     for (const m of s.marks || []) if (m.word) { m.atT = wordAt(k, m.word, s.t0); delete m.word; }
+    for (const ov of Object.values(s.set || {})) if (ov.bleat) { const b = typeof ov.bleat === "object" ? ov.bleat : {}; const from = b.word ? wordAt(k, b.word, s.t0) : s.t0 + (b.at || 0.1) * (s.t1 - s.t0); ov.bleat = { from, dur: b.dur || 0.8, voice: b.voice || "mid" }; }
     for (const ov of Object.values(s.set || {})) if (ov.sweat && typeof ov.sweat === "object" && ov.sweat.word) { ov.sweat = { from: wordAt(k, ov.sweat.word, s.t0), dur: ov.sweat.dur || 0.8 }; }
     if (s.drip && typeof s.drip === "object") { const ts = s.drip.word ? wordAt(k, s.drip.word, s.t0) : s.t0; grow.push([ts, r], [ts + (s.drip.dur || 1.0), s.drip.to]); r = s.drip.to; s.drip = true; }
     F.shots.push(s);
@@ -152,6 +153,14 @@ function sfx(type, seed = 1) {
   if (type === "ding") { const y = out(0.6); for (let i = 0; i < y.length; i++) { const t = i / SR; y[i] = (Math.sin(2 * Math.PI * 1318.5 * t) + 0.5 * Math.sin(2 * Math.PI * 1975.5 * t)) * Math.exp(-t / 0.16) * Math.min(1, t / 0.003) * 0.45; } return y; }
   if (type === "boing") { const y = out(0.35); for (let i = 0; i < y.length; i++) { const t = i / SR, f = 180 + 120 * Math.sin(2 * Math.PI * 9 * t) * Math.exp(-t / 0.12); y[i] = Math.sin(2 * Math.PI * f * t) * Math.exp(-t / 0.1) * 0.7; } return y; }
   if (type === "cash") { const y = out(0.4); for (const [f, d] of [[2637, 0], [3136, 0.06]]) for (let i = N(d); i < y.length; i++) { const t = i / SR - d; y[i] += Math.sin(2 * Math.PI * f * t) * Math.exp(-t / 0.08) * 0.35; } return y; }
+  if (type.startsWith("baa_")) {                                       // a goat's bleat: buzzy voiced source, vibrato, vowel formants
+    const v = { thin: [520, 1.0, 0.55, 7.5, 0.02], hoarse: [230, 0.9, 0.6, 5, 0.25], long: [360, 1.3, 0.95, 6.5, 0.05], mid: [340, 0.9, 0.6, 7, 0.06], low: [260, 1.0, 0.7, 6, 0.08] }[type.slice(4)] || [340, 0.9, 0.6, 7, 0.06];
+    const [f0, len0, L, vib, noise] = v, y = out(L); let ph = 0;
+    for (let i = 0; i < y.length; i++) { const t = i / SR, f = f0 * (1 + 0.08 * Math.sin(2 * Math.PI * vib * t) + 0.06 * Math.sin(Math.PI * t / L)) * len0; ph += f / SR; const saw = 2 * (ph % 1) - 1; y[i] = saw * 0.6 + (R() * 2 - 1) * noise; }
+    let z = bandpass(y, 900, 1.6), z2 = bandpass(y, 2400, 2.2);
+    for (let i = 0; i < y.length; i++) { const t = i / SR, e = Math.min(1, t / 0.04) * Math.min(1, (L - t) / 0.12) * (0.75 + 0.25 * Math.sin(2 * Math.PI * vib * 0.5 * t)); y[i] = (z[i] * 1.3 + z2[i] * 0.7) * e * 0.9; }
+    return y;
+  }
   return out(0.01);
 }
 function bed(dur, stops) {
@@ -179,6 +188,7 @@ function soundEvents(F) {                                           // what make
     if (prev && prev.insert && !s.insert) add(s.t0 - 0.12, "swish", 0.6);
     if (s.cam && s.cam.move === "crash") add(s.t0 - 0.08, "whoosh", 0.9);
     for (const m of s.marks || []) { const at = m.atT != null ? m.atT : s.t0 + (m.at || 0) * (m.at <= 1 ? (s.t1 - s.t0) : 1); add(at, m.type === "check" ? "ding" : m.type === "money" ? "cash" : m.type === "sweat" || m.type === "drop" ? "tick" : m.type === "?" ? "boing" : "pop", 0.8); }
+    for (const ov of Object.values(s.set || {})) if (ov.bleat && ov.bleat.from != null) add(ov.bleat.from, "baa_" + ov.bleat.voice, 0.55);
     for (const [id, ov] of Object.entries(s.set || {})) if (ov.move) add(s.t0 + (ov.w1 || 0.7) * (s.t1 - s.t0) + 0.05, "door", 0.9);
     for (const e of s.sfx || []) add(e.atT != null ? e.atT : s.t0 + (e.at || 0), e.type, e.g || 1);
     if (s.drip && F.drip) { const per = F.drip.every || 0.6; for (let t = Math.ceil(s.t0 / per) * per; t < s.t1; t += per) add(t + per * 0.35, "drip", 0.55); }

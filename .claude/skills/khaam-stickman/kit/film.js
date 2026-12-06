@@ -62,7 +62,7 @@
     p.obj.rotation.y = ((d.rot || 0) * Math.PI) / 180;
     if (d.scale) p.obj.scale.setScalar(d.scale);
     // a prop that arrives during the shot (a car pulling up): it starts `move` metres away and eases in by w1
-    if (d.move && u != null) { const w0 = d.w0 || 0, w1 = d.w1 || 0.7, k = 1 - Math.pow(1 - clamp((u - w0) / Math.max(0.01, w1 - w0), 0, 1), 3); p.obj.position.x += d.move[0] * (1 - k); p.obj.position.z += (d.move[1] || 0) * (1 - k); }
+    if (d.move && u != null) { const w0 = d.w0 || 0, w1 = d.w1 || 0.7, k = 1 - Math.pow(1 - clamp((u - w0) / Math.max(0.01, w1 - w0), 0, 1), 3); p.obj.position.x += d.move[0] * (1 - k); p.obj.position.z += (d.move[1] || 0) * (1 - k); p.obj.userData.moving = k > 0.02 && k < 0.98; } else p.obj.userData.moving = false;
     p.obj.visible = !d.hide && !(d.fromT != null && t != null && t < d.fromT - 1e-3);
   }
 
@@ -150,6 +150,11 @@
     for (const [id, p] of Object.entries(props)) {
       const ov = (s.set || {})[id];
       placeProp(p, ov ? Object.assign({}, p.def, ov) : p.def, t, u);
+      if (p.obj.userData.goat) {
+        const o2 = ov ? Object.assign({}, p.def, ov) : p.def, bl = o2.bleat; let b = 0;
+        if (bl && typeof bl === "object" && bl.from != null) { const x = (t - bl.from) / (bl.dur || 0.8); b = x > 0 && x < 1 ? Math.sin(Math.PI * Math.min(1, x * 1.6)) ** 0.6 * (x < 0.85 ? 1 : (1 - x) / 0.15) : 0; }
+        p.obj.userData.goat.anim(t, { bleat: b, graze: !!o2.graze && b === 0, chew: !!o2.chew, walk: p.obj.userData.moving ? 1 : 0 });
+      }
       if (p.obj.userData.drops) {
         const sw = ov && ov.sweat != null ? ov.sweat : 1;
         animateCan(p.obj, t, typeof sw === "object" ? clamp((t - sw.from) / (sw.dur || 0.8), 0, 1) : sw);
