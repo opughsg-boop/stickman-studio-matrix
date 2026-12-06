@@ -406,3 +406,10 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 
 ## 2026-12-06 poultry_cooling
 - Mistake: in the preview most shots were walls filling the frame (camera dist 1.2-3 m on a 9 m house, targets at 1.4 m). Fix: dist >= 4.5 m for the house, targets under 1 m, close-ups only on birds. The village limeTex shows brown mud blotches; on a modern block house use concreteTex tinted white. Source: runs/poultry_cooling/sheet_preview.jpg; real tunnel-ventilated broiler houses have smooth white block or panel walls.
+
+## 2026-12-06 cattle_barn (final sheet checked by eye)
+- Mistake: a centre front column (camera side) of the barn stood between the camera and the cow. Fix: front posts only at the corners; any middle post goes on the back line.
+- Mistake: the pail placed behind the cow (z -1.9) gave a close shot through the cow's body. Fix: put close-up props on the camera side (+z) of the animal.
+- Mistake: machine close-ups at 2.4 m filled the frame with the barrel; the teat cups read small. Fix: dist ~2.8-3 m, low elev, target at teat height (.5 m), az ~ -1.
+- Works: audio now -13.8 LUFS (compressor + limiter before the linear loudnorm in pipeline/render.mjs); barn at real size (6.4 x 4.1 m, 3.6 m eaves).
+- Source: runs/cattle_barn/sheet_final.jpg.

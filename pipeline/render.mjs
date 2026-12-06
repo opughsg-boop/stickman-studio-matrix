@@ -142,10 +142,12 @@ export async function render(planFile, audio, outDir, o = {}) {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', silent]);
     const out = path.join(outDir, 'final.mp4');
     // two-pass loudnorm: measure, then apply linear normalisation to exactly -14 LUFS
-    const meas = spawnSync('ffmpeg', ['-hide_banner', '-i', audio, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
-    let af = 'loudnorm=I=-14:TP=-1.5:LRA=11';
+    // a gentle compressor + peak limiter first, so the linear gain up to -14 LUFS is not blocked by the true-peak cap (poultry_cooling came out at -16.4)
+    const PRE = 'acompressor=threshold=0.1:ratio=2.5:attack=8:release=150:makeup=1.5,alimiter=limit=0.3:level=false,';
+    const meas = spawnSync('ffmpeg', ['-hide_banner', '-i', audio, '-af', PRE + 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], { encoding: 'utf8' }).stderr || '';
+    let af = PRE + 'loudnorm=I=-14:TP=-1.5:LRA=11';
     try { const m = JSON.parse(meas.slice(meas.lastIndexOf('{'), meas.lastIndexOf('}') + 1));
-      af = `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`; } catch {}
+      af = PRE + `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`; } catch {}
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', silent, '-i', audio,
       '-vf', `scale=1080:1920:flags=lanczos,fps=${opt.outFps}`, '-af', af,
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000',

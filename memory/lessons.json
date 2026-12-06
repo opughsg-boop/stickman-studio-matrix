@@ -30,9 +30,9 @@
  {
   "code": "beat_too_short",
   "rule": "Merge very short sentences; a beat should last at least ~1.5 s.",
-  "count": 97,
+  "count": 109,
   "last_seen": "2026-12-06",
-  "example": "beat 4 lasts 1.2s"
+  "example": "beat 20 lasts 1.1s"
  },
  {
   "code": "too_bright",
