@@ -404,6 +404,9 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Works: walker flow keys (steady pace through track waypoints), stride scaled to the walker height, flock overlap checked with a key-sampling script (min centre gaps >= .55 m side by side, fences >= .39 m at the gates), every beat bright.
 - Source: runs/goat_path/sheet_preview.jpg (first pass). Fixes applied after the one preview, not re-checked by eye.
 
+## husky (2026-12-06)
+- Mistake: cameras placed outside a fenced run looked through rails/posts (preview) and an inside camera still put a post across the digging dog. Fix: cameras for fenced pens sit inside the pen (dist small enough to stay inside) or high above the rail line; keep >=1 m from posts. Source: husky preview + review sheet_01.
+- Mistake: a person walking between camera and animal hid the animal (twist beat). Fix: route people to the side of the camera-subject line. Source: husky review sheet_01.
 ## 2026-12-06 poultry_cooling
 - Mistake: in the preview most shots were walls filling the frame (camera dist 1.2-3 m on a 9 m house, targets at 1.4 m). Fix: dist >= 4.5 m for the house, targets under 1 m, close-ups only on birds. The village limeTex shows brown mud blotches; on a modern block house use concreteTex tinted white. Source: runs/poultry_cooling/sheet_preview.jpg; real tunnel-ventilated broiler houses have smooth white block or panel walls.
 
