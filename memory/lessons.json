@@ -100,7 +100,7 @@
  {
   "code": "dead_beat",
   "rule": "Each beat must add an object, change a character mode, add an effect or change the camera.",
-  "count": 253,
+  "count": 254,
   "last_seen": "2026-12-06",
   "example": "beat 1 adds nothing new visually"
  },
@@ -152,5 +152,12 @@
   "count": 3,
   "last_seen": "2026-12-04",
   "example": "beats 6 and 7 look almost identical (diff 0.0)"
+ },
+ {
+  "code": "foreground_occluder",
+  "rule": "Before a shot, list every prop between the camera and the target (barrels, crates, people in a queue); move the camera or the prop so the payoff object is unblocked.",
+  "count": 1,
+  "last_seen": "2026-12-06",
+  "example": "cane_juice_shop: bin barrel and sidewalk crate in front of the bin/floor/queue shots; queue hid press B"
  }
 ]

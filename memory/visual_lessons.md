@@ -444,3 +444,11 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: the duct-above-roof shot at dist 10 / elev .4 framed the parapet, not the duct. Fix: target the duct top at dist ~6, elev .5, from the side (az .8).
 - Works: cart in frame from frame 1, pot close-up large and centred, fire + flare, thermostat gauge readable and wordless, long queue along the sidewalk.
 - Source: runs/falafel_shop/sheet_final.jpg.
+
+## 2026-12-06 cane_juice_shop (city corner shop, final sheet checked by eye)
+- Mistake: shooting the press from outside through the shopfront put pillars and the mullion in the frame (preview 1). Fix: put interior cameras inside the shop (az -1.2..-1.45 or from the back, az 2.4-2.5) with the glass hidden.
+- Mistake: pose-only cranking cannot trace a circle (palm path 2-30 cm off). Fix: `reach` two-bone arm IK on rig_person + closed-form crank angle (cjCrankAngle); probe with tools/probe_palms.mjs (error 0-0.1 m).
+- Mistake: the blue bagasse barrel and the sidewalk crate sat in the foreground of later shots; queue people hid the second press. Fix: check occluders per shot; remove props after their beat.
+- Mistake: knee-high pile filmed low between the press legs reads as scattered strips. Fix: frame a person's knee next to the pile, camera at hip height from 2 m.
+- Works: crank close-up with the palm on the knob, juice mug filling/darkening at .6 m, apple halves browning beside the mug, ice mug lifted to the lips, 20-person summer queue, glossy tiles + drain + squeegee, slip flail with held pose.
+- Source: runs/cane_juice_shop/sheet_final.jpg.
