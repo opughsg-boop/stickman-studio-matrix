@@ -1454,13 +1454,15 @@ ASSETS.glb = (p = {}) => {
   w.userData.tick = (t) => { xrTick(t); cutTick(t);
     const mo = w.userData.mode || {}; play(mo.clip || p.clip || (acts.Idle ? 'Idle' : Object.keys(acts)[0]));
     mixer.setTime((t + (p.offset || 0)) * (mo.speed ?? p.speed ?? 1));
-    const path = mo.path || P;
+    if (mo.circle) { const [cx, cz, R, om, ph] = mo.circle, a = (ph || 0) + t * om, par = w.parent ? w.parent.position : new THREE.Vector3();   // fox_coop: walk a circle (radius R m, w rad/s), heading on the tangent
+      o.parent.position.x = cx + Math.sin(a) * R - par.x; o.parent.position.z = cz + Math.cos(a) * R - par.z; w.rotation.y = 0; o.parent.rotation.y = a + Math.sign(om) * Math.PI / 2; }
+    const path = mo.circle ? null : (mo.path || P);
     if (path) { const [a, b] = path, segL = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       // footLock (new plans): walk at a speed matched to the animal's size, at constant speed, so the feet keep pace with the ground
       // (the old easing made the animal stop and start mid-stride and slide). Old plans keep pathSpeed and easing unchanged.
       const lock = p.footLock || mo.footLock; const h = p.height || 1.5;
       const ps = lock ? (mo.walkSpeed ?? p.walkSpeed ?? 0.35 * Math.sqrt(9.81 * h)) / segL : (mo.pathSpeed ?? p.pathSpeed ?? .25);
-      const u = ((t * ps) % 2), k = u < 1 ? u : 2 - u, d = u < 1 ? 1 : -1;
+      const u = ((((t - (mo.pathT0 ?? 0)) * ps) % 2) + 2) % 2, k = u < 1 ? u : 2 - u, d = u < 1 ? 1 : -1;
       const kk = lock ? k : easeIO(k);
       const x = lerp(a[0], b[0], kk), z = lerp(a[1], b[1], kk);
       const par = w.parent ? w.parent.position : new THREE.Vector3(); o.parent.position.x = x - par.x; o.parent.position.z = z - par.z;
@@ -12072,3 +12074,55 @@ function osBucket(p = {}) { const g = new THREE.Group(), b = new THREE.Group(); 
     b.rotation.set(0, 0, u < 1 ? -u * 4.2 : -Math.PI / 2 + .05); if (u >= 1) b.position.y += .16; s.scale.set(t > T0 ? .85 : 1, 1, 1); };
   return g; }
 Object.assign(ASSETS, { os_ostrich: osOstrich, os_chicks: osChicks, os_egg: osEgg, os_nest: osNest, os_yard: osYard, os_car: osCar, os_pen: osPen, os_litter: osLitter, os_incubator: osIncubator, os_brooder: osBrooder, os_races: osRaces, os_bucket: osBucket });
+// ---- fox_coop (2026-12-08): wire run roof, motion-sensor flood light, flying dirt clods, loose feathers, outdoor perch, food cache
+// wire_roof: horizontal 2.5 cm-grid hex-wire panel on top of a run (x0,x1,z0,z1,h), rafters every metre
+function wireRoof(p = {}) { const g = new THREE.Group(), [x0, x1, z0, z1] = p.box || [-1.5, 1.5, 1, 3.2], H = p.h || 1.8, wm = std('#a3a8ab', { m: .8, r: .35 }), step = .1;
+  for (let x = x0; x <= x1 + 1e-3; x += step) { const c = cyl(.003, .003, z1 - z0, wm, 4); c.rotation.x = Math.PI / 2; c.position.set(x, H, (z0 + z1) / 2); g.add(c); }
+  for (let z = z0; z <= z1 + 1e-3; z += step) { const c = cyl(.003, .003, x1 - x0, wm, 4); c.rotation.z = Math.PI / 2; c.position.set((x0 + x1) / 2, H, z); g.add(c); }
+  const pm = std('#7a5b3c', { r: .9 }); for (let x = x0; x <= x1 + 1e-3; x += Math.max(.5, (x1 - x0) / 3)) { const b = box(.05, .06, z1 - z0, pm); b.position.set(x, H + .03, (z0 + z1) / 2); g.add(b); }
+  return g; }
+// motion_light: a 2.4 m post with an LED flood head and a PIR dome; onK [[t,0..1]] switches it (real light + glow cone + pool)
+function motionLight(p = {}) { const g = new THREE.Group(), H = p.h || 2.4, yaw = p.aim || 0, pm = std('#5f6366', { m: .6, r: .4 });
+  const post = cyl(.04, .05, H, pm, 10); post.position.y = H / 2; g.add(post);
+  const head = new THREE.Group(); head.position.set(0, H - .05, 0); head.rotation.y = yaw; g.add(head);
+  const arm = box(.04, .04, .25, pm); arm.position.z = .12; head.add(arm);
+  const body = box(.22, .16, .08, std('#2c2f31', { m: .4, r: .4 })); body.position.set(0, -.04, .26); body.rotation.x = .5; head.add(body);
+  const lensM = new THREE.MeshStandardMaterial({ color: col('#dfe6ee'), emissive: col('#fff6dc'), emissiveIntensity: 0 }), lens = box(.19, .13, .01, lensM); lens.position.set(0, -.08, .31); lens.rotation.x = .5; head.add(lens);
+  const pir = new THREE.Mesh(new THREE.SphereGeometry(.035, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), std('#f2f2ee', { r: .3 })); pir.rotation.x = Math.PI; pir.position.set(0, -.14, .18); head.add(pir);
+  const spot = new THREE.SpotLight(0xfff2d6, 0, 14, .75, .5, 1.2); spot.position.set(0, H - .12, 0); g.add(spot); const tgt = new THREE.Object3D(); g.add(tgt);
+  tgt.position.set(Math.sin(yaw) * 3, 0, Math.cos(yaw) * 3); spot.target = tgt;
+  const coneM = new THREE.MeshBasicMaterial({ color: col('#fff3d8'), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(1.6, H, 24, 1, true), coneM); const dx = Math.sin(yaw) * 1.4, dz = Math.cos(yaw) * 1.4;
+  cone.position.set(dx / 2, H / 2, dz / 2); cone.lookAt(dx, 0, dz); cone.rotateX(-Math.PI / 2); g.add(cone);
+  const poolM = new THREE.MeshBasicMaterial({ map: softPuffTex(), color: col('#ffe9bf'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), poolM); pool.rotation.x = -Math.PI / 2; pool.position.set(dx * 1.6, .02, dz * 1.6); g.add(pool);
+  g.userData.tick = t => { let k = kv(p.onK, t, 0); const t0 = (p.onK || []).find(q => q[1] > .5)?.[0]; if (t0 != null && t > t0 && t < t0 + .35) k *= .55 + .45 * Math.abs(Math.sin((t - t0) * 40)); // flicker as it starts
+    spot.intensity = 12 * k; lensM.emissiveIntensity = 2.5 * k; coneM.opacity = .04 * k; poolM.opacity = .07 * k; };
+  return shadowed(g); }
+// dirt_spray: clods thrown back between a digger's hind legs on short ballistic arcs; onK gates it; from [x,z], dir yaw (throw direction)
+function dirtSpray(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 4), N = p.n || 26, yaw = p.yaw || 0, m = std('#5b4230', { r: 1 }), cl = [];
+  for (let i = 0; i < N; i++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(.012 + r() * .02, 0), m); g.add(c); cl.push({ c, ph: r(), sp: .55 + r() * .5, a: yaw + (r() - .5) * .9, v: .9 + r() * .9, up: 1.3 + r() * 1.2 }); }
+  g.userData.tick = t => { const k = kv(p.onK, t, 0); for (const q of cl) { const T = .55, u = ((t * q.sp + q.ph) % 1) * T; q.c.visible = k > .5;
+      const d = q.v * u, y = .05 + q.up * u - 4.9 * u * u; q.c.position.set(Math.sin(q.a) * d, Math.max(.01, y), Math.cos(q.a) * d); q.c.rotation.set(u * 9, u * 7, 0); } };
+  return g; }
+// feathers: loose hen feathers on the ground (white/brown curved cards), a few lift and drift in the breeze
+function feathers(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 7), N = p.n || 9, R = p.r || .35, fs = [];
+  for (let i = 0; i < N; i++) { const c = r() < .6 ? '#f1ece2' : '#9a6a42', m = new THREE.MeshStandardMaterial({ color: col(c), roughness: .9, side: THREE.DoubleSide });
+    const geo = new THREE.PlaneGeometry(.035, .11, 1, 4), pos = geo.attributes.position; for (let j = 0; j < pos.count; j++) pos.setZ(j, Math.pow(pos.getY(j) * 8, 2) * .08); geo.computeVertexNormals();
+    const f = new THREE.Mesh(geo, m); const a = r() * 6.28, d = Math.sqrt(r()) * R; f.position.set(Math.cos(a) * d, .012, Math.sin(a) * d); f.rotation.set(-Math.PI / 2 + (r() - .5) * .4, 0, r() * 6.28); g.add(f); fs.push({ f, y0: f.rotation.z, ph: r() * 6, fly: i < 2 }); }
+  g.userData.tick = t => { for (const q of fs) { q.f.rotation.z = q.y0 + Math.sin(t * 1.3 + q.ph) * .15; if (q.fly) q.f.position.y = .03 + .05 * (1 + Math.sin(t * .9 + q.ph)); } };
+  return shadowed(g); }
+// run_perch: a 5 cm round pole on two A-trestles at h (outdoor perch inside the wire run)
+function runPerch(p = {}) { const g = new THREE.Group(), L = p.len || 2.2, H = p.h || .6, wm = std('#8e6c48', { r: .85 });
+  const pole = cyl(.025, .025, L, wm, 10); pole.rotation.z = Math.PI / 2; pole.position.y = H; g.add(pole);
+  [-L / 2 + .1, L / 2 - .1].forEach(x => [-1, 1].forEach(s => { const leg = cyl(.02, .02, H / Math.cos(.35), wm, 6); leg.position.set(x, H / 2, s * Math.tan(.35) * H / 2); leg.rotation.x = -s * .35; g.add(leg); }));
+  return shadowed(g); }
+// food_cache: an egg and a small piece of meat that sink into a dug hole and get covered (buryK 0..1), then a soil mound (coverK)
+function foodCache(p = {}) { const g = new THREE.Group();
+  const egg = new THREE.Mesh(new THREE.SphereGeometry(.028, 16, 12), std('#efe4cf', { r: .45 })); egg.scale.y = 1.3; egg.position.set(.03, .035, 0); g.add(egg);
+  const meat = new THREE.Mesh(new THREE.DodecahedronGeometry(.04, 1), std('#a44a3a', { r: .6 })); meat.scale.set(1.2, .6, .9); meat.position.set(-.05, .025, .02); g.add(meat);
+  const mound = new THREE.Mesh(new THREE.SphereGeometry(.16, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), std('#6d5038', { r: 1 })); mound.scale.y = .35; g.add(mound);
+  g.userData.tick = t => { const b = kv(p.buryK, t, 0), c = kv(p.coverK, t, 0); egg.position.y = .035 - .09 * b; meat.position.y = .025 - .09 * b; egg.visible = meat.visible = b < .98;
+    mound.scale.set(c, .35 * c, c); mound.visible = c > .01; };
+  return shadowed(g); }
+Object.assign(ASSETS, { wire_roof: wireRoof, motion_light: motionLight, dirt_spray: dirtSpray, feathers, run_perch: runPerch, food_cache: foodCache });
