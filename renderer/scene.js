@@ -598,6 +598,7 @@ function updateCamera(t) {
 
 // ---------- effects per beat ----------
 const _nightHemi = new THREE.Color(0x6f86c9), _moonCol = new THREE.Color(0x9fb8ff), _nightFog = new THREE.Color(0x46577a);
+const _moonDeep = new THREE.Color(0x7d9cff), _moonFill = new THREE.Color(0x3d5cb0), _moonFog = new THREE.Color(0x3a5590);
 const _coldSun = new THREE.Color(0xc9dcff), _coldHemi = new THREE.Color(0xa9c2ec), _coldFog = new THREE.Color(0xb8c9e0);
 function updateEffects(t, bi) {
   if (fx.clouds) fx.clouds.children.forEach((g, i) => { g.position.x = g.userData.x0 + Math.sin(t * .02 * g.userData.speed + i) * 3; });
@@ -613,6 +614,12 @@ function updateEffects(t, bi) {
     if (fx.sky) { const u = fx.sky.material.uniforms; fx.skyG0 ??= u.skyGain.value; u.skyGain.value = fx.skyG0 * (1 - .86 * k); u.skyTint.value.set(lerp(.8, .5, k), lerp(.93, .72, k), lerp(1.15, 1.45, k)); }
     if (fx.cloudMat) { fx.cloudMat.emissiveIntensity = .35 * (1 - .85 * k); fx.cloudMat.color.setRGB(1 - .55 * k, 1 - .48 * k, 1 - .3 * k); }
     if (fx.fog0) scene.fog.color.copy(fx.fog0).lerp(_nightFog, k); }
+  // env.moon {key, fill, sky}: moonlit night without an exposure lift (wolf_sheep): a strong deep-blue moon key, a low blue fill and a
+  // brighter blue sky gradient, so night reads blue (R<B) at a mean luma ~60 instead of a dull grey day
+  if (NK && plan.env?.moon) { const k = fx.nightK, M = plan.env.moon; lights.sun.color.lerp(_moonDeep, k); lights.sun.intensity *= 1 + ((M.key ?? 2.2) - 1) * k;
+    lights.hemi.color.lerp(_moonFill, k); lights.hemi.intensity *= 1 + ((M.fill ?? .8) - 1) * k;
+    if (fx.sky) { const u = fx.sky.material.uniforms; u.skyGain.value = fx.skyG0 * (1 - (1 - (M.sky ?? .32)) * k); u.skyTint.value.set(lerp(.8, .42, k), lerp(.93, .66, k), lerp(1.15, 1.6, k)); }
+    if (fx.fog0) scene.fog.color.copy(fx.fog0).lerp(_moonFog, k); }
   // env.coldK [[t, 0..1]]: a winter look (cool pale-blue sun and sky, softer light) that keeps the exposure up (bee_hive_story)
   const CK = plan.env?.coldK; if (CK) { const k = kv(CK, t, 0); fx.sunColC ||= lights.sun.color.clone(); lights.sun.color.copy(fx.sunColC).lerp(_coldSun, k); lights.sun.intensity *= 1 - .22 * k;
     lights.hemi.color.lerp(_coldHemi, k); if (fx.sky && !NK) { const u = fx.sky.material.uniforms; fx.skyGC ??= u.skyGain.value; fx.skyTC ??= u.skyTint.value.clone(); u.skyGain.value = fx.skyGC * (1 - .18 * k);
@@ -1468,6 +1475,8 @@ ASSETS.glb = (p = {}) => {
       const par = w.parent ? w.parent.position : new THREE.Vector3(); o.parent.position.x = x - par.x; o.parent.position.z = z - par.z;
       w.rotation.y = 0; o.parent.rotation.y = Math.atan2((b[0] - a[0]) * d, (b[1] - a[1]) * d); }
     if (mo.face != null) o.parent.rotation.y = mo.face;
+    w.userData.y0 ??= o.parent.position.y; // mode hop [t0, t1, h]: a parabolic jump arc (wolf_sheep: wolf clears the fence)
+    if (mo.hop) { const [h0, h1, hh] = mo.hop, u = (t - h0) / Math.max(.01, h1 - h0); o.parent.position.y = w.userData.y0 + (u > 0 && u < 1 ? 4 * u * (1 - u) * hh : 0); } else o.parent.position.y = w.userData.y0;
     if (w.userData.wave) w.userData.wave.rotation.x = Math.sin(t * 6) * .4; // simple gesture for static people
     if (p.sway) { w.rotation.z = Math.sin(t * 1.4 + (p.ph || 0)) * p.sway; w.rotation.x = Math.sin(t * 1.1 + (p.ph || 0) * 1.7) * p.sway * .6; } // plants bend in the wind
   };
