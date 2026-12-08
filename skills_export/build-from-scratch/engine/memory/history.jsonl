@@ -1,0 +1,128 @@
+{"run": "test", "time": "2026-11-11 00:16", "score": 86, "issues": 4, "codes": ["beat_too_long", "caption_flash", "loudness", "too_dark"]}
+{"run": "test2", "time": "2026-11-11 00:23", "score": 95, "issues": 1, "codes": ["beat_too_long"]}
+{"run": "bees", "time": "2026-11-11 01:00", "score": 78, "issues": 5, "codes": ["beat_too_short", "too_dark"]}
+{"run": "cine_test", "time": "2026-11-11 03:04", "score": 84, "issues": 5, "codes": ["caption_too_long", "no_context", "ref_too_bright", "too_bright"]}
+{"run": "spear", "time": "2026-11-11 13:10", "score": 83, "issues": 4, "codes": ["beat_too_short", "ref_static", "ref_too_bright", "too_bright"]}
+{"run": "goats", "time": "2026-11-12 00:30", "score": 73, "issues": 6, "codes": ["beat_too_short", "subject_lost", "too_dark"]}
+{"run": "goats", "time": "2026-11-12 00:36", "score": 73, "issues": 6, "codes": ["beat_too_short", "subject_lost", "too_dark"]}
+{"run": "coop", "time": "2026-11-12 00:57", "score": 90, "issues": 2, "codes": ["too_dark"]}
+{"run": "pyramid", "time": "2026-11-12 02:01", "score": 69, "issues": 11, "codes": ["beat_too_long", "beat_too_short", "caption_flash", "caption_too_long", "ref_slow_cuts", "ref_static"]}
+{"run": "ants", "time": "2026-11-12 02:13", "score": 93, "issues": 2, "codes": ["no_context", "subject_lost"]}
+{"run": "polebarn", "time": "2026-11-12 03:26", "score": 100, "issues": 0, "codes": []}
+{"run": "drip", "time": "2026-11-12 12:20", "score": 95, "issues": 1, "codes": ["dead_beat"]}
+{"run": "stable", "time": "2026-11-12 13:19", "score": 93, "issues": 2, "codes": ["no_context", "too_dark"]}
+{"run": "cow", "time": "2026-11-12 18:49", "score": 100, "issues": 0, "codes": []}
+{"run": "cane", "time": "2026-11-13 13:41", "score": 95, "issues": 1, "codes": ["too_dark"]}
+{"run": "cane2", "time": "2026-11-13 14:14", "score": 98, "issues": 1, "codes": ["no_context"]}
+{"run": "charcoal", "time": "2026-11-13 14:59", "score": 95, "issues": 1, "codes": ["dead_beat"]}
+{"run": "beans", "time": "2026-11-13 18:28", "score": 100, "issues": 0, "codes": []}
+{"run": "cranberry", "time": "2026-11-13 18:41", "score": 95, "issues": 1, "codes": ["beat_too_long"]}
+{"run": "corn", "time": "2026-11-13 19:04", "score": 95, "issues": 1, "codes": ["dead_beat"]}
+{"run": "felucca", "time": "2026-11-13 19:17", "score": 90, "issues": 2, "codes": ["beat_too_long", "dead_beat"]}
+{"run": "bricks", "time": "2026-11-13 21:30", "score": 100, "issues": 0, "codes": []}
+{"run": "flood", "time": "2026-11-14 15:20", "score": 100, "issues": 0, "codes": []}
+{"run": "rumen", "time": "2026-11-14 15:25", "score": 100, "issues": 0, "codes": []}
+{"run": "sneeze", "time": "2026-11-14 20:32", "score": 85, "issues": 3, "codes": ["ref_slow_cuts", "ref_static", "ref_too_bright"]}
+{"run": "rumen_window", "time": "2026-11-14 22:06", "score": 100, "issues": 0, "codes": []}
+{"run": "horse", "time": "2026-11-14 23:29", "score": 100, "issues": 0, "codes": []}
+{"run": "candle", "time": "2026-11-15 01:01", "score": 85, "issues": 3, "codes": ["ref_slow_cuts", "ref_static", "repetitive_beats"]}
+{"run": "candle_v2", "time": "2026-11-15 01:31", "score": 90, "issues": 2, "codes": ["ref_slow_cuts", "ref_static"]}
+{"run": "chicken_tractor", "time": "2026-11-15 02:12", "score": 100, "issues": 0, "codes": []}
+{"run": "chicken_tractor", "time": "2026-11-15 02:42", "score": 100, "issues": 0, "codes": []}
+{"run": "salt", "time": "2026-11-15 03:28", "score": 90, "issues": 2, "codes": ["dead_beat"]}
+{"run": "bees_winter", "time": "2026-11-15 13:24", "score": 100, "issues": 0, "codes": []}
+{"run": "hens_dark_corner", "time": "2026-11-15 18:39", "score": 100, "issues": 0, "codes": []}
+{"run": "hens_dark_corner", "time": "2026-11-15 22:22", "score": 100, "issues": 0, "codes": []}
+{"run": "horse_stable", "time": "2026-11-15 22:45", "score": 100, "issues": 0, "codes": []}
+{"run": "horse_stable", "time": "2026-11-15 23:00", "score": 100, "issues": 0, "codes": []}
+{"run": "washer", "time": "2026-11-15 23:17", "score": 90, "issues": 2, "codes": ["ref_slow_cuts", "ref_static"]}
+{"run": "horse_sleep", "time": "2026-11-15 23:18", "score": 100, "issues": 0, "codes": []}
+{"run": "horse_stable", "time": "2026-11-15 23:34", "score": 100, "issues": 0, "codes": []}
+{"run": "island_birds", "time": "2026-11-15 23:47", "score": 100, "issues": 0, "codes": []}
+{"run": "duck_house", "time": "2026-11-16 00:01", "score": 100, "issues": 0, "codes": []}
+{"run": "buffalo_shed", "time": "2026-11-16 00:15", "score": 100, "issues": 0, "codes": []}
+{"run": "bees_roof", "time": "2026-11-16 00:24", "score": 93, "issues": 2, "codes": ["dead_beat", "loudness"]}
+{"run": "buffalo_shed", "time": "2026-11-16 00:47", "score": 100, "issues": 0, "codes": []}
+{"run": "rooftop_bees_us", "time": "2026-11-16 01:25", "score": 100, "issues": 0, "codes": []}
+{"run": "rooftop_bees_us", "time": "2026-11-16 01:39", "score": 100, "issues": 0, "codes": []}
+{"run": "buffalo", "time": "2026-11-16 01:46", "score": 100, "issues": 0, "codes": []}
+{"run": "rooftop_bees_us", "time": "2026-11-16 10:43", "score": 100, "issues": 0, "codes": []}
+{"run": "rooftop_bees_us", "time": "2026-11-16 10:44", "score": 100, "issues": 0, "codes": []}
+{"run": "rooftop_bees_us", "time": "2026-11-16 10:59", "score": 100, "issues": 0, "codes": []}
+{"run": "rooftop_bees_us", "time": "2026-11-16 11:13", "score": 100, "issues": 0, "codes": []}
+{"run": "rooftop_bees_us", "time": "2026-11-16 11:30", "score": 100, "issues": 0, "codes": []}
+{"run": "compost", "time": "2026-11-16 11:38", "score": 98, "issues": 1, "codes": ["beat_too_short"]}
+{"run": "rooftop_bees_en", "time": "2026-11-16 12:07", "score": 100, "issues": 0, "codes": []}
+{"run": "bees_ar_visual_en", "time": "2026-11-16 13:29", "score": 93, "issues": 2, "codes": ["caption_flash", "dead_beat"]}
+{"run": "bees_ar_visual_en2", "time": "2026-11-16 14:21", "score": 95, "issues": 1, "codes": ["dead_beat"]}
+{"run": "lola_hens_dark_corner", "time": "2026-11-16 15:02", "score": 100, "issues": 0, "codes": []}
+{"run": "v2", "time": "2026-11-16 15:16", "score": 100, "issues": 0, "codes": []}
+{"run": "rescue", "time": "2026-11-16 15:53", "score": 29, "issues": 16, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "v3", "time": "2026-11-16 15:51", "score": 100, "issues": 0, "codes": []}
+{"run": "v4", "time": "2026-11-16 16:05", "score": 100, "issues": 0, "codes": []}
+{"run": "rescue", "time": "2026-11-16 16:25", "score": 70, "issues": 6, "codes": ["beat_too_long", "dead_beat"]}
+{"run": "wood_bed", "time": "2026-11-16 17:58", "score": 93, "issues": 2, "codes": ["dead_beat", "loudness"]}
+{"run": "bread-beer2", "time": "2026-11-17 00:02", "score": 93, "issues": 2, "codes": ["beat_too_long", "loudness"]}
+{"run": "three-sisters", "time": "2026-11-19 17:34", "score": 90, "issues": 2, "codes": ["beat_too_long"]}
+{"run": "salt_cow", "time": "2026-11-17 20:02", "score": 85, "issues": 3, "codes": ["ref_slow_cuts", "ref_static", "ref_too_bright"]}
+{"run": "salt_cow", "time": "2026-11-17 20:52", "score": 77, "issues": 7, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "hens_winter", "time": "2026-11-18 01:13", "score": 60, "issues": 8, "codes": ["dead_beat"]}
+{"run": "hens_winter", "time": "2026-11-18 03:30", "score": 60, "issues": 8, "codes": ["dead_beat", "too_bright"]}
+{"run": "hens_winter", "time": "2026-11-18 03:54", "score": 95, "issues": 1, "codes": ["too_bright"]}
+{"run": "sheep_circle", "time": "2026-11-19 18:21", "score": 88, "issues": 3, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "palm_pollen", "time": "2026-11-19 20:46", "score": 47, "issues": 13, "codes": ["beat_too_short", "dead_beat", "loudness"]}
+{"run": "olive_cutting", "time": "2026-11-19 18:48", "score": 51, "issues": 11, "codes": ["beat_too_short", "dead_beat", "loudness"]}
+{"run": "hen_laying", "time": "2026-11-19 20:36", "score": 58, "issues": 9, "codes": ["dead_beat", "loudness"]}
+{"run": "pigeon_cage", "time": "2026-11-20 20:44", "score": 85, "issues": 3, "codes": ["dead_beat"]}
+{"run": "hen_coop", "time": "2026-11-21 02:07", "score": 0, "issues": 21, "codes": ["beat_too_long", "dead_beat"]}
+{"run": "tilapia_tank", "time": "2026-11-24 15:18", "score": 0, "issues": 26, "codes": ["beat_too_long", "dead_beat", "loudness"]}
+{"run": "hen_twenty", "time": "2026-11-24 19:35", "score": 53, "issues": 10, "codes": ["caption_too_long", "dead_beat"]}
+{"run": "glass_rain", "time": "2026-11-24 20:29", "score": 6, "issues": 26, "codes": ["beat_too_long", "dead_beat", "no_context", "too_dark"]}
+{"run": "fly_taste", "time": "2026-11-24 23:25", "score": 29, "issues": 22, "codes": ["beat_too_long", "dead_beat", "no_context"]}
+{"run": "bee_dance", "time": "2026-11-26 00:21", "score": 48, "issues": 11, "codes": ["caption_flash", "dead_beat"]}
+{"run": "clover_regrow", "time": "2026-11-26 01:40", "score": 86, "issues": 4, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "tomato_stake", "time": "2026-11-26 12:03", "score": 80, "issues": 4, "codes": ["dead_beat"]}
+{"run": "peanut_peg", "time": "2026-11-26 13:14", "score": 70, "issues": 9, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "corn_leaf_roll", "time": "2026-11-26 16:07", "score": 80, "issues": 4, "codes": ["beat_too_long", "ref_static", "too_dark"]}
+{"run": "corn_leaf_roll_v2", "time": "2026-11-26 16:41", "score": 80, "issues": 4, "codes": ["beat_too_long", "ref_static", "too_dark"]}
+{"run": "birds_worms", "time": "2026-11-26 16:53", "score": 66, "issues": 8, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "corn_leaf_v3", "time": "2026-11-26 18:14", "score": 78, "issues": 5, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "arugula_hot", "time": "2026-11-26 18:36", "score": 75, "issues": 5, "codes": ["dead_beat"]}
+{"run": "horse_care", "time": "2026-11-26 20:24", "score": 11, "issues": 25, "codes": ["beat_too_short", "dead_beat", "too_dark"]}
+{"run": "donkey_load", "time": "2026-11-26 23:03", "score": 78, "issues": 8, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "pigeon_v1", "time": "2026-11-27 02:10", "score": 87, "issues": 5, "codes": ["beat_too_long", "beat_too_short", "caption_flash", "caption_too_long"]}
+{"run": "pigeon_v2", "time": "2026-11-27 02:55", "score": 100, "issues": 0, "codes": []}
+{"run": "water_mill", "time": "2026-11-27 02:44", "score": 75, "issues": 5, "codes": ["dead_beat"]}
+{"run": "new_voice_nov27", "time": "2026-11-27 16:24", "score": 10, "issues": 24, "codes": ["beat_too_short", "caption_too_long", "dead_beat"]}
+{"run": "pigeon_coop", "time": "2026-11-27 17:51", "score": 83, "issues": 4, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "bee_hive_story", "time": "2026-11-27 17:28", "score": 76, "issues": 6, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "dairy_cow", "time": "2026-11-27 18:47", "score": 72, "issues": 11, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "silk_worm", "time": "2026-11-27 23:59", "score": 18, "issues": 23, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "olive_seedling", "time": "2026-11-27 23:49", "score": 89, "issues": 4, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "broiler_project", "time": "2026-11-28 16:09", "score": 88, "issues": 6, "codes": ["beat_too_short"]}
+{"run": "strawberry_flowers", "time": "2026-11-28 03:28", "score": 66, "issues": 8, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "cabbage_cold", "time": "2026-11-28 15:26", "score": 78, "issues": 5, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "sheep_thorns", "time": "2026-11-28 19:19", "score": 76, "issues": 6, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "red_corn", "time": "2026-11-29 03:21", "score": 67, "issues": 9, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "basil_tomato", "time": "2026-11-28 20:39", "score": 70, "issues": 6, "codes": ["dead_beat"]}
+{"run": "mint_cabbage", "time": "2026-11-29 03:54", "score": 52, "issues": 12, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "cotton_field", "time": "2026-11-29 16:32", "score": 91, "issues": 3, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "gas_station", "time": "2026-11-29 15:36", "score": 20, "issues": 16, "codes": ["dead_beat"]}
+{"run": "soap_pot", "time": "2026-11-30 14:33", "score": 34, "issues": 18, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "cane_sugar", "time": "2026-11-30 20:00", "score": 93, "issues": 2, "codes": ["dead_beat", "loudness"]}
+{"run": "sugarcane", "time": "2026-11-30 22:29", "score": 93, "issues": 2, "codes": ["dead_beat", "loudness"]}
+{"run": "mozzarella", "time": "2026-12-01 14:31", "score": 80, "issues": 4, "codes": ["dead_beat"]}
+{"run": "birdhouse_field", "time": "2026-12-03 18:22", "score": 80, "issues": 4, "codes": ["dead_beat"]}
+{"run": "goat_path", "time": "2026-12-03 20:11", "score": 95, "issues": 1, "codes": ["dead_beat"]}
+{"run": "mahrath", "time": "2026-12-04 22:09", "score": 85, "issues": 3, "codes": ["ref_slow_cuts", "ref_static", "ref_too_bright"]}
+{"run": "cheese", "time": "2026-12-04 19:40", "score": 91, "issues": 3, "codes": ["beat_too_short", "repetitive_beats"]}
+{"run": "cheese", "time": "2026-12-04 19:43", "score": 91, "issues": 3, "codes": ["beat_too_short", "repetitive_beats"]}
+{"run": "cheese_kitchen", "time": "2026-12-04 20:08", "score": 96, "issues": 2, "codes": ["beat_too_short"]}
+{"run": "poultry_cooling", "time": "2026-12-06 01:06", "score": 94, "issues": 3, "codes": ["beat_too_short", "loudness"]}
+{"run": "cattle_barn", "time": "2026-12-06 02:00", "score": 76, "issues": 12, "codes": ["beat_too_short"]}
+{"run": "village_school", "time": "2026-12-06 02:33", "score": 100, "issues": 0, "codes": []}
+{"run": "scooter_park", "time": "2026-12-06 03:22", "score": 100, "issues": 0, "codes": []}
+{"run": "village_hospital", "time": "2026-12-06 14:46", "score": 95, "issues": 1, "codes": ["too_bright"]}
+{"run": "falafel_shop", "time": "2026-12-06 15:49", "score": 95, "issues": 1, "codes": ["dead_beat"]}
+{"run": "cane_juice_shop", "time": "2026-12-06 17:24", "score": 95, "issues": 1, "codes": ["dead_beat"]}
+{"run": "ostrich_farm", "time": "2026-12-06 21:00", "score": 100, "issues": 0, "codes": []}
