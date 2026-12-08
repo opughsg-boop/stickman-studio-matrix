@@ -12135,3 +12135,74 @@ function foodCache(p = {}) { const g = new THREE.Group();
     mound.scale.set(c, .35 * c, c); mound.visible = c > .01; };
   return shadowed(g); }
 Object.assign(ASSETS, { wire_roof: wireRoof, motion_light: motionLight, dirt_spray: dirtSpray, feathers, run_perch: runPerch, food_cache: foodCache });
+// ---- horse_stall (horse_goat): open-front wooden box stall W x D (default 3.6 x 3.6 m) centred on its origin, front (+z) open so the
+// camera sees in with no wall or rail in the foreground. Back (-z) and left (-x) walls: 1.6 m of 4 cm planks + bars to H; right wall (+x)
+// holds a 1.2 m Dutch half-door (hinge at z doorZ1, leaf toward -z, swings out to +x by openK). kicks: [t..] hoof hits on the back wall:
+// one plank shakes (decaying) and a dust puff rises. padK 0..1: smooth sanded wood lining grows panel by panel on the inner faces.
+// biteK 0..1: crib-bite notches appear along the door's top board, wood chips drop. toyK 0..1: hay net on the left wall + a red ball toy
+// on a rope from the cross beam (swings). Real sizes: stall 3.6 m (12 ft), walls 2.3 m, door 1.2 x 1.3 m, roof over the back half.
+function horseStall(p = {}) { const g = new THREE.Group(), W = p.w || 3.6, D = p.d || 3.6, H = p.h || 2.3, hw = W / 2, hd = D / 2, r = rng(p.seed || 31);
+  const tint = '#9a7a55', dz0 = p.doorZ0 ?? .2, dz1 = p.doorZ1 ?? 1.4, PL = 1.6, ph = .19, kicks = p.kicks || [];
+  // straw bedding floor
+  const bed = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#b89a5e'; c.fillRect(0, 0, w, h); const rr = rng(5);
+    for (let i = 0; i < 2600; i++) { c.strokeStyle = `rgba(${rr() > .5 ? '226,200,140' : '120,92,52'},${.25 + rr() * .4})`; c.lineWidth = 1; const x = rr() * w, y = rr() * h, a = rr() * 6.3, l = 4 + rr() * 12;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); } }, [3, 3]);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: bed, roughness: 1 })); fl.rotation.x = -Math.PI / 2; fl.position.y = .015; fl.receiveShadow = true; g.add(fl);
+  // posts
+  for (const [x, z] of [[-hw, -hd], [hw, -hd], [-hw, hd], [hw, hd], [hw, dz0], [hw, dz1]]) g.add(woodBox([.12, H + .05, .12], 1, '#7e6244', [x, (H + .05) / 2, z]));
+  let shakeP = null;
+  const wallX = (x, z0, z1, solidTop) => { const L = z1 - z0; for (let y = ph / 2 + .02; y < solidTop; y += ph + .01) g.add(woodBox([.045, ph, L], 2, tint, [x, y, (z0 + z1) / 2]));
+    g.add(woodBox([.08, .1, L], 2, '#7e6244', [x, H, (z0 + z1) / 2])); for (let z = z0 + .12; z < z1 - .05; z += .14) g.add(cyl(.012, .012, H - solidTop, std('#4a4744', { r: .45, m: .6 }), 6).translateX(x).translateY((H + solidTop) / 2).translateZ(z)); };
+  // back wall with one loose plank (the kicked one)
+  for (let y = ph / 2 + .02, i = 0; y < PL; y += ph + .01, i++) { g.add(woodBox([W, ph, .045], 0, tint, [0, y, -hd])); }
+  g.add(woodBox([W, .1, .08], 0, '#7e6244', [0, H, -hd])); for (let x = -hw + .12; x < hw - .05; x += .14) g.add(cyl(.012, .012, H - PL, std('#4a4744', { r: .45, m: .6 }), 6).translateX(x).translateY((H + PL) / 2).translateZ(-hd));
+  wallX(-hw, -hd, hd, PL); wallX(hw, -hd, dz0, PL); wallX(hw, dz1, hd, PL);
+  const kz = p.kickZ ?? -.3; shakeP = woodBox([.04, ph, 1.5], 2, '#a3825c', [-hw + .045, .62, kz]); g.add(shakeP);
+  g.add(woodBox([.08, .1, dz1 - dz0], 2, '#7e6244', [hw, H, (dz0 + dz1) / 2]));
+  // cross beam (ball hangs from it) and the roof over the back half (corrugated sheet)
+  g.add(woodBox([W, .12, .1], 0, '#7e6244', [0, H + .02, 0]));
+  const roofT = canvasTex(64, 256, (c, w, h) => { for (let x = 0; x < w; x++) { const v = 150 + 40 * Math.sin(x / w * Math.PI * 8); c.fillStyle = `rgb(${v},${v - 6},${v - 14})`; c.fillRect(x, 0, 1, h); } }, [6, 1]);
+  const roof = new THREE.Mesh(new THREE.PlaneGeometry(W + .3, hd + .35), new THREE.MeshStandardMaterial({ map: roofT, roughness: .55, metalness: .35, side: THREE.DoubleSide }));
+  roof.rotation.x = -Math.PI / 2 + .06; roof.position.set(0, H + .14, -hd / 2 - .1); roof.castShadow = true; g.add(roof);
+  // Dutch half-door
+  const door = new THREE.Group(); door.position.set(hw, 0, dz1); g.add(door); const DW = dz1 - dz0;
+  for (let y = ph / 2 + .03, i = 0; i < 6; y += ph + .01, i++) door.add(woodBox([.045, ph, DW - .04], 2, '#8f7050', [.03, y, -DW / 2]));
+  const top = woodBox([.07, .08, DW], 2, '#b08b60', [.03, 1.27, -DW / 2]); door.add(top);
+  door.add(woodBox([.03, 1.2, .07], 1, '#7e6244', [.06, .64, -.06]), woodBox([.03, 1.2, .07], 1, '#7e6244', [.06, .64, -DW + .06]));
+  const zb = woodBox([.03, .07, Math.hypot(DW - .14, 1.0)], 2, '#7e6244', [.07, .64, -DW / 2]); zb.rotation.x = Math.atan2(1.0, DW - .14); door.add(zb);
+  const bites = []; for (let i = 0; i < 9; i++) { const b = box(.08, .03, .05 + r() * .04, std('#5a4128', { r: 1 })); b.position.set(.03, 1.305, -.15 - i * (DW - .3) / 8); door.add(b); bites.push(b); }
+  const chips = []; for (let i = 0; i < 10; i++) { const c = box(.025, .006, .015, std('#c9a16e', { r: .9 })); door.add(c); chips.push({ c, ph: r(), z: -.2 - r() * (DW - .4), dx: (r() - .5) * .3 }); }
+  // smooth wood lining (inner faces), panels 1.2 m tall
+  const pads = []; const padM = std('#cfae80', { r: .45 });
+  const addPad = (x, z, ry, w) => { const pg = new THREE.Group(); pg.position.set(x, .05, z); pg.rotation.y = ry; const m = box(w - .02, 1.2, .035, padM); m.position.y = .6; m.castShadow = m.receiveShadow = true; pg.add(m);
+    for (const yy of [.15, 1.05]) { const s = box(w - .02, .02, .04, std('#a8865c', { r: .6 })); s.position.y = yy; pg.add(s); } g.add(pg); pads.push(pg); };
+  for (let i = 0; i < 3; i++) addPad(-hw + W / 6 + i * W / 3, -hd + .045, 0, W / 3);
+  for (let i = 0; i < 3; i++) addPad(-hw + .085, -hd + D / 6 + i * D / 3, Math.PI / 2, D / 3);
+  addPad(hw - .045, -hd + (dz0 + hd) / 2, -Math.PI / 2, dz0 + hd);
+  // hay net on the left wall + red ball toy on a rope
+  const toy = new THREE.Group(); g.add(toy);
+  const net = new THREE.Mesh(new THREE.SphereGeometry(.32, 16, 12), std('#c8a860', { r: 1 })); net.scale.set(.75, 1.1, .75); net.position.set(-hw + .32, 1.35, -.5); toy.add(net);
+  const netW = new THREE.Mesh(new THREE.SphereGeometry(.325, 10, 8), new THREE.MeshBasicMaterial({ color: 0x3a3a34, wireframe: true })); netW.scale.copy(net.scale); netW.position.copy(net.position); toy.add(netW);
+  const ropeN = cyl(.008, .008, .5, std('#6b5a3e'), 5); ropeN.position.set(-hw + .32, 1.95, -.5); toy.add(ropeN);
+  const swing = new THREE.Group(); swing.position.set(-.55, H - .03, 0); toy.add(swing);
+  const rope = cyl(.01, .01, .75, std('#d8cfb8', { r: .9 }), 5); rope.position.y = -.375; swing.add(rope);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(.15, 24, 16), std('#c8282a', { r: .35 })); ball.position.y = -.9; swing.add(ball);
+  shadowed(toy);
+  // dust puff sprites at the kicked plank
+  const dTex = TEX.dustPuff ??= canvasTex(64, 64, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(200,175,135,.9)'); gr.addColorStop(1, 'rgba(200,175,135,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  const puffs = []; for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dTex, transparent: true, depthWrite: false, opacity: 0 })); g.add(s); puffs.push({ s, a: r() * 6.3, v: .3 + r() * .5, x: (r() - .5) * 1.4 }); }
+  g.add(shadowed(new THREE.Group()));
+  shadowed(g);
+  g.userData.tick = t => {
+    let sh = 0, lastK = -9; for (const k of kicks) if (t >= k) { const a = t - k; sh += Math.exp(-a * 7) * Math.sin(a * 48); lastK = k; }
+    if (shakeP) { shakeP.position.x = -hw + .045 - .035 * sh; shakeP.rotation.z = .04 * sh; }
+    const pa = t - lastK; for (const q of puffs) { const on = pa >= 0 && pa < 1.4, u = pa / 1.4; q.s.visible = on; if (!on) continue;
+      q.s.position.set(-hw + .25 + Math.abs(Math.sin(q.a)) * q.v * u, .15 + u * .7 * q.v, kz + q.x + Math.cos(q.a) * q.v * u); const S = .25 + u * .6; q.s.scale.set(S, S, 1); q.s.material.opacity = .45 * (1 - u) * Math.min(1, pa * 8); }
+    door.rotation.y = -kv(p.openK, t, 0) * (p.swing ?? 1.6);
+    const pk = kv(p.padK, t, 0); pads.forEach((pg, i) => { const k = clamp(pk * pads.length - i); pg.scale.set(1, Math.max(.001, sEase(k)), 1); pg.visible = k > .001; });
+    const bk = kv(p.biteK, t, 0); bites.forEach((b, i) => { b.visible = bk * bites.length > i + .2; });
+    chips.forEach(q => { const on = bk > .02 && bk < .999; q.c.visible = on; if (!on) return; const u = ((t * .9 + q.ph) % 1); q.c.position.set(.12 + q.dx * u, 1.3 - 1.25 * u * u, q.z); q.c.rotation.set(u * 8, u * 5, 0); });
+    const tk = kv(p.toyK, t, 0); toy.visible = tk > .5; swing.rotation.z = Math.sin(t * 2.1) * .18; swing.rotation.x = Math.sin(t * 1.4 + 1) * .08;
+  };
+  return g; }
+Object.assign(ASSETS, { horse_stall: horseStall });
