@@ -471,3 +471,10 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: a .4 circle_ring on a 1.8 m tunnel close-up covered the fox. Fix: ring <= .25 on close-ups.
 - Works: one keyframed fox for the whole story (pathT0 exact-arrival paths + new circle mode), dug hole + dirt_spray clods, stones + apron, motion_light with flicker; wire post moved off the fox's dig spot (posts every 2 m).
 - Source: runs/fox_coop/review/sheet_00.jpg.
+
+## 2026-12-08 wolf_sheep (village pasture, day/night, review sheet_00 checked by eye)
+- Mistake: hook camera (target 2.4,-1, az .95) left the lurking wolf out of frame; the line-4 shot (stray sheep + waiting wolf) showed an empty field. Fix: aim the camera target at the midpoint of the two subjects and verify both are inside the preview tile, not just the plan math.
+- Mistake: frame 0 was black again. Fix: no opening fade; the first beat must render the scene at t=0.
+- Mistake: circle_ring on the take-off spot stayed for 2 s after the wolf had jumped. Fix: remove the ring at the landing time.
+- Works: new `env.moon` {key, fill, sky} (renderer/scene.js): deep-blue moon key + blue fill + bright blue sky, night reads blue without an exposure lift; new glb mode `hop: [t0,t1,h]` gives a real parabolic jump over the 1.2 m fence; one wolf/dog/donkey keyframed through the story; dog chases out of a swinging gate.
+- Source: runs/wolf_sheep/review/sheet_00.jpg.
