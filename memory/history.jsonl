@@ -127,3 +127,4 @@
 {"run": "cane_juice_shop", "time": "2026-12-06 17:24", "score": 95, "issues": 1, "codes": ["dead_beat"]}
 {"run": "ostrich_farm", "time": "2026-12-06 21:00", "score": 100, "issues": 0, "codes": []}
 {"run": "husky", "time": "2026-12-06 21:43", "score": 100, "issues": 0, "codes": []}
+{"run": "fox_coop", "time": "2026-12-08 15:45", "score": 96, "issues": 2, "codes": ["beat_too_short"]}

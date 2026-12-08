@@ -463,3 +463,11 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: a camera move from one set to another across an empty floor (nest -> incubator) gives a dead frame. Fix: put the next set within the camEase path or cut the move short with a closer start.
 - Works: race chase camera (car + ostrich side by side), the fence knocked down, gizzard window, egg crack under a planted foot (probe-placed), egg lowered from the palms into the sand nest, red heat lamps with warm pools, bucket kick with anticipation.
 - Source: runs/ostrich_farm/sheet_final.jpg.
+
+## 2026-12-08 fox_coop (village road, day/night, review sheet_00 checked by eye)
+- Mistake: night beats lifted with env.expK (1.77x) to pass luma 60 read as dull day, not moonlit blue; nightK 1 without the lift fell to luma 23-45. Fix next: nightK 1 plus a dedicated blue moon fill (hemi tint) rather than more exposure; check R<B on night frames.
+- Mistake: .5 s nightK ramps at beat starts and swapping wire meshes (plain -> buried) flagged as flashes. Fix: ramp >=1 s during the camEase move; keep one wire set and key the buried part.
+- Mistake: farmer teleported to his mark at line 5 start stood between camera and run. Fix: place people beside the camera-subject line.
+- Mistake: a .4 circle_ring on a 1.8 m tunnel close-up covered the fox. Fix: ring <= .25 on close-ups.
+- Works: one keyframed fox for the whole story (pathT0 exact-arrival paths + new circle mode), dug hole + dirt_spray clods, stones + apron, motion_light with flicker; wire post moved off the fox's dig spot (posts every 2 m).
+- Source: runs/fox_coop/review/sheet_00.jpg.
