@@ -478,3 +478,10 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: circle_ring on the take-off spot stayed for 2 s after the wolf had jumped. Fix: remove the ring at the landing time.
 - Works: new `env.moon` {key, fill, sky} (renderer/scene.js): deep-blue moon key + blue fill + bright blue sky, night reads blue without an exposure lift; new glb mode `hop: [t0,t1,h]` gives a real parabolic jump over the 1.2 m fence; one wolf/dog/donkey keyframed through the story; dog chases out of a swinging gate.
 - Source: runs/wolf_sheep/review/sheet_00.jpg.
+
+## 2026-12-08 horse_goat (open-front stall, village road, review sheet_00 checked by eye)
+- Mistake: frames 0-2 still dark even with fades: [] (fourth video in a row). Fix next: find the start fade in the renderer/realism exposure warm-up and seed it at full at t=0.
+- Mistake: the camera ease between inside-stall and outside-door views flagged as cuts (motion>25) at 8 line boundaries. Fix: alternate views but keep az jumps < ~0.8 rad, or move the subject instead of the camera.
+- Mistake: paddock gallop wide at dist 11.5 left the horse small; the bite cross sticker sat at the frame edge; the horse stood in front of the lining being added. Fix: gallop wides <= 8 m, stickers inside the centre 70%, park the animal clear of the part that changes.
+- Works: new `horse_stall` asset (open front, kicked loose plank shakes + dust puffs, Dutch door openK, lining padK, bite notches biteK, hay net + swinging ball toyK); line 1 and line 4 show the horse; companion hidden by walking exactly behind the owner toward the camera; goat lies by the horse.
+- Source: runs/horse_goat/review/sheet_00.jpg.
