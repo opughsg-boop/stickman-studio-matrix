@@ -485,3 +485,12 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: paddock gallop wide at dist 11.5 left the horse small; the bite cross sticker sat at the frame edge; the horse stood in front of the lining being added. Fix: gallop wides <= 8 m, stickers inside the centre 70%, park the animal clear of the part that changes.
 - Works: new `horse_stall` asset (open front, kicked loose plank shakes + dust puffs, Dutch door openK, lining padK, bite notches biteK, hay net + swinging ball toyK); line 1 and line 4 show the horse; companion hidden by walking exactly behind the owner toward the camera; goat lies by the horse.
 - Source: runs/horse_goat/review/sheet_00.jpg.
+
+## 2026-12-09 cow_eyes (Okavango pasture, review sheet_00 checked by eye)
+- Fixed: dark first frames came from a hardcoded 0.25 s black fade in renderer/scene.js fadeAlpha; now opt-in with style.fadeIn. Frame 0 shows the scene.
+- Mistake: Box3.setFromObject(o, true) on a skinned Quaternius animal returns unscaled bind-pose bounds; decals placed from it vanished inside the body. Fix: use the loader's bb * s (half length) for body-relative placement.
+- Mistake: the 9:16 frame is only ~4.5 m wide at 11 m; two subjects 4 m apart side by side fall out. Fix: put both subjects on nearly the same bearing from the camera (within +-8 deg); check with tools/shot_stills.mjs before the render.
+- Mistake: the crouched lion close to the camera fills the lower half (lines 1 and 4). Fix next: lion >= 4 m from the camera, offset to one side of the rump.
+- Mistake: line 6 top view (dist 17) leaves the lion tiny. Fix next: follow the circling animal with a closer camera on a target that moves with it.
+- No CC0 animated lion found; Wolf retinted is a weak stand-in. Next: a real lion asset or a mane mesh.
+- Source: runs/cow_eyes/review/sheet_00.jpg.

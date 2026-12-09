@@ -130,3 +130,4 @@
 {"run": "fox_coop", "time": "2026-12-08 15:45", "score": 96, "issues": 2, "codes": ["beat_too_short"]}
 {"run": "wolf_sheep", "time": "2026-12-08 16:45", "score": 74, "issues": 10, "codes": ["beat_too_short", "repetitive_beats", "too_dark"]}
 {"run": "horse_goat", "time": "2026-12-08 17:16", "score": 100, "issues": 0, "codes": []}
+{"run": "cow_eyes", "time": "2026-12-09 13:37", "score": 85, "issues": 6, "codes": ["beat_too_short", "dead_beat"]}
