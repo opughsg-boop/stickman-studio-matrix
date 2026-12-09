@@ -1,8 +1,10 @@
 // "إنت متخيل إن رسمة عينين على ضهر بقرة ممكن تنقذ حياتها من الأسد؟" (voice-over 2026-12-09, 15 lines, 60.8 s). Copied from plans/horse_goat.mjs.
 // Okavango (Botswana) cattle post: dry golden grass pasture at the edge of an acacia-like woodland, daytime. Cast, each keyframed through the story:
 // ONE hero cow (animals_pack/Cow 1.4 m) with painted rump eyes (new glb param `eyes`), 5 herd cows, the herder (Farmer), the scientist
-// (Adventurer outfit, paint tin + brush = new palm_tool kinds 'pot'/'brush'), and ONE lion. No CC0/CC-BY animated lion glb was downloadable:
-// fallback = animals_pack/Wolf retinted tawny (mats), 1.3 m tall / ~2.7 m long (lion size), no separate mane mesh.
+// (Adventurer outfit, paint tin + brush = new palm_tool kinds 'pot'/'brush'), and ONE lion: the user-supplied model user_models/lion
+// (1.3 m tall, ~2.7 m long), auto-skinned and animated by the procedural gait in renderer/lion_gait.js (Wolf clip names kept).
+// v2 fixes: lion moved off the rump sight line in lines 1 and 4, closer camera on line 6, line 13 has the herd walking in, the
+// scientist and herder walking the fence (days passing) instead of a still spin.
 //  1 hook: rump with painted eyes, the lion crouched behind in the grass     2 herd grazing by the woodland, herder walks behind
 //  3 lion bursts from the trees, cows scatter (cross; stops 4 m short)        4 lion crouched watching a cow's back (eyes)
 //  5 herder builds the fence side by side (check)                            6 lion circles the fence, slips in through the far gap (cross)
@@ -47,12 +49,13 @@ const hero = glb('hero', cowM.model, ...HC, 1.4, { params: { clip: 'Eating', foo
 const HERD = [[-2.4, 1.2, .6], [2.5, .1, -.5], [1.3, 2.9, 2.6], [-1.2, 3.1, -2.2], [2.6, -2.4, 1.2]];
 const herd = HERD.map(([x, z, f], i) => glb('cow' + i, cowM.model, x, z, 1.35 + (i % 3) * .04, { params: { clip: 'Eating', offset: i * .37, footLock: true, path: [[x, z], [x, z]],
   eyes: { k: [[0, 0], [F(12, .15 + i * .14), 0], [F(12, .25 + i * .14), 1], [D + 1, 1]], y: .74, size: .19, sep: .11, rz: 1.0 } } }));
-const herdStill = (face) => Object.fromEntries(HERD.map(([x, z, f], i) => ['cow' + i, still(x, z, face == null ? f : face + (i - 2) * .15, i % 2 ? 'Eating' : 'Idle_Headlow')]));
+const IN = ([x, z]) => { const d = Math.hypot(x, z), k = Math.max(0, d - .9) / d; return [x * k, z * k]; }; // 0.9 m toward the centre (line 13 walk-in)
+const herdStill = (face, moved) => Object.fromEntries(HERD.map(([x, z, f], i) => { const [X, Z] = moved ? IN([x, z]) : [x, z]; return ['cow' + i, still(X, Z, moved ? Math.atan2(-x, -z) : face == null ? f : face + (i - 2) * .15, i % 2 ? 'Eating' : 'Idle_Headlow')]; }));
+const herdWalkIn = () => Object.fromEntries(HERD.map(([x, z], i) => ['cow' + i, go([x, z], IN([x, z]), L(12) + .3 + i * .25, E(12) - .4, 'Walk', { speed: .8 })]));
 const herdScatter = () => Object.fromEntries(HERD.map(([x, z], i) => ['cow' + i, go([x, z], [x * 1.6 + (i - 2) * .8, z + 7], L(2) + .5 + i * .1, E(2), 'Gallop', { speed: .9 })]));
 
-// ---------- the lion (fallback: tawny-tinted Wolf at lion size) ----------
-const lion = glb('lion', 'animals_pack/Wolf', -2.2, -5, 1.3, { params: { clip: 'Idle_2_HeadLow', footLock: true, path: [[-2.2, -5], [-2.2, -5]],
-  mats: { Main: { color: '#a8773f', rough: .95 }, Main_Light: { color: '#d8b07a', rough: .95 }, Nose: { color: '#3a2418' } } } });
+// ---------- the lion (user-supplied model, procedural gait) ----------
+const lion = glb('lion', 'user_models/lion', -2.2, -5, 1.3, { params: { clip: 'Idle_2_HeadLow', footLock: true, path: [[-2.2, -5], [-2.2, -5]] } });
 const LH = [-40, -40]; // parked out of view
 const lionTo = (a, b, t0, t1, clip, o) => go(a, b, t0, t1, clip, o);
 
@@ -64,6 +67,7 @@ const hd = [at(0, ...[AWAY[0], AWAY[2]], 0, 'stand'), at(L(1) - .05, AWAY[0], AW
   at(L(2), AWAY[0], AWAY[2], 0, 'stand'), at(L(4) - .05, AWAY[0], AWAY[2], 0, 'stand'),
   at(L(4), -3.4, 4.9, PI / 2, 'pull'), at(F(4, .45), 2.6, 4.9, PI / 2, 'pull', 'walk'), at(F(4, .7), 4.8, 2.2, PI, 'pull', 'walk'), at(E(4) - .1, 4.8, -1.5, PI, 'pull', 'walk'),
   at(L(5), AWAY[0], AWAY[2], 0, 'stand'), at(L(13) - .05, AWAY[0], AWAY[2], 0, 'stand'),
+  at(L(12), 4.6, 5.2, PI, 'stand'), at(E(12) - .2, 4.6, 1.5, PI, 'stand', 'walk'),
   at(L(13), 4.6, 1.5, -1.6, 'stand'), at(E(13) - .1, 4.6, 1.5, -1.6, 'look'),
   at(L(14), 4.6, 1.5, -1.6, 'stand'), at(L(14) + 1, 4.6, 1.5, -1.6, 'wave'), at(D + 1, 4.6, 1.5, -1.6, 'wave')];
 const herder = { id: 'herder', type: 'rig_person', pos: [0, 0, 0], anim: 'none', params: { model: 'modular_men/Farmer', height: 1.75, seed: 9, link: 'herder', track: hd } };
@@ -72,20 +76,21 @@ const EYE_L = [-.11, 1.04, RUMP_Z], EYE_R = [.11, 1.04, RUMP_Z], SCI = [.72, RUM
 const sc = [at(0, AWAY[0], AWAY[2] + 4, 0, 'stand'), at(L(7) - .05, AWAY[0], AWAY[2] + 4, 0, 'stand'),
   at(L(7), 3.2, -3.3, -.9, 'stand'), at(E(7) - .1, 1.5, -2.0, -.9, 'stand', 'walk'),
   at(L(8), ...SCI, -1.17, 'stand'), at(E(8) - .1, ...SCI, -1.17, 'stand'),
-  at(L(9), AWAY[0], AWAY[2] + 4, 0, 'stand'), at(L(13) - .05, AWAY[0], AWAY[2] + 4, 0, 'stand'),
+  at(L(9), AWAY[0], AWAY[2] + 4, 0, 'stand'), at(L(12) - .05, AWAY[0], AWAY[2] + 4, 0, 'stand'),
+  at(L(12), 5.4, -3.6, 0, 'stand'), at(E(12) - .2, 5.4, .2, 0, 'stand', 'walk'),
   at(L(13), 5.4, .2, -1.6, 'stand'), at(D + 1, 5.4, .2, -1.6, 'look')];
 const paintK = (a, b) => [[0, 0], [a - .25, 0], [a, 1], [b, 1], [b + .25, 0], [D + 1, 0]];
 const scientist = { id: 'sci', type: 'rig_person', pos: [0, 0, 0], anim: 'none', params: { model: 'modular_men/Adventurer', height: 1.72, seed: 4, link: 'sci', track: sc,
   reach: [{ s: 'R', pt: EYE_L, k: paintK(F(8, .22), F(8, .5)) }, { s: 'R', pt: EYE_R, k: paintK(F(8, .55), F(8, .85)) }] } };
-const sciOn = [[0, 0], [L(7) - .05, 0], [L(7), 1], [E(8) - .05, 1], [E(8), 0], [D + 1, 0]];
+const sciOn = [[0, 0], [L(7) - .05, 0], [L(7), 1], [E(8) - .05, 1], [E(8), 0], [L(12) - .05, 0], [L(12), 1], [E(12) - .05, 1], [E(12), 0], [D + 1, 0]];
 const brush = obj('brush', 'palm_tool', [0, 0, 0], { kind: 'brush', carryBy: 'sci', hand: 'R', showK: sciOn, rx: 1.2 });
 const pot = obj('pot', 'palm_tool', [0, 0, 0], { kind: 'pot', carryBy: 'sci', hand: 'L', showK: sciOn });
 
 const lionHide = still(...LH, 0, 'Idle');
 const beats = [
   // 1 hook: low behind-right of the hero cow, painted eyes on the rump, the lion crouched in the grass behind
-  { t: 0, add: [...world, ...tufts, hero, ...herd, lion, herder, scientist, brush, pot], modes: { ...herdStill(), hero: still(...HC, 0, 'Eating'), lion: still(-1.35, -3.7, .39, 'Idle_2_HeadLow') },
-    cam: cam([-.2, .9, -1.6], 5.4, .12, PI + .245, { zoom: 'in' }) },
+  { t: 0, add: [...world, ...tufts, hero, ...herd, lion, herder, scientist, brush, pot], modes: { ...herdStill(), hero: still(...HC, 0, 'Eating'), lion: still(-1.6, -5.0, .36, 'Idle_2_HeadLow') },
+    cam: cam([-.6, .8, -2.6], 7.5, .12, PI + .2, { zoom: 'in' }) },
   // 2 herd grazing by the woodland, the herder walks behind them
   { t: L(1), modes: { lion: lionHide }, cam: cam([0, 1.1, .5], 9.5, .16, .35, { zoom: 'out', spin: .05 }) },
   // 3 the lion bursts out of the trees, the cows scatter; the lion stops 4 m short (no contact)
@@ -93,13 +98,13 @@ const beats = [
     add: [stk('x3', 'cross', [-.8, 1.9, -4.6], .18, { delay: 1.4, pulse: true })], cam: cam([-.5, 1.0, -3.5], 7.8, .14, .45, { zoom: 'in' }) },
   { t: F(2, .75), modes: { lion: still(-.6, -4.2, 0, 'Idle_2') } },
   // 4 the lion crouched in the grass, watching a cow's back (over the lion's shoulder)
-  { t: L(3), remove: ['x3'], modes: { ...herdStill(), hero: still(...HC, 0, 'Eating'), lion: still(-.65, -4.6, .12, 'Idle_2_HeadLow') },
-    add: [stk('ey4', 'eyes', [-.55, 1.6, -4.5], .12, { delay: .6 })], cam: cam([0, .75, -2.3], 5.4, .1, PI + .06, { zoom: 'in' }) },
+  { t: L(3), remove: ['x3'], modes: { ...herdStill(), hero: still(...HC, 0, 'Eating'), lion: still(-.8, -4.6, .2, 'Idle_2_HeadLow') },
+    add: [stk('ey4', 'eyes', [-.8, 1.55, -4.5], .12, { delay: .6 })], cam: cam([-.6, .8, -2.6], 7.0, .1, PI - .15, { zoom: 'in' }) },
   // 5 the herder builds the fence around the pasture, side by side (check)
   { t: L(4), remove: ['ey4'], modes: { lion: lionHide }, add: [fence[0], stk('ok5', 'check', [0, 2.6, .5], .17, { delay: 2.4 })], cam: cam([0, .9, .5], 10.5, .32, .55, { zoom: 'out' }) },
   { t: F(4, .3), add: [fence[1]] }, { t: F(4, .55), add: [fence[2]] }, { t: F(4, .75), add: [fence[3], fence[4]] },
   // 6 the lion circles the fence and slips in through the far gap (cross)
-  { t: L(5), remove: ['ok5'], modes: { lion: { clip: 'Walk', circle: [0, 0, 6.0, -.5, 1.2], speed: 1 } }, cam: cam([0, .6, -1], 17, .8, .4, { spin: .06 }) },
+  { t: L(5), remove: ['ok5'], modes: { lion: { clip: 'Walk', circle: [0, 0, 6.0, -.5, 1.2], speed: 1 } }, cam: cam([0, .6, -2], 11.5, .48, .4, { spin: .06 }) },
   { t: F(5, .72), modes: { lion: lionTo([0, -6.2], [0, -2.8], F(5, .72), E(5), 'Walk') }, add: [stk('x6', 'cross', [0, 1.9, -3.0], .17, { delay: .3, pulse: true })] },
   // 7 the patient lion paces back and forth outside the north fence (side view)
   { t: L(6), remove: ['x6'], modes: { lion: { clip: 'Walk', path: [[-1.8, -6], [1.8, -6]], pathT0: L(6), walkSpeed: 1.2, footLock: true } }, cam: cam([0, .8, -6], 8, .12, PI - .25, { zoom: 'in', spin: .04 }) },
@@ -117,9 +122,9 @@ const beats = [
   { t: L(11), remove: ['ok11'], modes: { hero: still(...HC, PI, 'Idle'), lion: still(.1, -3.4, 0, 'Idle_2_HeadLow') },
     add: [stk('rg12', 'circle_ring', [0, 1.3, -.8], .15, { delay: .8 })], cam: cam([0, .8, -1.6], 10, .1, 2.07, { zoom: 'out' }) },
   // 13 days pass: high slow spin over the herd, eyes appear on every cow one by one (cycle arrows)
-  { t: L(12), remove: ['rg12'], modes: { hero: still(...HC, 0, 'Eating'), lion: lionHide }, add: [stk('cy13', 'arrows_cycle', [0, 2.9, .3], .2, { delay: .4 })], cam: cam([0, .6, .5], 9.5, .62, 1.6, { spin: .35 }) },
+  { t: L(12), remove: ['rg12'], modes: { hero: still(...HC, 0, 'Eating'), lion: lionHide, ...herdWalkIn() }, add: [stk('cy13', 'arrows_cycle', [0, 2.9, .3], .2, { delay: .4 })], cam: cam([.8, .6, .5], 10, .5, 1.6, { spin: .3 }) },
   // 14 the painted herd grazing safe, seen from behind (rumps with eyes) (check)
-  { t: L(13), remove: ['cy13'], modes: herdStill(0), add: [stk('ok14', 'check', [0, 2.5, .5], .18, { delay: 1.2 })], cam: cam([0, 1.0, .6], 8.0, .3, PI - .3, { zoom: 'in' }) },
+  { t: L(13), remove: ['cy13'], modes: herdStill(0, true), add: [stk('ok14', 'check', [0, 2.5, .5], .18, { delay: 1.2 })], cam: cam([0, 1.0, .6], 8.0, .3, PI - .3, { zoom: 'in' }) },
   // 15 CTA: wide slow orbit, horizon mid-frame
   { t: L(14), remove: ['ok14'], add: [stk('th15', 'thumbs_up', [0, 2.8, .5], .2, { delay: .8 })], cam: cam([0, 1.2, 0], 12.5, .06, .3, { spin: .3, zoom: 'out' }) },
 ];

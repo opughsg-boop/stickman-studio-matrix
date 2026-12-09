@@ -19,3 +19,6 @@ hf/bee_dance/node_modules/
 .stickman/
 assets/lib/ual/Universal Animation Library*/
 dist/
+
+# user-supplied models (re-upload in a fresh container)
+assets/user_models/*.glb

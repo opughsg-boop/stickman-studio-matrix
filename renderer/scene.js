@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { upgradeTree, loadTreeLook, treeTime } from './trees.js';
+import { lionRig, lionPose, autoSkin } from './lion_gait.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -1075,7 +1076,8 @@ async function preloadGLB(p) {
   const wantsUAL = (p.beats || []).some(b => (b.add || []).some(a => a.type === 'glb' && a.params?.ual) || Object.values(b.modes || {}).some(m => m && m.ual));
   if (wantsUAL) { names.add(UAL_MODEL); await loadUALMap(); }
   const l = new GLTFLoader();
-  await Promise.all([...names].map(async n => { GLB[n] = await l.loadAsync(n.startsWith('ph/') ? `/assets/${n}/${n.slice(3)}.gltf` : n.startsWith('models/') ? `/assets/${n}.glb` : `/assets/lib/${n}.glb`); }));
+  await Promise.all([...names].map(async n => { GLB[n] = await l.loadAsync(n.startsWith('ph/') ? `/assets/${n}/${n.slice(3)}.gltf` : (n.startsWith('models/') || n.startsWith('user_models/')) ? `/assets/${n}.glb` : `/assets/lib/${n}.glb`); }));
+  for (const n of names) if (/^user_models\/lion/.test(n) && GLB[n] && !GLB[n].userData?.skinned) { autoSkin(GLB[n].scene); (GLB[n].userData ??= {}).skinned = 1; GLB[n].scene.traverse(m => { if (m.isMesh) for (const mt of [].concat(m.material)) if (mt.name === 'Lion_Fur_Body') { mt.color.multiply(new THREE.Color('#d6a466')); mt.roughness = .95; mt.metalness = 0; } }); }
   if (p.env?.treeLook !== 'flat') await loadTreeLook([...names]); // automatic tree look upgrade (renderer/trees.js)
   if (wantsUAL) UAL.gltf = GLB[UAL_MODEL];
   // 3D-sky (realistic) plans: smooth the low-poly animal meshes so facets do not show as flat triangles.
@@ -1399,6 +1401,8 @@ ASSETS.glb = (p = {}) => {
   const o = skClone(g.scene); o.updateMatrixWorld(true);
   const bb = new THREE.Box3().setFromObject(o, true), s = (p.height || 1) / Math.max(.001, bb.max.y - bb.min.y);
   o.scale.setScalar(s); if (p.scaleXYZ) o.scale.set(s * p.scaleXYZ[0], s * p.scaleXYZ[1], s * p.scaleXYZ[2]); o.position.y = -bb.min.y * s; o.position.x = -(bb.min.x + bb.max.x) / 2 * s; o.position.z = -(bb.min.z + bb.max.z) / 2 * s;
+  // user-supplied lion (assets/user_models/lion.glb): faces -Z in its file, so turn it to face +Z like the library animals; procedural gait (renderer/lion_gait.js)
+  const isLion = /^user_models\/lion/.test(p.model || ''); if (isLion) { o.rotation.y = Math.PI; o.position.x *= -1; o.position.z *= -1; }
   const w = new THREE.Group(); w.add(o); shadowed(o); o.traverse(m => { if (m.isMesh) m.frustumCulled = false; });
   // per-model material fixes (params.mats = { MaterialName: { color, rough, visible, opacity } }); clones first so other copies stay as they were
   if (p.mats) o.traverse(m => { if (!m.isMesh) return; const f0 = p.mats[[].concat(m.material)[0]?.name]; if (f0?.scale) m.scale.multiplyScalar(f0.scale); const arr = [].concat(m.material).map(mt => { const c = mt.clone(), f = p.mats[mt.name]; if (f) { if (f.color) c.color.set(f.color); if (f.rough != null) c.roughness = f.rough; if (f.visible === false) c.visible = false; if (f.opacity != null) { c.transparent = true; c.opacity = f.opacity; c.depthWrite = false; } } return c; }); m.material = Array.isArray(m.material) ? arr : arr[0]; });
@@ -1458,6 +1462,7 @@ ASSETS.glb = (p = {}) => {
         const fw = V3(0, 0, 1).applyQuaternion(o.parent.getWorldQuaternion(new THREE.Quaternion()));
         LINK[p.link] = { L: palm('L'), R: palm('R'), yaw: Math.atan2(fw.x, fw.z), pos: o.parent.getWorldPosition(V3(0, 0, 0)) }; } };
     return w; }
+  const LR = isLion ? lionRig(o) : null, lionY0 = o.position.y;
   let cur = null; const play = n => { if (!n || cur === n || !acts[n]) return; Object.values(acts).forEach(a => a.stop()); acts[n].play(); cur = n; };
   play(p.clip || (acts.Idle ? 'Idle' : Object.keys(acts)[0]));
   const P = p.path;
@@ -1477,18 +1482,19 @@ ASSETS.glb = (p = {}) => {
     mixer.setTime((t + (p.offset || 0)) * (mo.speed ?? p.speed ?? 1));
     if (mo.circle) { const [cx, cz, R, om, ph] = mo.circle, a = (ph || 0) + t * om, par = w.parent ? w.parent.position : new THREE.Vector3();   // fox_coop: walk a circle (radius R m, w rad/s), heading on the tangent
       o.parent.position.x = cx + Math.sin(a) * R - par.x; o.parent.position.z = cz + Math.cos(a) * R - par.z; w.rotation.y = 0; o.parent.rotation.y = a + Math.sign(om) * Math.PI / 2; }
-    const path = mo.circle ? null : (mo.path || P);
+    const path = mo.circle ? null : (mo.path || P); let gv = mo.circle ? Math.abs(mo.circle[2] * mo.circle[3]) : 0;
     if (path) { const [a, b] = path, segL = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       // footLock (new plans): walk at a speed matched to the animal's size, at constant speed, so the feet keep pace with the ground
       // (the old easing made the animal stop and start mid-stride and slide). Old plans keep pathSpeed and easing unchanged.
       const lock = p.footLock || mo.footLock; const h = p.height || 1.5;
       const ps = lock ? (mo.walkSpeed ?? p.walkSpeed ?? 0.35 * Math.sqrt(9.81 * h)) / segL : (mo.pathSpeed ?? p.pathSpeed ?? .25);
       const u = ((((t - (mo.pathT0 ?? 0)) * ps) % 2) + 2) % 2, k = u < 1 ? u : 2 - u, d = u < 1 ? 1 : -1;
-      const kk = lock ? k : easeIO(k);
+      const kk = lock ? k : easeIO(k); if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-3) gv = lock ? ps * segL : ps * segL * 1.5 * (1 - Math.abs(2 * k - 1));
       const x = lerp(a[0], b[0], kk), z = lerp(a[1], b[1], kk);
       const par = w.parent ? w.parent.position : new THREE.Vector3(); o.parent.position.x = x - par.x; o.parent.position.z = z - par.z;
       w.rotation.y = 0; o.parent.rotation.y = Math.atan2((b[0] - a[0]) * d, (b[1] - a[1]) * d); }
     if (mo.face != null) o.parent.rotation.y = mo.face;
+    if (LR) o.position.y = lionY0 + lionPose(LR, { clip: mo.clip || p.clip || 'Idle', v: gv * (mo.speed ?? 1), t: t + (p.offset || 0), age: w.userData.modeAge ?? 9 });
     w.userData.y0 ??= o.parent.position.y; // mode hop [t0, t1, h]: a parabolic jump arc (wolf_sheep: wolf clears the fence)
     if (mo.hop) { const [h0, h1, hh] = mo.hop, u = (t - h0) / Math.max(.01, h1 - h0); o.parent.position.y = w.userData.y0 + (u > 0 && u < 1 ? 4 * u * (1 - u) * hh : 0); } else o.parent.position.y = w.userData.y0;
     if (w.userData.wave) w.userData.wave.rotation.x = Math.sin(t * 6) * .4; // simple gesture for static people
