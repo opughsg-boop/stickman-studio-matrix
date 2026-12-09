@@ -499,3 +499,7 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: Quaternius trees had one flat colour per material (smooth green blobs, plain brown trunks), the weakest realism item in village/pasture shots.
 - Fix: automatic tree upgrade in renderer/trees.js (Poly Haven bark, foliage colour jitter + fake AO + translucency + broken silhouette, crown-only sway); `env.treeLook:'flat'` opts out. Bark looked grey on palms, so a warm tint was added.
 - Source: runs/tree_upgrade/compare.jpg (before left, after right); leaf-translucency refs Habel et al. 2007 (cg.tuwien.ac.at), Twinmotion foliage docs.
+
+## 2026-12-09 cow_eyes_v2: foreground predator hides the subject
+- Mistake: to clear the rump sight line the lion was put 5 m from the camera; with `zoom:'in'` it filled the lower half and still covered the painted eyes (lines 1 and 4). The lion's own tint (#d6a466 multiply) read orange-red, not tawny.
+- Fix: keep the predator BEYOND the subject (deeper than the cow) and offset sideways, or frame from the side so both sit at similar depth; check with a still at the beat time, not only a projection estimate. Tint lions with a lighter multiply (~#e8c89a). Source: real lion coat photos (pale tawny/buff, not orange).
