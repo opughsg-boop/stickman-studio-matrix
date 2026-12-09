@@ -132,3 +132,4 @@
 {"run": "horse_goat", "time": "2026-12-08 17:16", "score": 100, "issues": 0, "codes": []}
 {"run": "cow_eyes", "time": "2026-12-09 13:37", "score": 85, "issues": 6, "codes": ["beat_too_short", "dead_beat"]}
 {"run": "cow_eyes", "time": "2026-12-09 15:35", "score": 85, "issues": 6, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "cow_eyes", "time": "2026-12-09 15:51", "score": 85, "issues": 6, "codes": ["beat_too_short", "dead_beat"]}
