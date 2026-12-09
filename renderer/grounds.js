@@ -14,6 +14,7 @@ export const GROUNDS = {
   city: { soil: 'interlocking_concrete_pavers', tile: 2.2, soilTint: [.68, .78, .9], outer: 'interlocking_concrete_pavers', horizon: 'city', haze: .5, birds: 0 },
   village_road: { soil: 'dirt', tile: 4, soilTint: [1.08, .98, .84], outer: 'aerial_grass_rock', outerTile: 8, outerTint: [1, 1.02, .9], horizon: 'nile', haze: .45 },
   courtyard: { soil: 'large_grey_tiles', tile: 2.4, soilTint: [1.08, 1.04, .98], outer: 'concrete_floor_worn_001', outerTint: [1.7, 1.6, 1.42], horizon: 'city', haze: .5, birds: 2 },
+  savanna: { soil: 'aerial_grass_rock', tile: 9, soilTint: [1.2, 1.04, .74], outer: 'aerial_grass_rock', outerTile: 12, outerTint: [1.22, 1.05, .72], horizon: 'desert', haze: .4, birds: 1 }, // cow_eyes: Okavango dry-grass plain to the horizon (no sea)
   concrete_lot: { soil: 'concrete_floor_worn_001', tile: 4, soilTint: [1.7, 1.6, 1.42], outer: 'concrete_floor_worn_001', horizon: 'desert', haze: .5, birds: 0 },
 };
 
@@ -208,6 +209,6 @@ export async function buildGround(scene, env, I, water) {
   const G = GROUNDS[env.ground]; if (!G) return null;
   const P = env.pad || [-6, 6, -6, 3], r = rng(env.groundSeed || 7), grp = new THREE.Group(); grp.name = 'ground_' + env.ground;
   if (water) { water.material = await tex(G.outer, [2000 / (G.outerTile || G.tile), 2000 / (G.outerTile || G.tile)], G.outerTint || G.soilTint); water.position.y = -.03; water.receiveShadow = true; }
-  await ({ city, village_road: villageRoad, courtyard, concrete_lot: concreteLot })[env.ground](grp, env, I, P, r);
+  await ({ city, village_road: villageRoad, courtyard, concrete_lot: concreteLot, savanna: () => {} })[env.ground](grp, env, I, P, r);
   scene.add(grp); return grp;
 }

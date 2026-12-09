@@ -648,7 +648,7 @@ function drawCaption(t) {
   cctx.shadowColor = 'transparent'; cctx.fillStyle = '#fff'; cctx.fillText(txt, 0, 0); cctx.restore();
 }
 function fadeAlpha(t) { let a = 0; for (const f of plan.fades || []) { const d = f.dur || .6, m = Math.abs(t - f.t); if (m < d / 2) a = Math.max(a, 1 - m / (d / 2)); }
-  const D = plan.duration; a = Math.max(a, 1 - clamp(t / .25), clamp((t - (D - .3)) / .3)); return a; }
+  const D = plan.duration; a = Math.max(a, style.fadeIn ? 1 - clamp(t / .25) : 0, clamp((t - (D - .3)) / .3)); return a; } // start fade is opt-in (style.fadeIn): frame 0 shows the scene (dark first frames, 5 videos)
 
 // ---------- public API ----------
 window.setup = async (p, opts = {}) => {
@@ -1458,7 +1458,17 @@ ASSETS.glb = (p = {}) => {
   play(p.clip || (acts.Idle ? 'Idle' : Object.keys(acts)[0]));
   const P = p.path;
   const xrTick = (t) => { if (p.xrayFrom == null || p.xrayTo == null) return; const k = Math.min(1, Math.max(0, (t - p.xrayT0) / Math.max(.01, p.xrayT1 - p.xrayT0))), e = k * k * (3 - 2 * k); xrMats.forEach(c => { c.opacity = p.xrayFrom + (p.xrayTo - p.xrayFrom) * e; }); };
-  w.userData.tick = (t) => { xrTick(t); cutTick(t);
+  // cow_eyes: painted eyes on the rump (params.eyes = { k: [[t, 0..1]], y: .8 of height, size: .22 m, sep: .14 m }): two flat painted
+  // eye decals (white almond, brown iris, black pupil, dark outline) on the back of the body; k paints the left eye, then the right.
+  let eyeMs = null; if (p.eyes) { const E = p.eyes, cv = document.createElement('canvas'); cv.width = 256; cv.height = 160; const c2 = cv.getContext('2d');
+    c2.beginPath(); c2.moveTo(10, 80); c2.quadraticCurveTo(128, -30, 246, 80); c2.quadraticCurveTo(128, 190, 10, 80); c2.closePath(); c2.fillStyle = '#f3efe6'; c2.fill(); c2.lineWidth = 12; c2.strokeStyle = '#151210'; c2.stroke();
+    c2.save(); c2.clip(); c2.fillStyle = '#5a3a1c'; c2.beginPath(); c2.arc(128, 80, 50, 0, 7); c2.fill(); c2.fillStyle = '#0d0b0a'; c2.beginPath(); c2.arc(128, 80, 28, 0, 7); c2.fill();
+    c2.fillStyle = 'rgba(255,255,255,.85)'; c2.beginPath(); c2.arc(112, 64, 10, 0, 7); c2.fill(); c2.restore();
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const halfL = (bb.max.z - bb.min.z) / 2 * s, H = p.height || 1.4, sz = E.size || .22;
+    eyeMs = [-1, 1].map(sd => { const m = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz * .62), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+      m.position.set(sd * (E.sep || .14), H * (E.y || .8), -halfL * (E.rz ?? .9)); m.rotation.y = Math.PI; m.rotation.z = sd * .12; m.renderOrder = 3; w.add(m); return m; }); }
+  const eyeTick = t => { if (!eyeMs) return; const k = kv(p.eyes.k, t, 1); eyeMs.forEach((m, i) => { const e = clamp(k * 2 - i); m.material.opacity = e; m.visible = e > .01; m.scale.set(.4 + .6 * e, .4 + .6 * e, 1); }); };
+  w.userData.tick = (t) => { xrTick(t); cutTick(t); eyeTick(t);
     const mo = w.userData.mode || {}; play(mo.clip || p.clip || (acts.Idle ? 'Idle' : Object.keys(acts)[0]));
     mixer.setTime((t + (p.offset || 0)) * (mo.speed ?? p.speed ?? 1));
     if (mo.circle) { const [cx, cz, R, om, ph] = mo.circle, a = (ph || 0) + t * om, par = w.parent ? w.parent.position : new THREE.Vector3();   // fox_coop: walk a circle (radius R m, w rad/s), heading on the tangent
@@ -4267,6 +4277,16 @@ function palmTool(p = {}) { const g = new THREE.Group(), inner = new THREE.Group
     const h = cyl(.016, .018, .14, wood, 10); h.position.y = .02; inner.add(h);
     const bl = new THREE.Mesh(new THREE.TorusGeometry(.11, .012, 4, 22, 2.6), steel); bl.scale.set(1, 1, .25); bl.position.set(-.11, .1, 0); bl.rotation.z = -.35; inner.add(bl);
     const tipO = new THREE.Object3D(); tipO.position.set(-.11 + Math.cos(2.6 - .35) * .11, .1 + Math.sin(2.6 - .35) * .11, 0); inner.add(tipO); g.userData.tipO = tipO; }
+  else if (kind === 'brush') { // cow_eyes: flat paint brush (25 cm beech handle, steel ferrule, bristles dipped in white paint), held in the palm
+    const h = cyl(.012, .016, .2, std('#b98a55', { r: .55 }), 10); h.position.y = .02; inner.add(h);
+    const fe = box(.045, .05, .014, new THREE.MeshStandardMaterial({ color: col('#b8b6ae'), metalness: .8, roughness: .35 })); fe.position.y = .145; inner.add(fe);
+    const br = box(.042, .05, .012, std('#2a2420', { r: .9 })); br.position.y = .19; inner.add(br); const pt = box(.044, .022, .014, std('#f4f1ea', { r: .5 })); pt.position.y = .21; inner.add(pt); }
+  else if (kind === 'pot') { // cow_eyes: 1 L paint tin (11 cm wide) with a wire bail, white paint inside, carried by the bail
+    const tin = new THREE.MeshStandardMaterial({ map: bucketTex(), metalness: .6, roughness: .38, side: THREE.DoubleSide });
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, .12, 20, 1, true), tin); c.position.y = -.2; inner.add(c);
+    const bt = cyl(.055, .055, .004, tin, 20); bt.position.y = -.26; inner.add(bt); const pn = cyl(.052, .052, .004, std('#f4f1ea', { r: .35 }), 20); pn.position.y = -.15; inner.add(pn);
+    const drip = box(.012, .05, .004, std('#f4f1ea', { r: .35 })); drip.position.set(.03, -.17, .052); inner.add(drip);
+    const bail = new THREE.Mesh(new THREE.TorusGeometry(.055, .003, 5, 20, Math.PI), std('#6f7170', { m: .8, r: .4 })); bail.position.y = -.14; bail.scale.y = 2.4; inner.add(bail); }
   else { const prof = [[.0, -.3], [.09, -.29], [.12, -.22], [.125, -.12], [.11, -.05], [.075, -.01], [.06, .03], [.075, .06]].map(([x, y]) => new THREE.Vector2(x, y));
     const sack = new THREE.Mesh(new THREE.LatheGeometry(prof, 20), new THREE.MeshStandardMaterial({ map: burlapTex(), roughness: .95, side: THREE.DoubleSide })); inner.add(sack);
     const pa = sack.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), a = Math.atan2(z, x); const k = 1 + .08 * Math.sin(a * 5 + y * 20); pa.setX(i, x * k); pa.setZ(i, z * k); } sack.geometry.computeVertexNormals();
