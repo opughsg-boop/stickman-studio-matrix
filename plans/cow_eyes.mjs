@@ -89,8 +89,8 @@ const pot = obj('pot', 'palm_tool', [0, 0, 0], { kind: 'pot', carryBy: 'sci', ha
 const lionHide = still(...LH, 0, 'Idle');
 const beats = [
   // 1 hook: low behind-right of the hero cow, painted eyes on the rump, the lion crouched in the grass behind
-  { t: 0, add: [...world, ...tufts, hero, ...herd, lion, herder, scientist, brush, pot], modes: { ...herdStill(), hero: still(...HC, 0, 'Eating'), lion: still(-1.6, -5.0, .36, 'Idle_2_HeadLow') },
-    cam: cam([-.6, .8, -2.6], 7.5, .12, PI + .2, { zoom: 'in' }) },
+  { t: 0, add: [...world, ...tufts, hero, ...herd, lion, herder, scientist, brush, pot], modes: { ...herdStill(), hero: still(...HC, 0, 'Eating'), lion: still(.2, 4.4, PI - .05, 'Idle_2_HeadLow') },
+    cam: cam([0, .9, .2], 6, .12, PI + .35, { zoom: 'in' }) },
   // 2 herd grazing by the woodland, the herder walks behind them
   { t: L(1), modes: { lion: lionHide }, cam: cam([0, 1.1, .5], 9.5, .16, .35, { zoom: 'out', spin: .05 }) },
   // 3 the lion bursts out of the trees, the cows scatter; the lion stops 4 m short (no contact)
@@ -98,13 +98,13 @@ const beats = [
     add: [stk('x3', 'cross', [-.8, 1.9, -4.6], .18, { delay: 1.4, pulse: true })], cam: cam([-.5, 1.0, -3.5], 7.8, .14, .45, { zoom: 'in' }) },
   { t: F(2, .75), modes: { lion: still(-.6, -4.2, 0, 'Idle_2') } },
   // 4 the lion crouched in the grass, watching a cow's back (over the lion's shoulder)
-  { t: L(3), remove: ['x3'], modes: { ...herdStill(), hero: still(...HC, 0, 'Eating'), lion: still(-.8, -4.6, .2, 'Idle_2_HeadLow') },
-    add: [stk('ey4', 'eyes', [-.8, 1.55, -4.5], .12, { delay: .6 })], cam: cam([-.6, .8, -2.6], 7.0, .1, PI - .15, { zoom: 'in' }) },
+  { t: L(3), remove: ['x3'], modes: { ...herdStill(), hero: still(...HC, 0, 'Eating'), lion: still(.4, 4.6, PI - .05, 'Idle_2_HeadLow') },
+    add: [stk('ey4', 'eyes', [.4, 1.45, 4.6], .14, { delay: .6 })], cam: cam([.1, .9, .4], 6.3, .1, PI + .42, { zoom: 'in' }) },
   // 5 the herder builds the fence around the pasture, side by side (check)
   { t: L(4), remove: ['ey4'], modes: { lion: lionHide }, add: [fence[0], stk('ok5', 'check', [0, 2.6, .5], .17, { delay: 2.4 })], cam: cam([0, .9, .5], 10.5, .32, .55, { zoom: 'out' }) },
   { t: F(4, .3), add: [fence[1]] }, { t: F(4, .55), add: [fence[2]] }, { t: F(4, .75), add: [fence[3], fence[4]] },
   // 6 the lion circles the fence and slips in through the far gap (cross)
-  { t: L(5), remove: ['ok5'], modes: { lion: { clip: 'Walk', circle: [0, 0, 6.0, -.5, 1.2], speed: 1 } }, cam: cam([0, .6, -2], 11.5, .48, .4, { spin: .06 }) },
+  { t: L(5), remove: ['ok5'], modes: { lion: { clip: 'Walk', circle: [0, 0, 6.0, -.5, 1.2], speed: 1 } }, cam: cam([0, .6, -5.2], 7.5, .3, .4, { spin: .06 }) },
   { t: F(5, .72), modes: { lion: lionTo([0, -6.2], [0, -2.8], F(5, .72), E(5), 'Walk') }, add: [stk('x6', 'cross', [0, 1.9, -3.0], .17, { delay: .3, pulse: true })] },
   // 7 the patient lion paces back and forth outside the north fence (side view)
   { t: L(6), remove: ['x6'], modes: { lion: { clip: 'Walk', path: [[-1.8, -6], [1.8, -6]], pathT0: L(6), walkSpeed: 1.2, footLock: true } }, cam: cam([0, .8, -6], 8, .12, PI - .25, { zoom: 'in', spin: .04 }) },

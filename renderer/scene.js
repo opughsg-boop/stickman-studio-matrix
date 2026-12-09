@@ -1077,7 +1077,7 @@ async function preloadGLB(p) {
   if (wantsUAL) { names.add(UAL_MODEL); await loadUALMap(); }
   const l = new GLTFLoader();
   await Promise.all([...names].map(async n => { GLB[n] = await l.loadAsync(n.startsWith('ph/') ? `/assets/${n}/${n.slice(3)}.gltf` : (n.startsWith('models/') || n.startsWith('user_models/')) ? `/assets/${n}.glb` : `/assets/lib/${n}.glb`); }));
-  for (const n of names) if (/^user_models\/lion/.test(n) && GLB[n] && !GLB[n].userData?.skinned) { autoSkin(GLB[n].scene); (GLB[n].userData ??= {}).skinned = 1; GLB[n].scene.traverse(m => { if (m.isMesh) for (const mt of [].concat(m.material)) if (mt.name === 'Lion_Fur_Body') { mt.color.multiply(new THREE.Color('#d6a466')); mt.roughness = .95; mt.metalness = 0; } }); }
+  for (const n of names) if (/^user_models\/lion/.test(n) && GLB[n] && !GLB[n].userData?.skinned) { autoSkin(GLB[n].scene); (GLB[n].userData ??= {}).skinned = 1; GLB[n].scene.traverse(m => { if (m.isMesh) for (const mt of [].concat(m.material)) if (mt.name === 'Lion_Fur_Body') { mt.color.multiply(new THREE.Color('#e8c89a')); mt.roughness = .95; mt.metalness = 0; } else if (mt.name === 'Lion_Mane_Fur') { mt.color.multiply(new THREE.Color('#8a6440')); mt.roughness = 1; mt.metalness = 0; } }); }
   if (p.env?.treeLook !== 'flat') await loadTreeLook([...names]); // automatic tree look upgrade (renderer/trees.js)
   if (wantsUAL) UAL.gltf = GLB[UAL_MODEL];
   // 3D-sky (realistic) plans: smooth the low-poly animal meshes so facets do not show as flat triangles.
@@ -1402,7 +1402,7 @@ ASSETS.glb = (p = {}) => {
   const bb = new THREE.Box3().setFromObject(o, true), s = (p.height || 1) / Math.max(.001, bb.max.y - bb.min.y);
   o.scale.setScalar(s); if (p.scaleXYZ) o.scale.set(s * p.scaleXYZ[0], s * p.scaleXYZ[1], s * p.scaleXYZ[2]); o.position.y = -bb.min.y * s; o.position.x = -(bb.min.x + bb.max.x) / 2 * s; o.position.z = -(bb.min.z + bb.max.z) / 2 * s;
   // user-supplied lion (assets/user_models/lion.glb): faces -Z in its file, so turn it to face +Z like the library animals; procedural gait (renderer/lion_gait.js)
-  const isLion = /^user_models\/lion/.test(p.model || ''); if (isLion) { o.rotation.y = Math.PI; o.position.x *= -1; o.position.z *= -1; }
+  const isLion = /^user_models\/lion/.test(p.model || ''); if (isLion) { o.rotation.y = Math.PI; o.position.x *= -1; o.position.z *= -1; const mn = o.getObjectByName('Lion_Mane'); if (mn) mn.scale.multiplyScalar(1.06); } // fuller mane
   const w = new THREE.Group(); w.add(o); shadowed(o); o.traverse(m => { if (m.isMesh) m.frustumCulled = false; });
   // per-model material fixes (params.mats = { MaterialName: { color, rough, visible, opacity } }); clones first so other copies stay as they were
   if (p.mats) o.traverse(m => { if (!m.isMesh) return; const f0 = p.mats[[].concat(m.material)[0]?.name]; if (f0?.scale) m.scale.multiplyScalar(f0.scale); const arr = [].concat(m.material).map(mt => { const c = mt.clone(), f = p.mats[mt.name]; if (f) { if (f.color) c.color.set(f.color); if (f.rough != null) c.roughness = f.rough; if (f.visible === false) c.visible = false; if (f.opacity != null) { c.transparent = true; c.opacity = f.opacity; c.depthWrite = false; } } return c; }); m.material = Array.isArray(m.material) ? arr : arr[0]; });
