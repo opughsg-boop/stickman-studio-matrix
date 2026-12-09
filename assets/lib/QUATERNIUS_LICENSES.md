@@ -111,3 +111,7 @@ The file is an unchanged copy of `hdri/potsdamer_platz_1k.hdr` from
 Poly Haven licenses all its assets as CC0: https://polyhaven.com/license.
 The site loaded this file from GitHub until 2026-10-13. It now ships with the
 site.
+
+## Lion (cow_eyes, 2026-12-09)
+No CC0 / CC-BY animated lion glb could be found to download (searched 2026-12-09: Fab, CGTrader, Superhive and RenderHub listings are paid or royalty-free only).
+Fallback in use: `animals_pack/Wolf` (Quaternius, CC0) retinted tawny with `params.mats` (Main #a8773f, Main_Light #d8b07a), height 1.3 m (~2.7 m long, lion size). No mane mesh.
