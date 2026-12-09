@@ -2,6 +2,7 @@
 // frame can be rendered independently -> chunked / resumable rendering.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { upgradeTree, loadTreeLook, treeTime } from './trees.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -1075,6 +1076,7 @@ async function preloadGLB(p) {
   if (wantsUAL) { names.add(UAL_MODEL); await loadUALMap(); }
   const l = new GLTFLoader();
   await Promise.all([...names].map(async n => { GLB[n] = await l.loadAsync(n.startsWith('ph/') ? `/assets/${n}/${n.slice(3)}.gltf` : n.startsWith('models/') ? `/assets/${n}.glb` : `/assets/lib/${n}.glb`); }));
+  if (p.env?.treeLook !== 'flat') await loadTreeLook([...names]); // automatic tree look upgrade (renderer/trees.js)
   if (wantsUAL) UAL.gltf = GLB[UAL_MODEL];
   // 3D-sky (realistic) plans: smooth the low-poly animal meshes so facets do not show as flat triangles.
   // Vertices with the same position are welded and normals averaged; the silhouette stays the same.
@@ -1391,6 +1393,7 @@ ASSETS.sticker = (p = {}) => {
       g.position.copy(P).add(new THREE.Vector3(...(p.follow[2] || [0, 0, 0]))).applyMatrix4(g.parent.matrixWorld.clone().invert()); } } };
   return g;
 };
+let GLB_TREE_N = 0;
 ASSETS.glb = (p = {}) => {
   const g = GLB[p.model]; if (!g) return box(.5, .5, .5, std('#f0f'));
   const o = skClone(g.scene); o.updateMatrixWorld(true);
@@ -1400,6 +1403,7 @@ ASSETS.glb = (p = {}) => {
   // per-model material fixes (params.mats = { MaterialName: { color, rough, visible, opacity } }); clones first so other copies stay as they were
   if (p.mats) o.traverse(m => { if (!m.isMesh) return; const f0 = p.mats[[].concat(m.material)[0]?.name]; if (f0?.scale) m.scale.multiplyScalar(f0.scale); const arr = [].concat(m.material).map(mt => { const c = mt.clone(), f = p.mats[mt.name]; if (f) { if (f.color) c.color.set(f.color); if (f.rough != null) c.roughness = f.rough; if (f.visible === false) c.visible = false; if (f.opacity != null) { c.transparent = true; c.opacity = f.opacity; c.depthWrite = false; } } return c; }); m.material = Array.isArray(m.material) ? arr : arr[0]; });
   // lying on its side (an animal resting): tip the whole body 90 degrees around its length axis, lifted by half its width
+  if (plan?.env?.treeLook !== 'flat' && upgradeTree(o, p.model, p.ph ?? p.seed ?? (GLB_TREE_N = (GLB_TREE_N || 0) + 1) * 1.37)) w.userData.tree = true;
   if (p.lie) { const bw = new THREE.Box3().setFromObject(o, true); o.rotation.z = (p.lie === -1 ? -1 : 1) * Math.PI / 2; o.position.y += (bw.max.x - bw.min.x) / 2; }
   // x-ray / medical look: a see-through body. Materials are cloned so other copies of the same model stay opaque.
   // anatomy window (medical-diagram look, like an opened cow model): the skin inside the world-space box
@@ -1468,7 +1472,7 @@ ASSETS.glb = (p = {}) => {
     eyeMs = [-1, 1].map(sd => { const m = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz * .62), new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
       m.position.set(sd * (E.sep || .14), H * (E.y || .8), -halfL * (E.rz ?? .9)); m.rotation.y = Math.PI; m.rotation.z = sd * .12; m.renderOrder = 3; w.add(m); return m; }); }
   const eyeTick = t => { if (!eyeMs) return; const k = kv(p.eyes.k, t, 1); eyeMs.forEach((m, i) => { const e = clamp(k * 2 - i); m.material.opacity = e; m.visible = e > .01; m.scale.set(.4 + .6 * e, .4 + .6 * e, 1); }); };
-  w.userData.tick = (t) => { xrTick(t); cutTick(t); eyeTick(t);
+  w.userData.tick = (t) => { xrTick(t); cutTick(t); eyeTick(t); if (w.userData.tree) treeTime.value = t;
     const mo = w.userData.mode || {}; play(mo.clip || p.clip || (acts.Idle ? 'Idle' : Object.keys(acts)[0]));
     mixer.setTime((t + (p.offset || 0)) * (mo.speed ?? p.speed ?? 1));
     if (mo.circle) { const [cx, cz, R, om, ph] = mo.circle, a = (ph || 0) + t * om, par = w.parent ? w.parent.position : new THREE.Vector3();   // fox_coop: walk a circle (radius R m, w rad/s), heading on the tangent

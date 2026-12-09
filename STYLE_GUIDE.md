@@ -90,6 +90,8 @@ Target: the user's three reference reels (Spanish: rabbit hutch build-up, sugar-
 
 **Still missing (next upgrades):** cloud shadows, SSAO/depth of field (too slow in software GL), detailed vehicle models (the truck is still built from boxes), real rat, snake and rabbit models, a backdrop option (a plastered house wall with a window), and instanced fields for even denser crops.
 
+**Tree look upgrade (automatic, 2026-12-09, `renderer/trees.js`):** every library tree and bush (CommonTree, BirchTree, PineTree, Willow, PalmTree, Tree1-4, Bush) gets real Poly Haven bark (bark_brown_02 / bark_willow / pine_bark, 1k, triplanar; procedural bark if not fetched) and foliage with per-cluster colour jitter, darker crown interior, back-lit translucency and a noise-broken silhouette; the crown sways, the trunk stays stiff, each tree out of phase. Opt out per plan with `env.treeLook:'flat'`. Cost about +2-4% per still.
+
 ## 3. Diorama building blocks (the world is now the real-sky island of 2b)
 **World:**
 - A floating island with a cross-section soil edge, under a real sky over open water (the blue blueprint room is retired).

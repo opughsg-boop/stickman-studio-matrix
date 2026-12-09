@@ -494,3 +494,8 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: line 6 top view (dist 17) leaves the lion tiny. Fix next: follow the circling animal with a closer camera on a target that moves with it.
 - No CC0 animated lion found; Wolf retinted is a weak stand-in. Next: a real lion asset or a mane mesh.
 - Source: runs/cow_eyes/review/sheet_00.jpg.
+
+## 2026-12-09 tree_upgrade: flat low-poly trees
+- Mistake: Quaternius trees had one flat colour per material (smooth green blobs, plain brown trunks), the weakest realism item in village/pasture shots.
+- Fix: automatic tree upgrade in renderer/trees.js (Poly Haven bark, foliage colour jitter + fake AO + translucency + broken silhouette, crown-only sway); `env.treeLook:'flat'` opts out. Bark looked grey on palms, so a warm tint was added.
+- Source: runs/tree_upgrade/compare.jpg (before left, after right); leaf-translucency refs Habel et al. 2007 (cg.tuwien.ac.at), Twinmotion foliage docs.
