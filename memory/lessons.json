@@ -30,16 +30,16 @@
  {
   "code": "beat_too_short",
   "rule": "Merge very short sentences; a beat should last at least ~1.5 s.",
-  "count": 137,
+  "count": 140,
   "last_seen": "2026-12-10",
-  "example": "beat 7 lasts 0.8s"
+  "example": "beat 15 lasts 0.9s"
  },
  {
   "code": "too_bright",
   "rule": "Avoid white objects filling the frame; lower exposure or change angle.",
-  "count": 5,
-  "last_seen": "2026-12-06",
-  "example": "beat 6 washed out (luma 208)"
+  "count": 9,
+  "last_seen": "2026-12-10",
+  "example": "beat 17 washed out (luma 209)"
  },
  {
   "code": "caption_too_long",
@@ -100,9 +100,9 @@
  {
   "code": "dead_beat",
   "rule": "Each beat must add an object, change a character mode, add an effect or change the camera.",
-  "count": 283,
+  "count": 295,
   "last_seen": "2026-12-10",
-  "example": "beat 17 adds nothing new visually"
+  "example": "beat 23 adds nothing new visually"
  },
  {
   "code": "flat_primitive_water",
