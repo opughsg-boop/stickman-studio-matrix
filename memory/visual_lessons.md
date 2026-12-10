@@ -527,3 +527,11 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: glides between table, field and mound spots flagged as cuts (22 frames). Fix: keep spots within a few metres or move the subject.
 - Mistake: long hero leaves / foreground blades cross macro frames. Fix: leaves 7-14 cm, check the near-camera neighbours.
 - Source: runs/saffron/review/sheet_01.jpg; refs Crocus sativus photos (Khorasan / La Mancha fields).
+
+## 2026-12-10 chicken_fish (cf_* pond pack, review sheet_01 checked by eye)
+- Mistake: the dawn sky stayed grey-blue although skyTint was set: buildSky3D's `scene.add(sky)` sits inside a comment, so the Preetham dome is never drawn (the visible sky is the baked environment/background). Fix: env.dawnK adds a pink-orange gradient dome over the camera + warm sun/hemi/fog. Engine-wide fix still open (adding the dome changes every look; test before enabling).
+- Mistake: underwater cameras targeted x 0 where a brick pier stood 1 m from the lens. Fix: aim between stilt rows (x +-1.4) and keep the fish box >= .7 m behind the cut face.
+- Mistake: handrail posts on the camera side of the walkway cut through the farmer. Fix: rail on the far side, person between posts.
+- Mistake: "very dark green" water reads teal from above; the surface tint needs a darker, more opaque colour than the side layers.
+- Works: diorama cut face with 9 tinted depth layers (fish visible below), stateless falling particles through slats, eat events (pellet + ring + fish dart/gulp), gasp mode with mouths at the surface.
+- Source: runs/chicken_fish/review/sheet_01.jpg; refs FAO AC526E / Y1187E (poultry house on slatted platform over the pond, 30-50 birds per 1000 m2).
