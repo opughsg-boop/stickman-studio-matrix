@@ -30,7 +30,7 @@
  {
   "code": "beat_too_short",
   "rule": "Merge very short sentences; a beat should last at least ~1.5 s.",
-  "count": 135,
+  "count": 136,
   "last_seen": "2026-12-10",
   "example": "beat 10 lasts 1.1s"
  },
@@ -100,7 +100,7 @@
  {
   "code": "dead_beat",
   "rule": "Each beat must add an object, change a character mode, add an effect or change the camera.",
-  "count": 262,
+  "count": 267,
   "last_seen": "2026-12-10",
   "example": "beat 16 adds nothing new visually"
  },

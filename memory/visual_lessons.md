@@ -512,3 +512,9 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: macro stickers placed by guess (circle_ring sat 2 cm below the nut). Fix: compute sticker pos from the asset's own offsets (nutY).
 - Works: procedural cashew_fruit with xrayK (ghost skin + fibres), sliceK (clip-plane halves + flesh cap + drips), witherK, cutK (nut section cap with honeycomb oil cells), sun sweep env.sunAzK.
 - Source: runs/cashew/review/sheet_00.jpg; refs: cashew apple/nut photos (Anacardium occidentale), no CC0 glb (CGTrader/RenderHub paid only).
+
+## 2026-12-10 cashew_v2 (user: "big green round blob on the tree")
+- Mistake: a solid ellipsoid filler inside the crown to hide gaps read as a fake green blob. Fix: never fill a crown with a solid shape; build it from scaffold limbs -> secondaries -> twigs ending on an irregular dome shell, with dense alpha leaf cards at the twig ends and along them (cashew: low branching, thin outer leaf layer, sky shows through).
+- Mistake: blue "streams" in the orchard were a large animated sea plane (beach_patch) at y 0 cutting through the undulating island ground 40 m away. Fix: keep water planes only as wide as their own scene spot.
+- Mistake: small held props on Quaternius hands. Fix: dedicated macro hand asset (open_hand, palm up) for close-ups.
+- Source: user review of runs/cashew v1; refs UF/IFAS HS377, NParks flora (cashew crown form); runs/cashew/tree_v2.jpg.
