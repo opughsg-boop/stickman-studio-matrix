@@ -95,6 +95,9 @@ Every time a final video is delivered, the message must also include these four 
 - **Description:** 2 lines, then "تابعني لفيديوهات أكتر 👆" (only when the user asks for a post; the title and hashtags are always included).
 - Trends cannot be checked from here: say so once if the user asks for a live trend.
 
+- **File name (user request 2026-12-10):** send every final video with an English keyword file name for Facebook search: 4-7 lowercase words joined by hyphens, topic first, then the audience words (e.g. `chicken-over-fish-pond-integrated-farming-tilapia.mp4`). No dates, no run names. Also add an English line of 5-8 keywords under the Arabic tags.
+- The rendered files carry no AI marker (only the ffmpeg encoder tag). Do not add steps whose purpose is to hide how a video was made from a platform's labels.
+
 ## 9. Git (commit and push)
 1. Commit the plan, renderer, pipeline, memory and skill changes. **Never commit `runs/`** (git-ignored) or large binaries.
 2. Push to `diorama-studio`. If the push is rejected because the remote moved:
