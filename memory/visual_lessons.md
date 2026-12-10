@@ -504,3 +504,11 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: to clear the rump sight line the lion was put 5 m from the camera; with `zoom:'in'` it filled the lower half and still covered the painted eyes (lines 1 and 4). The lion's own tint (#d6a466 multiply) read orange-red, not tawny.
 - Fix: keep the predator BEYOND the subject (deeper than the cow) and offset sideways, or frame from the side so both sit at similar depth; check with a still at the beat time, not only a projection estimate. Tint lions with a lighter multiply (~#e8c89a). Source: real lion coat photos (pale tawny/buff, not orange).
 - v3 (2026-12-09): fixed by placing the lion 4 m BEYOND the cow and offset ~0.5 of half-frame sideways, checked with 2 stills before the render. New mistake: a close camera (7.5 m) on a moving lion put a herd cow in the foreground; check the line of sight for herd animals too, not only the hero.
+
+## 2026-12-10 cashew (procedural cashew assets, review sheet_00 checked by eye)
+- Mistake: farm ground (env.ground 'farm') is an island sized by env.island, not env.pad; spots 40-60 m out stood on water. Fix: set env.island {w,d} to cover every spot, or keep spots within it.
+- Mistake: a carried 3 cm prop on a Quaternius palm is invisible (hands are palm-down, low-poly). Fix: show small held objects on a surface or in a scoop/bowl, or scale and frame from below.
+- Mistake: macro shots against a tree crown showed the dark inner filler sphere. Fix: frame macro fruits against the sky or bright leaves, and keep the filler small and leaf-coloured.
+- Mistake: macro stickers placed by guess (circle_ring sat 2 cm below the nut). Fix: compute sticker pos from the asset's own offsets (nutY).
+- Works: procedural cashew_fruit with xrayK (ghost skin + fibres), sliceK (clip-plane halves + flesh cap + drips), witherK, cutK (nut section cap with honeycomb oil cells), sun sweep env.sunAzK.
+- Source: runs/cashew/review/sheet_00.jpg; refs: cashew apple/nut photos (Anacardium occidentale), no CC0 glb (CGTrader/RenderHub paid only).
