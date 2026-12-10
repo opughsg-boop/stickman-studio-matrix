@@ -136,3 +136,4 @@
 {"run": "cashew", "time": "2026-12-10 01:13", "score": 73, "issues": 6, "codes": ["beat_too_short", "dead_beat"]}
 {"run": "cashew", "time": "2026-12-10 13:31", "score": 73, "issues": 6, "codes": ["beat_too_short", "dead_beat"]}
 {"run": "saffron", "time": "2026-12-10 14:57", "score": 63, "issues": 8, "codes": ["beat_too_short", "dead_beat"]}
+{"run": "chicken_fish", "time": "2026-12-10 19:29", "score": 50, "issues": 10, "codes": ["dead_beat", "too_dark"]}

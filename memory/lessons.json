@@ -9,9 +9,9 @@
  {
   "code": "too_dark",
   "rule": "Keep night scenes readable: dim the light but keep the subject clearly visible.",
-  "count": 25,
-  "last_seen": "2026-12-08",
-  "example": "beat 13 too dark (luma 49)"
+  "count": 26,
+  "last_seen": "2026-12-10",
+  "example": "beat 16 too dark (luma 44)"
  },
  {
   "code": "beat_too_long",
@@ -100,9 +100,9 @@
  {
   "code": "dead_beat",
   "rule": "Each beat must add an object, change a character mode, add an effect or change the camera.",
-  "count": 274,
+  "count": 283,
   "last_seen": "2026-12-10",
-  "example": "beat 11 adds nothing new visually"
+  "example": "beat 17 adds nothing new visually"
  },
  {
   "code": "flat_primitive_water",
