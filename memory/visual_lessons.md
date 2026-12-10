@@ -518,3 +518,12 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: blue "streams" in the orchard were a large animated sea plane (beach_patch) at y 0 cutting through the undulating island ground 40 m away. Fix: keep water planes only as wide as their own scene spot.
 - Mistake: small held props on Quaternius hands. Fix: dedicated macro hand asset (open_hand, palm up) for close-ups.
 - Source: user review of runs/cashew v1; refs UF/IFAS HS377, NParks flora (cashew crown form); runs/cashew/tree_v2.jpg.
+
+## 2026-12-10 saffron (procedural Crocus sativus, review sheet_01 checked by eye)
+- Works: procedural saffron_crocus (6 veined lilac tepals from an alpha texture card, 3 crimson trumpet-tip stigmas, anthers, white-striped leaves; openK/wiltK/xrayK/liftAt/pickAt), crocus_field (one merged instanced head geometry, bloomK), flower_mound, spice_jar, saffron_glass, corm_block. No CC0 crocus model exists (paid only).
+- Mistake: first field stills had a dark undulating island ground over the flat soil plane. Fix: env.flatTop true + soilTint for dry light-brown soil.
+- Mistake: soil-cutaway grains at 1-2 cm read as flying brown balls. Fix: grains <= 2 mm, visible block edges, camera <= .8 m.
+- Mistake: bloom cycle (bare -> bloom -> bare) at 9 m reads weakly; the real-saffron yellow cloud was too faint next to the red fake. Fix: denser rows and a lower camera; stronger yellow puffs.
+- Mistake: glides between table, field and mound spots flagged as cuts (22 frames). Fix: keep spots within a few metres or move the subject.
+- Mistake: long hero leaves / foreground blades cross macro frames. Fix: leaves 7-14 cm, check the near-camera neighbours.
+- Source: runs/saffron/review/sheet_01.jpg; refs Crocus sativus photos (Khorasan / La Mancha fields).

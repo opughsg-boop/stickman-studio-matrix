@@ -12510,3 +12510,174 @@ function openHand(p = {}) { const g = new THREE.Group(), gm = new THREE.MeshPhys
   const sleeve = cyl(.05, .052, .2, std('#d0682a', { r: .85 }), 20); sleeve.rotation.x = Math.PI / 2; sleeve.position.set(0, -.006, .3); g.add(sleeve);
   shadowed(g); const ph = (p.seed || 1) * .7; g.userData.tick = t => { g.rotation.x = Math.sin(t * 1.3 + ph) * .03; g.position.y = Math.sin(t * 1.1 + ph) * .003; }; return g; }
 Object.assign(ASSETS, { open_hand: openHand });
+
+// ================= saffron (saffron video 2026-12-10): Crocus sativus flower, field, corm cutaway, threads, jar, water test =================
+// No CC0 crocus model found (web search 2026-12-10: CGTrader/TurboSquid paid or custom licences), so everything is procedural from photo refs:
+// Crocus sativus: 6 pale lilac-purple tepals (3 outer + 3 inner, 4-5 cm) with darker violet veins and a deep purple throat, goblet then
+// open star; a white style splitting into 3 deep crimson stigmas 2.5-3.5 cm with trumpet-flared tips that droop over the tepals; 3 yellow
+// anthers; grass-like leaves with a silver-white midstripe; flower 10-15 cm; sterile triploid: no seed pod; corm 3-5 cm with a netted
+// brown fibrous tunic, daughter cormlets on top. Fields: Khorasan / La Mancha, rows on dry light-brown soil, picked at dawn.
+const SAF = {};
+function safTepalTex() { return SAF.tt ||= canvasTex(128, 256, (c, w, h) => { c.clearRect(0, 0, w, h);
+  const P = new Path2D(); P.moveTo(w / 2, h); P.bezierCurveTo(w * .62, h * .85, w * .97, h * .45, w * .86, h * .16); P.quadraticCurveTo(w * .72, -h * .01, w / 2, 0); P.quadraticCurveTo(w * .28, -h * .01, w * .14, h * .16); P.bezierCurveTo(w * .03, h * .45, w * .38, h * .85, w / 2, h);
+  const g = c.createLinearGradient(0, h, 0, 0); g.addColorStop(0, '#4a1f63'); g.addColorStop(.22, '#7a4aa6'); g.addColorStop(.55, '#a785cf'); g.addColorStop(1, '#c4abe4'); c.fillStyle = g; c.fill(P);
+  c.save(); c.clip(P); for (let i = -7; i <= 7; i++) { c.strokeStyle = `rgba(78,30,120,${.55 - Math.abs(i) * .03})`; c.lineWidth = i ? 1.3 : 2.2; c.beginPath(); c.moveTo(w / 2, h);
+    c.bezierCurveTo(w / 2 + i * 3, h * .7, w / 2 + i * 6.5, h * .35, w / 2 + i * 7.5, h * .05); c.stroke(); }
+  const e = c.createLinearGradient(0, 0, w, 0); e.addColorStop(0, 'rgba(225,210,245,.35)'); e.addColorStop(.2, 'rgba(0,0,0,0)'); e.addColorStop(.8, 'rgba(0,0,0,0)'); e.addColorStop(1, 'rgba(225,210,245,.35)'); c.fillStyle = e; c.fillRect(0, 0, w, h); c.restore(); }); }
+function safLeafTex() { return SAF.lt ||= canvasTex(32, 128, (c, w, h) => { c.fillStyle = '#3f6a2a'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8eedc'; c.fillRect(w * .4, 0, w * .2, h); c.fillStyle = 'rgba(30,60,20,.35)'; c.fillRect(0, 0, w * .12, h); c.fillRect(w * .88, 0, w * .12, h); }); }
+function safTepalGeo(seg = [4, 8]) { const g = new THREE.PlaneGeometry(1, 1, ...seg); g.translate(0, .5, 0); const P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i); P.setZ(i, -x * x * .9 + y * y * .14); } g.computeVertexNormals(); return g; }
+function safMats() { return SAF.m ||= { tepal: new THREE.MeshPhysicalMaterial({ map: safTepalTex(), alphaTest: .45, side: THREE.DoubleSide, roughness: .55, sheen: .8, sheenColor: col('#e8d8ff'), sheenRoughness: .4, emissive: col('#2a0f40'), emissiveIntensity: .35 }),
+  thread: new THREE.MeshPhysicalMaterial({ color: '#8c0a12', roughness: .5, sheen: .6, sheenColor: col('#ff5a3a'), emissive: col('#3a0204'), emissiveIntensity: .6, clearcoat: .4 }),
+  fake: new THREE.MeshPhysicalMaterial({ color: '#ff3412', roughness: .12, clearcoat: 1, emissive: col('#400000'), emissiveIntensity: .3 }),
+  style: new THREE.MeshStandardMaterial({ color: '#f2e6c8', roughness: .5 }), anther: new THREE.MeshStandardMaterial({ color: '#f2c21b', roughness: .6, emissive: col('#3a2800') }),
+  stem: new THREE.MeshStandardMaterial({ color: '#e9eed8', roughness: .55 }), leaf: new THREE.MeshStandardMaterial({ map: safLeafTex(), side: THREE.DoubleSide, roughness: .6 }),
+  gold: new THREE.MeshStandardMaterial({ color: '#f0c050', metalness: 1, roughness: .22, emissive: col('#3a2600') }) }; }
+// one stigma thread: from the style top (origin) outward along +x, drooping; trumpet-flared tip (2.5-3.5 cm)
+function safThreadGeo(L = .03, fake = false) { const k = `th${L}${fake}`; return SAF[k] ||= taperTube([[0, 0, 0], [L * .2, L * .3, 0], [L * .5, L * .38, .002], [L * .8, L * .22, 0], [L, -L * .05, -.001]],
+  fake ? (u => .0011) : (u => .0005 + .0016 * Math.pow(u, 5)), 14, 6); }
+const SAF_TIP = L => V3(L, -L * .05, -.001);
+// saffron_crocus: one flower at real size (h total ~.12 m). openK 0 bud .. 1 open; wiltK; xrayK (tepals ghost); glintK (threads shine);
+//  liftAt [t,t,t]: thread i detaches and floats up (line 4); hideThreads [[t,0/1]]; cut: no leaves, short stalk; pickAt/dropAt/by/hand:
+//  the head rides LINK[by][hand] between pickAt and dropAt, then is gone. Thread tip i in local coords: safTip(i).
+function safTip(i, p = {}) { const a = i * 2.094 + .5, L = .03, y0 = (p.cut ? .012 : .075) + .03; return [Math.cos(a) * (.002 + L), y0 - L * .05, -Math.sin(a) * (.002 + L)]; }
+function saffronCrocus(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 7), M = safMats(), head = new THREE.Group(), y0 = p.cut ? .012 : .075; g.add(head); head.position.y = y0;
+  const tmat = M.tepal.clone(); tmat.transparent = !!p.xrayK; const tg = SAF.tg ||= safTepalGeo(), tep = [];
+  for (let i = 0; i < 6; i++) { const inner = i % 2, piv = new THREE.Group(); piv.rotation.y = i * Math.PI / 3 + (r() - .5) * .12; head.add(piv);
+    const m = new THREE.Mesh(tg, tmat); m.scale.set(.022 * (inner ? .9 : 1), .046 * (inner ? .94 : 1) * (.95 + r() * .1), .03); m.position.z = .003; m.castShadow = true; piv.add(m); tep.push({ m, inner, j: r() }); }
+  const tube = cyl(.0026, .0022, y0 + .004, M.stem, 8); tube.position.y = -y0 / 2 + .002; head.add(tube);
+  const sty = cyl(.0008, .0008, .03, M.style, 6); sty.position.y = .015; head.add(sty);
+  const th = []; for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5, piv = new THREE.Group(); piv.position.y = .03; piv.rotation.y = a; head.add(piv);
+    const m = new THREE.Mesh(safThreadGeo(.03), M.thread.clone()); m.castShadow = true; m.position.x = .002; piv.add(m); th.push({ piv, m, a });
+    const fa = a + 1.05, fil = cyl(.0005, .0005, .018, M.style, 5); fil.position.set(Math.cos(fa) * .004, .009, -Math.sin(fa) * .004); head.add(fil);
+    const an = new THREE.Mesh(new THREE.CapsuleGeometry(.0016, .011, 4, 8), M.anther); an.position.set(Math.cos(fa) * .0055, .024, -Math.sin(fa) * .0055); an.rotation.set(Math.sin(fa) * .25, 0, Math.cos(fa) * .25); head.add(an); }
+  if (!p.cut) { const lg = SAF.lg ||= (() => { const q = new THREE.PlaneGeometry(1, 1, 1, 10); q.translate(0, .5, 0); const P = q.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setX(i, P.getX(i) * (1 - y * .6)); P.setZ(i, y * y * .35); } q.computeVertexNormals(); return q; })();
+    for (let i = 0; i < (p.leaves ?? 7); i++) { const l = new THREE.Mesh(lg, M.leaf); l.scale.set(.0035, .07 + r() * .07, .5 + r() * .5); l.rotation.set(-.05 - r() * .25, r() * 6.283, 0); l.castShadow = true; g.add(l); }
+    const sh = cyl(.004, .006, .025, std('#efe6d2', { r: .7 }), 8); sh.position.y = .012; g.add(sh); }
+  const ph = (p.seed || 7) * 1.3, base = V3(); let gone = false;
+  g.userData.tick = t => { const o = clamp(kv(p.openK, t, 1)), w = clamp(kv(p.wiltK, t, 0)), x = kv(p.xrayK, t, 0);
+    tep.forEach(({ m, inner, j }) => { const piv = m.parent; m.rotation.x = (.06 + o * (inner ? .42 : .55) + w * (1.0 + j * .4)) + Math.sin(t * 1.4 + ph + j * 3) * .015; m.rotation.z = (1 - o) * .25 * (inner ? -1 : 1);
+      m.scale.y = .046 * (inner ? .94 : 1) * (1 - w * .3); });
+    tmat.color.setRGB(1 - w * .35, 1 - w * .45, 1 - w * .25); tmat.opacity = 1 - x * .78; tmat.alphaTest = x > .05 ? .02 : .45; tmat.depthWrite = x < .05;
+    const gl = kv(p.glintK, t, 0), thr = kv(p.hideThreads, t, 1);
+    th.forEach(({ piv, m }, i) => { m.material.emissiveIntensity = .6 + gl * (1.6 + Math.sin(t * 5 + i * 2) * .8); m.visible = thr > .5;
+      const la = p.liftAt?.[i], u = la == null ? 0 : sEase((t - la) / 1.1); piv.position.set(Math.cos(th[i].a) * .02 * u, .03 + .07 * u + Math.sin(t * 2 + i) * .003 * u, -Math.sin(th[i].a) * .02 * u);
+      m.rotation.z = -w * .4 + u * .35; });
+    head.rotation.z = Math.sin(t * 1.1 + ph) * .03 + w * .5; head.rotation.x = Math.sin(t * .8 + ph) * .02;
+    if (p.pickAt != null) { const L = LINK[p.by || 'picker']?.[p.hand || 'R']; if (t >= (p.dropAt ?? 1e9)) { head.visible = false; }
+      else if (t >= p.pickAt && L && g.parent) { g.parent.updateWorldMatrix(true, false); g.updateWorldMatrix(false, false); const lp = g.worldToLocal(L.clone()); head.position.set(lp.x, lp.y - .03, lp.z); head.rotation.x = .3; }
+      else { head.visible = true; head.position.set(0, y0, 0); } } }; return g; }
+
+// crocus_field: instanced rows of flowers on dry light-brown furrowed soil (w x d m, rows along x, rowGap), bloomK [[t,0..1]] flowers
+//  rise / sink (bare field -> bloom -> bare), holes [[x,z,r]] keep hero spots clear, mist planes drift.
+function safMerge(parts) { const pos = [], nor = [], colr = []; for (const [geo, m4, c] of parts) { const q = geo.index ? geo.toNonIndexed() : geo.clone(); q.applyMatrix4(m4); q.computeVertexNormals(); const P = q.attributes.position, N = q.attributes.normal, U = q.attributes.uv;
+    for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); const cc = typeof c === 'function' ? c(U ? U.getY(i) : 0) : c; colr.push(cc.r, cc.g, cc.b); } }
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); return o; }
+function safHeadGeo(withStem) { const k = 'hg' + withStem; if (SAF[k]) return SAF[k]; const parts = [], tg = safTepalGeo([2, 4]), M4 = () => new THREE.Matrix4(), y0 = withStem ? .075 : 0;
+  const tcol = v => col('#4a1f63').lerp(col('#b596da'), Math.min(1, v * 1.4));
+  for (let i = 0; i < 6; i++) { const inr = i % 2, m = new THREE.Object3D(); m.position.y = y0; m.rotation.y = i * Math.PI / 3; m.updateMatrix(); const c = new THREE.Object3D(); c.position.z = .003; c.rotation.x = inr ? .45 : .6; c.scale.set(.022, .046, .03); c.updateMatrix();
+    parts.push([tg, m.matrix.clone().multiply(c.matrix), tcol]); }
+  for (let i = 0; i < 3; i++) { const a = i * 2.094 + .5; parts.push([safThreadGeo(.03), M4().makeTranslation(0, y0 + .03, 0).multiply(M4().makeRotationY(a)), col('#9a0e16')]); parts.push([new THREE.BoxGeometry(.003, .011, .003), M4().makeTranslation(Math.cos(a + 1) * .005, y0 + .024, -Math.sin(a + 1) * .005), col('#f2c21b')]); }
+  if (withStem) { parts.push([new THREE.CylinderGeometry(.0025, .003, y0, 5), M4().makeTranslation(0, y0 / 2, 0), col('#e3e8cf')]);
+    const lg = new THREE.PlaneGeometry(.004, 1, 1, 4); lg.translate(0, .5, 0); const P = lg.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); P.setZ(i, y * y * .3); }
+    for (let i = 0; i < 5; i++) parts.push([lg, M4().makeRotationY(i * 1.3).multiply(M4().makeRotationX(-.1 - (i % 3) * .1)).multiply(M4().makeScale(1, .15 + (i % 3) * .04, 1)), col(i % 2 ? '#4d7a33' : '#3d6629')]); }
+  return SAF[k] = safMerge(parts); }
+function crocusField(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 21), W = p.w || 24, D = p.d || 18, rg = p.rowGap || .6, holes = p.holes || [];
+  const soil = new THREE.Mesh(new THREE.PlaneGeometry(W + 30, D + 30), new THREE.MeshStandardMaterial({ roughness: .95, map: canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#b59472'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { const v = 150 + Math.random() * 70 | 0; c.fillStyle = `rgba(${v},${v * .8 | 0},${v * .6 | 0},.5)`; c.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+    for (let y = 0; y < h; y += h / 8) { const gr = c.createLinearGradient(0, y, 0, y + h / 8); gr.addColorStop(0, 'rgba(90,60,35,.25)'); gr.addColorStop(.5, 'rgba(230,205,170,.18)'); gr.addColorStop(1, 'rgba(90,60,35,.25)'); c.fillStyle = gr; c.fillRect(0, y, w, h / 8); } }, [(W + 30) / (8 * rg), (D + 30) / (8 * rg)]) }));
+  soil.rotation.x = -Math.PI / 2; soil.position.y = .012; soil.receiveShadow = true; g.add(soil);
+  const pts = []; for (let z = -D / 2; z <= D / 2; z += rg) for (let x = -W / 2; x <= W / 2; x += .3 + r() * .1) { const n = 1 + (r() < .6) + (r() < .3);
+    for (let k = 0; k < n; k++) { const px = x + (r() - .5) * .14, pz = z + (r() - .5) * .1; if (holes.some(([hx, hz, hr]) => Math.hypot(px - hx, pz - hz) < hr)) continue; pts.push([px, pz, r() * 6.283, .85 + r() * .3, r()]); } }
+  const mesh = new THREE.InstancedMesh(safHeadGeo(true), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .6, emissive: col('#1a0a22'), emissiveIntensity: .3 }), pts.length);
+  mesh.castShadow = true; mesh.receiveShadow = true; g.add(mesh); const o = new THREE.Object3D(); let last = -1;
+  const setK = k => { pts.forEach(([x, z, a, s, j], i) => { const kk = clamp(k * 1.6 - j * .6); o.position.set(x, .012, z); o.rotation.set(Math.sin(i) * .08, a, 0); o.scale.setScalar(Math.max(.001, s * kk)); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }); mesh.instanceMatrix.needsUpdate = true; };
+  const mist = []; const mt = SAF.mist ||= canvasTex(128, 128, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,236,230,.5)'); gr.addColorStop(1, 'rgba(255,236,230,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  for (let i = 0; i < (p.mist ?? 10); i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.4), new THREE.MeshBasicMaterial({ map: mt, transparent: true, depthWrite: false, opacity: .5, fog: true })); m.position.set((r() - .5) * W, .5 + r() * .5, (r() - .5) * D - 3); m.userData.v = .1 + r() * .15; g.add(m); mist.push(m); }
+  g.userData.tick = (t, cam) => { const k = kv(p.bloomK, t, 1); if (Math.abs(k - last) > .004) { setK(k); last = k; }
+    const mk = kv(p.mistK, t, 1); mist.forEach((m, i) => { m.position.x += 0; m.material.opacity = .45 * mk; const c = window.__cam && window.__cam(); if (c) m.quaternion.copy(c.quaternion); m.position.x = ((m.userData.x0 ??= m.position.x) + t * m.userData.v + W / 2) % W - W / 2; }); }; return g; }
+
+// flower_mound: a heap of picked crocus heads (R radius m at growK 1), grows from a handful (growK 0..1) -> R*k^(1/3)
+function flowerMound(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 31), N = p.n || 4200, R = p.r || 1.6, H = p.hr || .55;
+  const mesh = new THREE.InstancedMesh(safHeadGeo(false), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .6, emissive: col('#1a0a22'), emissiveIntensity: .3 }), N); mesh.castShadow = mesh.receiveShadow = true; g.add(mesh);
+  const pts = []; for (let i = 0; i < N; i++) { const a = r() * 6.283, u = Math.sqrt(r()), d = r() * .09; pts.push([a, u, d, r() * 6, r() * 6, .85 + r() * .3]); }
+  const o = new THREE.Object3D(); let last = -1;
+  g.userData.tick = t => { const k = clamp(kv(p.growK, t, 1)); if (Math.abs(k - last) < .002) return; last = k; const s = Math.max(.08, Math.cbrt(k));
+    pts.forEach(([a, u, d, rx, rz, sc], i) => { const rr = R * s * u, y = H * s * (1 - u * u) * Math.sqrt(Math.max(0, 1 - u * u * .1)) - d * s; o.position.set(Math.cos(a) * rr, Math.max(.01, y), Math.sin(a) * rr); o.rotation.set(rx, a, rz); o.scale.setScalar(sc * 1.1); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); });
+    mesh.count = Math.max(30, Math.round(N * Math.min(1, .05 + s * s * 1.1))); mesh.instanceMatrix.needsUpdate = true; }; return g; }
+
+// saffron_threads: a loose pile of dried threads (n, r) on the asset origin; fake: dyed thread look (uniform bright red, no trumpet tips);
+//  tray: round drying sieve under the pile; growK [[t,0..1]] threads appear.
+function saffronThreads(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 41), n = p.n || 160, R = p.r || .05, M = safMats(); let base = 0;
+  if (p.tray) { const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 1.6, .006, 8, 48), std('#9a7448', { r: .7 })); ring.rotation.x = Math.PI / 2; ring.position.y = .012; g.add(ring);
+    const side = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.6, R * 1.6, .024, 48, 1, true), std('#b08858', { r: .8, extra: { side: THREE.DoubleSide } })); side.position.y = .012; g.add(side);
+    const mesh = new THREE.Mesh(new THREE.CircleGeometry(R * 1.6, 48), new THREE.MeshStandardMaterial({ color: '#c8c0b0', metalness: .6, roughness: .5, map: canvasTex(64, 64, (c, w, h) => { c.fillStyle = '#7a7570'; c.fillRect(0, 0, w, h); c.fillStyle = '#d8d2c6'; for (let i = 0; i < w; i += 4) { c.fillRect(i, 0, 1, h); c.fillRect(0, i, w, 1); } }, [6, 6]) }));
+    mesh.rotation.x = -Math.PI / 2; mesh.position.y = .004; g.add(mesh); base = .005; shadowed(g); }
+  const geo = safThreadGeo(p.fake ? .028 : .03, !!p.fake), mesh = new THREE.InstancedMesh(geo, p.fake ? M.fake : M.thread, n); mesh.castShadow = true; g.add(mesh); const o = new THREE.Object3D();
+  for (let i = 0; i < n; i++) { const f = i / n, rr = R * Math.sqrt(r()) * (1 - f * .5), a = r() * 6.283; o.position.set(Math.cos(a) * rr, base + .002 + f * R * .25 + r() * .002, Math.sin(a) * rr); o.rotation.set((r() - .5) * .6, r() * 6.283, (r() - .5) * .6 + .3); o.scale.setScalar(.8 + r() * .35); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }
+  g.userData.tick = t => { mesh.count = Math.round(n * clamp(kv(p.growK, t, 1))); mesh.material.emissiveIntensity = (p.fake ? .3 : .6) + kv(p.glintK, t, 0) * (1.4 + Math.sin(t * 4) * .6); }; return g; }
+
+// spice_jar: small premium glass jar (h .075, r .026) with a gold lid; threads inside fillK 0..1; dropAt [t..]: a pinch of threads falls in
+function spiceJar(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 51), H = p.h || .075, R = p.r || .026, M = safMats(), n = p.n || 260;
+  const gl = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 40, 1, true), new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: .16, roughness: .04, clearcoat: 1, specularIntensity: 1, side: THREE.DoubleSide, depthWrite: false }));
+  gl.position.y = H / 2; g.add(gl); const bot = new THREE.Mesh(new THREE.CylinderGeometry(R, R, .004, 40), gl.material); bot.position.y = .002; g.add(bot);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(R, .0012, 6, 40), gl.material); rim.rotation.x = Math.PI / 2; rim.position.y = H; g.add(rim);
+  const lid = cyl(R * 1.06, R * 1.06, .014, M.gold, 40); lid.castShadow = true; g.add(lid); const lidY = kv(p.lidK, 0, 1);
+  const mesh = new THREE.InstancedMesh(safThreadGeo(.03), M.thread, n); g.add(mesh); const o = new THREE.Object3D();
+  for (let i = 0; i < n; i++) { const f = i / n, rr = (R - .004) * Math.sqrt(r()), a = r() * 6.283; o.position.set(Math.cos(a) * rr - .01, .006 + f * H * .75, Math.sin(a) * rr); o.rotation.set((r() - .5) * 1.2, r() * 6.283, (r() - .5) * 1.2); o.scale.setScalar(.75); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }
+  const fall = new THREE.Group(); g.add(fall); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(safThreadGeo(.03), M.thread); m.rotation.set(i, i * 2, i * .7); m.position.set((i - 1) * .006, 0, (i % 2) * .005); fall.add(m); }
+  g.userData.tick = t => { mesh.count = Math.round(n * clamp(kv(p.fillK, t, 1))); const lk = kv(p.lidK, t, 1); lid.position.set(lk < 1 ? (1 - lk) * .05 : 0, H + .007 + (1 - lk) * .02, 0); lid.rotation.z = (1 - lk) * .5;
+    let vis = false; for (const d of p.dropAt || []) { const u = (t - d) / .7; if (u >= 0 && u < 1) { vis = true; fall.position.set(0, H + .08 - u * u * (.08 + H * .6), 0); fall.rotation.y = u * 3; } } fall.visible = vis; }; return g; }
+
+// gold_bars: a small stack of polished gold bars (100 g, 8 x 4 x 1.5 cm) for the "red gold" nickname
+function goldBars(p = {}) { const g = new THREE.Group(), M = safMats(), geo = SAF.bar ||= (() => { const q = new THREE.BoxGeometry(.08, .015, .04); const P = q.attributes.position; for (let i = 0; i < P.count; i++) if (P.getY(i) > 0) { P.setX(i, P.getX(i) * .85); P.setZ(i, P.getZ(i) * .8); } q.computeVertexNormals(); return q; })();
+  [[0, 0, 0, 0], [.088, 0, .01, .05], [.044, .015, .005, -.06], [-.02, 0, .055, 1.4]].slice(0, p.n || 4).forEach(([x, y, z, a]) => { const m = new THREE.Mesh(geo, M.gold); m.position.set(x, y + .0075, z); m.rotation.y = a; m.castShadow = m.receiveShadow = true; g.add(m); });
+  g.userData.tick = t => { M.gold.emissiveIntensity = 1 + kv(p.glintK, t, 0) * (.8 + Math.sin(t * 3) * .4); }; return g; }
+
+// saffron_glass: a clear tumbler (r .035, h .1) of water; at dropAt a thread falls in and sinks slowly; real: a golden-yellow cloud
+//  unfurls slowly and the thread stays red; fake: red dye bleeds fast and the thread pales. cloudK overrides the colour spread 0..1.
+function saffronGlass(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 61), R = .035, H = .1, WH = .085, M = safMats(), fake = !!p.fake;
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(R, R * .9, H, 40, 1, true), new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: .14, roughness: .03, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false })); glass.position.y = H / 2; g.add(glass);
+  const bot = cyl(R * .9, R * .9, .006, glass.material, 40); bot.position.y = .003; g.add(bot);
+  const wat = new THREE.Mesh(new THREE.CylinderGeometry(R * .97, R * .88, WH - .006, 40), new THREE.MeshPhysicalMaterial({ color: '#dfeef2', transparent: true, opacity: .22, roughness: .02, depthWrite: false })); wat.position.y = .006 + (WH - .006) / 2; g.add(wat);
+  const thr = new THREE.Mesh(safThreadGeo(.03, fake), (fake ? M.fake : M.thread).clone()); g.add(thr);
+  const st = SAF.puff ||= canvasTex(64, 64, (c, w, h) => { const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });
+  const cc = col(fake ? '#d0101a' : '#f2b00c'), puffs = []; for (let i = 0; i < 46; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, color: cc, transparent: true, opacity: 0, depthWrite: false })); g.add(s); puffs.push([s, r() * 6.283, r(), r(), r()]); }
+  const d0 = p.dropAt ?? 0, sp = fake ? 3.2 : 1;
+  g.userData.tick = t => { const u = t - d0, fallU = clamp(u / .5); thr.visible = u > -.6; const sink = clamp(u / (fake ? 3 : 5));
+    const ty = u < 0 ? WH + .05 + Math.max(0, -u) * 0 : (fallU < 1 ? WH + .05 - fallU * fallU * .05 : WH - .004 - sink * .035);
+    thr.position.set(-.012, ty, 0); thr.rotation.set(.2, t * .2, .15 + Math.sin(t) * .1);
+    const k = p.cloudK ? clamp(kv(p.cloudK, t, 0)) : clamp(u * .09 * sp);
+    if (fake) thr.material.color.copy(col('#e3141e')).lerp(col('#e8c8c0'), k * .8); else thr.material.color.set('#8c0a12');
+    wat.material.color.copy(col('#dfeef2')).lerp(cc, k * .55); wat.material.opacity = .22 + k * .35;
+    puffs.forEach(([s, a, f, h, z], i) => { const life = clamp(k * 1.6 - f * .6), rr = R * .8 * life * (.3 + h * .7); s.position.set(-.012 + Math.cos(a + t * .2) * rr * .8, Math.max(.01, ty - life * (.02 + h * .05)), Math.sin(a + t * .2) * rr * .8);
+      s.scale.setScalar(.006 + life * .022); s.material.opacity = life * (1 - life * .5) * .6; }); }; return g; }
+
+// corm_block: a soil-cutaway display block (w x d x h, standing on the ground, top flush with h) with semi-clear soil: n corms in a row
+//  (3-5 cm, netted brown fibrous tunic, roots), each with a shoot up to a crocus on the top; cloneK 0..1: daughter cormlets swell on top
+//  of each corm and a line of identical flowers rises along the top.
+function cormBlock(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 71), W = p.w || .9, D = p.d || .32, Hh = p.h || .34, n = p.n || 3;
+  const sm = new THREE.MeshPhysicalMaterial({ color: '#7a5a3a', transparent: true, opacity: .42, roughness: .9, depthWrite: false, side: THREE.DoubleSide });
+  const blk = new THREE.Mesh(new THREE.BoxGeometry(W, Hh, D), sm); blk.position.y = Hh / 2; blk.renderOrder = 2; g.add(blk);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W, Hh, D)), new THREE.LineBasicMaterial({ color: '#4a3420' })); edges.position.y = Hh / 2; g.add(edges);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: '#a8845e', roughness: 1 })); top.rotation.x = -Math.PI / 2; top.position.y = Hh + .001; top.receiveShadow = true; g.add(top);
+  const grains = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.0018, 0), std('#5e4028'), 900), o = new THREE.Object3D(); for (let i = 0; i < 900; i++) { o.position.set((r() - .5) * W, r() * Hh, (r() - .5) * D * (r() < .5 ? 1 : .2) ); o.scale.setScalar(.5 + r() * 2); o.updateMatrix(); grains.setMatrixAt(i, o.matrix); } g.add(grains);
+  const tun = SAF.tun ||= canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#6a4a2c'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(190,150,100,.7)'; c.lineWidth = 1.2; for (let i = 0; i < 60; i++) { const x = Math.random() * w; c.beginPath(); c.moveTo(x, 0); c.bezierCurveTo(x + 20, h * .3, x - 20, h * .7, x + (Math.random() - .5) * 30, h); c.stroke(); } });
+  const cm = new THREE.MeshStandardMaterial({ map: tun, roughness: .9, color: '#c8a27a' }), rootM = std('#e0d2b4', { r: .7 }), kids = [], clones = [];
+  for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * W / n, cy = Hh * .42; const c = new THREE.Mesh(new THREE.SphereGeometry(.022, 24, 16), cm); c.scale.set(1.2, .85, 1.2); c.position.set(x, cy, 0); c.castShadow = true; g.add(c);
+    for (let k = 0; k < 10; k++) { const a = r() * 6.283, l = .05 + r() * .06; g.add(new THREE.Mesh(taperTube([[x + Math.cos(a) * .008, cy - .016, Math.sin(a) * .008], [x + Math.cos(a) * .02, cy - .03 - l * .4, Math.sin(a) * .02], [x + Math.cos(a) * (.025 + l * .3), cy - .03 - l, Math.sin(a) * (.025 + l * .3)]], u => .0012 * (1 - u * .7), 8, 4), rootM)); }
+    g.add(new THREE.Mesh(taperTube([[x, cy + .016, 0], [x + .004, cy + .08, 0], [x, Hh, 0]], u => .0028, 8, 6), safMats().stem));
+    for (let k = 0; k < 3; k++) { const a = k * 2.1 + i, d = new THREE.Mesh(new THREE.SphereGeometry(.011, 16, 12), cm); d.position.set(x + Math.cos(a) * .02, cy + .016, Math.sin(a) * .02); d.scale.set(1.1, .8, 1.1); g.add(d); kids.push(d); }
+    const f = saffronCrocus({ seed: 70 + i, leaves: 5 }); f.position.set(x, Hh, 0); g.add(f); }
+  for (let i = 0; i < (p.clones ?? 10); i++) { const f = saffronCrocus({ seed: 90 + i, leaves: 4 }); f.position.set((i - 4.5) * W / 10 + .03, Hh, -D * .3 - .0 + (i % 2) * .05); g.add(f); clones.push([f, i]); }
+  g.userData.tick = t => { const k = clamp(kv(p.cloneK, t, 1)); kids.forEach((d, i) => d.scale.setScalar(Math.max(.001, k * (1 + (i % 3) * .15)))); clones.forEach(([f, i]) => f.scale.setScalar(Math.max(.001, clamp(k * 1.8 - i * .08)))); }; return g; }
+
+// saffron_basket: low wicker picking basket (r .2, .14 deep) holding crocus heads; fillK [[t, n]]
+function saffronBasket(p = {}) { const g = new THREE.Group(), r = rng(p.seed || 81), R = p.r || .2, Hb = .14;
+  const wt = wickerTex(), side = new THREE.Mesh(new THREE.CylinderGeometry(R, R * .82, Hb, 32, 1, true), new THREE.MeshStandardMaterial({ map: wt, roughness: .85, side: THREE.DoubleSide })); side.position.y = Hb / 2; g.add(side);
+  const bt = cyl(R * .82, R * .82, .01, std('#6a4a2a'), 32); bt.position.y = .005; g.add(bt); const rim = new THREE.Mesh(new THREE.TorusGeometry(R, .01, 8, 32), std('#8a6a40')); rim.rotation.x = Math.PI / 2; rim.position.y = Hb; g.add(rim);
+  const N = p.max || 90, mesh = new THREE.InstancedMesh(safHeadGeo(false), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .6 }), N), o = new THREE.Object3D(); g.add(mesh);
+  for (let i = 0; i < N; i++) { const a = r() * 6.283, rr = R * .78 * Math.sqrt(r()); o.position.set(Math.cos(a) * rr, .02 + (i / N) * Hb * .9, Math.sin(a) * rr); o.rotation.set(r() * 6, r() * 6, r() * 6); o.scale.setScalar(1.15); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }
+  shadowed(g); g.userData.tick = t => { mesh.count = Math.round(kv(p.fillK, t, 40)); }; return g; }
+
+Object.assign(ASSETS, { saffron_crocus: saffronCrocus, crocus_field: crocusField, flower_mound: flowerMound, saffron_threads: saffronThreads, spice_jar: spiceJar, gold_bars: goldBars, saffron_glass: saffronGlass, corm_block: cormBlock, saffron_basket: saffronBasket });
