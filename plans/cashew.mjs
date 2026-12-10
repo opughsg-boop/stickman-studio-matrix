@@ -22,7 +22,7 @@ const at = (t, x, z, yaw, pose, gait) => gait ? [t, x, 0, z, yaw, pose, gait] : 
 
 // ---------- orchard ----------
 const world = [obj('tree0', 'cashew_tree', [0, 0, 0], { h: 7, w: 4.2, seed: 3 })];
-[[-9, -9], [0, -11], [9, -9], [-10, 4], [11, 3], [-5, -19], [6, -20]].forEach(([x, z], i) => world.push(obj('tr' + i, 'cashew_tree', [x, 0, z], { h: 6 + (i % 3) * .7, w: 3.6 + (i % 2) * .5, seed: 11 + i, leaves: 3000, fruits: 24 }, i)));
+[[-9, -9], [0, -11], [9, -9], [-10, 4], [11, 3], [-5, -19], [6, -20]].forEach(([x, z], i) => world.push(obj('tr' + i, 'cashew_tree', [x, 0, z], { h: 6 + (i % 3) * .7, w: 3.6 + (i % 2) * .5, seed: 11 + i, dense: .6, fruits: 24 }, i)));
 const tufts = []; for (let i = 0; i < 26; i++) { const a = i * 2.39, d = 5 + (i % 9) * .9; tufts.push(glb('tuft' + i, i % 3 ? 'nature_pack/Grass' : 'ph/grass_medium_01', Math.cos(a) * d, Math.sin(a) * d, .4, { rotY: i, params: { sway: .03, ph: i } })); }
 const HF = [2.45, 2.25, 2.35]; // hero fruit (hangs at the crown's lower edge, facing the camera side)
 const heroFruit = obj('hf', 'cashew_fruit', HF, { L: .09, variant: 'red', twig: true, nutXrayK: [[0, 0]] }, .6);
@@ -64,25 +64,26 @@ const spoon = obj('spoon', 'palm_tool', [0, 0, 0], { kind: 'brush', carryBy: 'ro
 const holder = { id: 'holder', type: 'rig_person', pos: [0, 0, 0], anim: 'none', params: { model: 'modular_women/Worker', height: 1.66, seed: 2, link: 'holder',
   track: [at(0, CR[0] - 1.6, CR[1] + .9, .3, 'stand'), at(D + 1, CR[0] - 1.6, CR[1] + .9, .3, 'stand')],
   reach: [{ s: 'R', pt: [CR[0] - 1.42, 1.18, CR[1] + 1.3], k: [[0, 1], [D + 1, 1]] }] } };
-const shellHand = obj('shellH', 'cashew_fruit', [CR[0] - 1.36, 1.24, CR[1] + 1.36], { noApple: true, L: .16, still: true, spin: .4 }); // resting on the open right palm (reach point)
+const HAND = [CR[0] - 1.36, 1.2, CR[1] + 1.36], hand8 = obj('hand8', 'open_hand', HAND, { seed: 3 }, -.5);
+const shellHand = obj('shellH', 'cashew_fruit', [HAND[0], HAND[1] + .026, HAND[2]], { noApple: true, L: .085, still: true }); // raw nut (3 cm) resting on the gloved palm
 
 // ---------- Brazil beach (x = 60) and West-Africa plantation (z = -40) ----------
 const BR = [60, 0];
 const beach = [obj('beach', 'beach_patch', [BR[0], 0, BR[1] - 4], { w: 46, d: 26 }), obj('btree', 'cashew_tree', [BR[0], 0, BR[1] + 1], { h: 6.5, w: 4, seed: 41 }),
   ...[[-8, -1, 8], [7, -.5, 9], [-13, 2, 7.5], [12, 2.5, 8]].map(([dx, dz, h], i) => glb('palm' + i, `nature_pack/PalmTree_${1 + i % 4}`, BR[0] + dx, BR[1] + dz, h, { rotY: i * 1.7, params: { sway: .01, ph: i } }))];
 const PL = [-45, -4], plant = [];
-for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) plant.push(obj(`pt${r}_${c}`, 'cashew_tree', [PL[0] - 13 + c * 8.7 + (r % 2) * 2, 0, PL[1] - 6 - r * 9], { h: 6 + ((r + c) % 3) * .6, w: 3.6, seed: 60 + r * 4 + c, leaves: 2600, fruits: 18 }, r + c));
+for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) plant.push(obj(`pt${r}_${c}`, 'cashew_tree', [PL[0] - 13 + c * 8.7 + (r % 2) * 2, 0, PL[1] - 6 - r * 9], { h: 6 + ((r + c) % 3) * .6, w: 3.6, seed: 60 + r * 4 + c, dense: .5, fruits: 18 }, r + c));
 const sacks = [[-1.6, -1.2], [-1, -1.4], [-1.3, -.6], [1.5, -1.1]].map(([dx, dz], i) => glb('sack' + i, i === 2 ? 'medieval_village_pack/Bags' : 'medieval_village_pack/Bag', PL[0] + dx, PL[1] + dz, .7, { rotY: i }));
 const PW = [[-2.4, -.4, .5, 'modular_men/Farmer', 'stand'], [2.6, .2, -.6, 'modular_women/Worker', 'look'], [.2, -3.4, 0, 'modular_men/Worker', 'stand']];
 
 const beats = []; // built after timing
 // 1 hook: wide orchard, push from the field into the tree, then onto one fruit (eyes)
-beats.push({ t: 0, add: [...world, ...tufts, heroFruit, bench, fr3, pep, board4, fr4, board6, fr6, ...trio, nut9, skin, ivy, twig10, bowl, heap, ...stall, fire, pan, roaster, spoon, holder, shellHand, ...beach, ...plant, ...sacks,
+beats.push({ t: 0, add: [...world, ...tufts, heroFruit, bench, fr3, pep, board4, fr4, board6, fr6, ...trio, nut9, skin, ivy, twig10, bowl, heap, ...stall, fire, pan, roaster, spoon, hand8, shellHand, ...beach, ...plant, ...sacks,
   ...PW.map(([dx, dz, y, m, pose], i) => ({ id: 'pw' + i, type: 'rig_person', pos: [0, 0, 0], anim: 'none', params: { model: m, height: 1.7, seed: 30 + i, link: 'pw' + i, track: [at(0, PL[0] + dx, PL[1] + dz, y, pose), at(D + 1, PL[0] + dx, PL[1] + dz, y, pose)] } }))],
   cam: cam([0, 3.2, 0], 15, .08, .75, { zoom: 'in' }) });
-beats.push({ t: F(0, .45), cam: cam([HF[0], HF[1] - .02, HF[2]], .55, .05, .85), add: [stk('ey1', 'eyes', [HF[0] + .06, HF[1] + .1, HF[2] + .05], .035, { delay: .5 })] });
+beats.push({ t: F(0, .45), cam: cam([HF[0], HF[1] - .02, HF[2]], .55, -.12, .85), add: [stk('ey1', 'eyes', [HF[0] + .06, HF[1] + .1, HF[2] + .05], .035, { delay: .5 })] });
 // 2 macro: the nut hangs OUTSIDE, under the apple (point_down above... pointing at the nut)
-beats.push({ t: L(1), remove: ['ey1'], cam: cam([HF[0], HF[1] - .035, HF[2]], .3, .02, .7, { spin: .05 }), add: [stk('pd2', 'point_down', [HF[0] + .03, HF[1] + .01, HF[2] + .07], .025, { delay: 1.0 })] });
+beats.push({ t: L(1), remove: ['ey1'], cam: cam([HF[0], HF[1] - .035, HF[2]], .3, -.1, .7, { spin: .05 }), add: [stk('pd2', 'point_down', [HF[0] + .03, HF[1] + .01, HF[2] + .07], .025, { delay: 1.0 })] });
 // 3 apple turns beside a bell pepper (red/yellow gradient vs pepper)
 beats.push({ t: L(2), remove: ['pd2'], cam: cam([bx(0) + .07, TY + .055, BZ], .75, .14, .05, { zoom: 'in' }) });
 // 4 sliced apple, juicy flesh, drips
@@ -92,9 +93,9 @@ beats.push({ t: L(4), cam: cam([MK[0], 1.05, MK[1]], 6.2, .2, PI / 2, { zoom: 'i
 // 6 time-lapse: the picked apple shrivels and browns in a day; the sun sweeps (env.sunAzK) (hourglass)
 beats.push({ t: L(5), remove: ['x5'], cam: cam([bx(3), TY + .04, BZ], .45, .3, .25, { spin: .12 }), add: [stk('hg6', 'hourglass', [bx(3) + .08, TY + .14, BZ + .02], .03, { delay: .4 })] });
 // 7 one apple = one nut: x-ray reveal on three fruits (circle_ring on the middle nut)
-beats.push({ t: L(6), remove: ['hg6'], cam: cam([bx(4), TY + .27, BZ], .6, .06, .05, { zoom: 'in' }), add: [stk('rg7', 'circle_ring', [bx(4), TY + .27, BZ + .03], .035, { delay: 1.2 })] });
+beats.push({ t: L(6), remove: ['hg6'], cam: cam([bx(4), TY + .3, BZ], .6, .06, .05, { zoom: 'in' }), add: [stk('rg7', 'circle_ring', [bx(4), TY + .294, BZ + .02], .028, { delay: 1.2 })] });
 // 8 a shell in a worker's palm, the question (face_thinking)
-beats.push({ t: L(7), remove: ['rg7'], cam: cam([CR[0] - 1.38, 1.3, CR[1] + 1.32], 1.0, .25, .3 + PI * .5, { zoom: 'in' }), add: [stk('th8', 'face_thinking', [CR[0] - 1.3, 1.36, CR[1] + 1.35], .06, { delay: .8 })] });
+beats.push({ t: L(7), remove: ['rg7'], cam: cam([HAND[0], HAND[1] + .025, HAND[2]], .4, .7, -.5, { zoom: 'in' }), add: [stk('th8', 'face_thinking', [HAND[0] + .04, HAND[1] + .1, HAND[2] - .02], .025, { delay: .8 })] });
 // 9 cutaway: shell sectioned, oil honeycomb, oil oozes (warning); then the drop on the skin reddens it (fire)
 beats.push({ t: L(8), remove: ['th8'], cam: cam([bx(5), TY + .03, BZ], .3, .15, 0, { zoom: 'in' }), add: [stk('w9', 'warning', [bx(5) + .06, TY + .1, BZ + .02], .025, { delay: 1.4, pulse: true })] });
 beats.push({ t: F(8, .6), remove: ['w9'], cam: cam([bx(6), TY + .05, BZ], .5, .18, .3), add: [stk('f9', 'fire', [bx(6) + .07, TY + .14, BZ], .035, { delay: .5, pulse: true })] });
@@ -131,7 +132,7 @@ const plan = {
   version: 2, planner: 'directed', duration: D, language: 'ar', prompt: 'الكاجو',
   captions: S.flatMap((seg, si) => buildCaptions({ segments: [seg] }, 2).map(c => ({ ...c, end: Math.min(c.end + .25, si + 1 < S.length ? S[si + 1].start : D) }))),
   fades: [], fov: 40, near: .01,
-  env: { ground: 'farm', island: { w: 150, d: 130, depth: 3.2 }, cover: true, pad: [-24, 84, -62, 16], haze: .3, sunElev: 52, sunAz: 30, turbidity: 3.0, birds: 2, motes: 0, clouds: 7,
+  env: { ground: 'farm', island: { w: 150, d: 130, depth: 3.2 }, soil: 'forrest_ground_01', soilRepeat: 24, cover: true, pad: [-24, 84, -62, 16], haze: .3, sunElev: 52, sunAz: 30, turbidity: 3.0, birds: 2, motes: 0, clouds: 7,
     shadowFollow: true, sunAzK: [[0, 30], [L(5), 30], [E(5) - .2, 300], [E(5), 30]], sunElK: [[0, 52], [L(5), 52], [F(5, .5), 70], [E(5) - .2, 25], [E(5), 52]],
     sfxBed: 'wind', sfxBeds: [{ cat: 'bird', idx: 0, gain: .02 }, { cat: 'waves', idx: 0, gain: .025, from: L(13), to: L(14) }],
     sfxCalls: [{ cat: 'ambience', idx: 2, times: [L(10) + .3], gain: .03 }] },
