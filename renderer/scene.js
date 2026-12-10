@@ -12877,3 +12877,302 @@ function cfAerator(p = {}) { const g = new THREE.Group(), on0 = p.onAt ?? 0, flo
       s.position.set(wx + (hr(i, 407) - .5) * .3, Math.max(0, .05 + vy * a - 4.9 * a * a), -.3 + vz * a); s.scale.setScalar(.06 + a * .25); s.material.opacity = k * .85 * (1 - a / life); s.visible = k > .01; }); };
   return shadowed(g); }
 Object.assign(ASSETS, { cf_pond: cfPond, cf_house: cfHouse, cf_drops: cfDrops, cf_school: cfSchool, cf_bubbles: cfBubbles, cf_plankton: cfPlankton, cf_aerator: cfAerator });
+
+// ================= Egg-without-rooster pack (2026-12-10, plans/egg_no_rooster.mjs) =================
+// Real refs (web, 2026-12-10): egg anatomy (shell, inner/outer membranes, thin and thick albumen, yolk, germinal disc, air cell, two
+// twisted chalazae from the yolk to the egg ends; Univ. of Illinois "Incubation and Embryology", USDA egg grading manual); fertile
+// blastoderm = 3-5 mm bullseye (clear area pellucida in a white ring), infertile blastodisc = 2-3 mm solid irregular white dot
+// (Penn State Extension "Candling eggs"); hen oviduct (infundibulum, magnum with the albumen, isthmus with the membranes, shell gland
+// ~20 h, vagina; ~25 h total; Merck Vet Manual); candling day 4 (spider veins), day 7 (dark embryo + eye), day 18 (chick fills the egg).
+// eg_fridge   : white home fridge (0.6 x 1.75 x 0.64 m), door on a left hinge (openK), interior light, glass shelves, an egg holder with
+//               brown and white eggs, cold mist spilling over the bottom edge while open.
+// eg_hen      : henWalker + rooster:true (big comb and wattles, gold hackle and saddle, green-black tail sickles) | ghost:true (dark
+//               silhouette) | xrayK (ghost body, oviduct sections, ovary yolk cluster, egg travelling down: yolk -> white -> membranes ->
+//               soft shell -> hard shell; eggK = progress 0..1).
+// eg_inside   : real-size egg cut in half lengthwise (cut face to +z): shell rim, membranes, air cell, thin and thick white, yolk with
+//               germinal disc, two twisted chalazae ropes. rockK rocks the egg in its plane; the yolk stays upright and the ropes twist.
+// eg_disc     : one yolk dome in its white on a small glass dish with the germinal disc on top (kind 'fert' bullseye | 'plain' dot).
+// eg_embryo   : real-size candled egg: vesK (vessel network + heart), embK (curled embryo with dark eye), chickK (chick fills the
+//               egg), hatchK (pip, cap off, chick out), fluffK (wet -> fluffy), glowK (warm candle light), shellK (shell opacity),
+//               frostK (blue rime + cold mist).
+// eg_clutch   : straw nest with n eggs and a warm glow (warmK).
+// eg_stack    : pulp trays of 25 stacking up (stackK [[t, count]]), each new tray drops in with a squash.
+// eg_moon     : moon disc on the night half of the sky_sun day clock (dayK).
+// eg_bowl     : glass bowl; crackK: shell halves part and fall beside it, yolk and white drop in; chalazae strings on the yolk sides.
+// eg_fried    : two fried eggs in a pan (cookK: clear -> white, lacy brown edge), bubbles and steam.
+// eg_layers   : open-sided layer shed: 2-tier cage rows, brown hens pecking at the trough, eggs rolling onto a moving collection belt.
+const EGW = '#f2eee6', EGB = '#b8794c';
+function egHalfLathe(sx = 1, phi0 = Math.PI / 2, phiL = Math.PI, seg = 28) { const pts = []; for (let i = 0; i <= 28; i++) { const u = -1 + 2 * i / 28, r = EGG_W / 2 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 + .1 * u) / 1.02;
+  pts.push(new THREE.Vector2(Math.max(1e-4, r * sx), u * EGG_L / 2 * sx)); } return new THREE.LatheGeometry(pts, seg, phi0, phiL); }
+function egOutline(sx = 1, n = 48) { const pts = []; for (let i = 0; i <= n; i++) { const u = -1 + 2 * i / n, r = EGG_W / 2 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 + .1 * u) / 1.02; pts.push(V2(r * sx, u * EGG_L / 2 * sx)); }
+  for (let i = n - 1; i > 0; i--) pts.push(V2(-pts[i].x, pts[i].y)); return pts; }
+function egYolkTex() { return SPR.egYolk ||= canvasT(256, 128, (c, w, h) => { const r = rng(701); c.fillStyle = '#f2a51c'; c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${r() > .5 ? '255,200,70' : '220,120,10'},${r() * .25})`; c.beginPath(); c.arc(r() * w, r() * h, 2 + r() * 10, 0, 6.3); c.fill(); } }, [1, 1]); }
+const egYolkMat = () => new THREE.MeshPhysicalMaterial({ color: col('#ffffff'), map: egYolkTex(), roughness: .22, clearcoat: .8, clearcoatRoughness: .15, sheen: .3, sheenColor: col('#ffd27a'), emissive: col('#a04a00'), emissiveIntensity: .12 });
+const egWhiteMat = (o = .3, c = '#f6f1d2') => new THREE.MeshPhysicalMaterial({ color: col(c), roughness: .05, transparent: true, opacity: o, depthWrite: false, clearcoat: 1, clearcoatRoughness: .05, side: THREE.DoubleSide });
+function egDiscTex(kind) { return SPR['egDisc' + kind] ||= (() => { const t = canvasT(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); const r = rng(kind === 'fert' ? 711 : 713);
+  if (kind === 'fert') { const g2 = c.createRadialGradient(64, 64, 10, 64, 64, 60); g2.addColorStop(0, 'rgba(255,250,235,0)'); g2.addColorStop(.42, 'rgba(255,252,240,.15)'); g2.addColorStop(.55, 'rgba(255,253,245,1)'); g2.addColorStop(.82, 'rgba(255,250,238,.95)'); g2.addColorStop(1, 'rgba(255,250,238,0)');
+    c.fillStyle = g2; c.beginPath(); c.arc(64, 64, 62, 0, 6.3); c.fill(); c.fillStyle = 'rgba(255,253,245,.95)'; c.beginPath(); c.arc(64, 64, 7, 0, 6.3); c.fill(); }   // clear centre in a white ring + a centre spot
+  else { c.fillStyle = 'rgba(255,253,245,.97)'; c.beginPath(); for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, rr = 24 + r() * 14; c.lineTo(64 + Math.cos(a) * rr, 64 + Math.sin(a) * rr); } c.fill();
+    for (let k = 0; k < 7; k++) { c.fillStyle = 'rgba(240,190,90,.55)'; c.beginPath(); c.arc(50 + r() * 28, 50 + r() * 28, 2 + r() * 4, 0, 6.3); c.fill(); } } }); return t; })(); }
+// twisted rope (3 strands) from a to b, radius r; returns a group whose strands are rebuilt by setTwist(phase)
+function egRope(a, b, r, mat, turns = 3) { const g = new THREE.Group(), strands = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.BufferGeometry(), mat); g.add(m); return m; });
+  const dir = b.clone().sub(a), len = dir.length(), ax = dir.clone().normalize(), up = Math.abs(ax.y) > .9 ? V3(1, 0, 0) : V3(0, 1, 0), s1 = V3().crossVectors(ax, up).normalize(), s2 = V3().crossVectors(ax, s1);
+  g.userData.setTwist = ph => strands.forEach((m, k) => { const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24, w = r * 1.3 * (1 - .45 * u) * (.6 + .4 * Math.sin(Math.PI * Math.min(1, u * 1.2 + .1))), an = u * turns * 6.283 * (1 + ph * .15) + k * 2.094 + ph * (1 - u);
+      pts.push(a.clone().addScaledVector(ax, u * len).addScaledVector(s1, Math.cos(an) * w).addScaledVector(s2, Math.sin(an) * w)); }
+    m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, r * .55, 6); });
+  g.userData.setTwist(0); return g; }
+// ---------- fridge
+function egFridge(p = {}) { const g = new THREE.Group(), W = .6, H = 1.75, D = .64, wall = .04, body = new THREE.MeshPhysicalMaterial({ color: col('#f4f5f3'), roughness: .28, clearcoat: .6, clearcoatRoughness: .2 });
+  const inner = new THREE.MeshStandardMaterial({ color: col('#c9d6de'), emissive: col('#dff0ff'), emissiveIntensity: 0, roughness: .5 });
+  const a = (m, x, y, z, rot) => { m.position.set(x, y, z); if (rot) m.rotation.set(...rot); g.add(m); return m; };
+  a(box(W, .06, D, std('#2c2e31', { r: .6 })), 0, .03, 0);
+  a(box(wall, H - .06, D, body), -W / 2 + wall / 2, H / 2 + .03, 0); a(box(wall, H - .06, D, body), W / 2 - wall / 2, H / 2 + .03, 0); a(box(W, wall, D, body), 0, H - wall / 2, 0); a(box(W, wall, D, body), 0, .06 + wall / 2, 0);
+  a(box(W - 2 * wall, H - .1, .02, inner), 0, H / 2 + .03, -D / 2 + .01);
+  for (const s of [-1, 1]) a(box(.004, H - .12, D - .04, inner), s * (W / 2 - wall - .002), H / 2 + .03, 0);
+  const glassM = new THREE.MeshPhysicalMaterial({ color: col('#dcefff'), roughness: .05, transparent: true, opacity: .35, depthWrite: false });
+  for (const y of [.5, .9, 1.3]) { a(box(W - 2 * wall, .006, D - .06, glassM), 0, y, -.01); a(box(W - 2 * wall, .012, .015, std('#cfd6da', { r: .3, m: .5 })), 0, y, D / 2 - .05); }
+  a(box(W - 2 * wall - .02, .18, D - .1, new THREE.MeshPhysicalMaterial({ color: col('#e8f4ff'), roughness: .1, transparent: true, opacity: .5, depthWrite: false })), 0, .19, 0);   // crisper drawer
+  for (let i = 0; i < 4; i++) a(sph(.035, std(['#3f8a2c', '#d23a20', '#f0a020', '#5b9c2f'][i], { r: .5 })), -.15 + i * .1, .14, .05);
+  // shelf items: milk bottle, jar, cheese, juice
+  a(cyl(.035, .035, .2, new THREE.MeshPhysicalMaterial({ color: col('#fbfbf6'), roughness: .2, transparent: true, opacity: .92 }), 14), -.2, .6, -.15); a(cyl(.02, .02, .03, std('#2a63c8')), -.2, .715, -.15);
+  a(cyl(.04, .04, .1, new THREE.MeshPhysicalMaterial({ color: col('#b5371f'), roughness: .1, transparent: true, opacity: .85 }), 14), .17, 1.36, -.12); a(cyl(.042, .042, .02, std('#e0b12a', { r: .3, m: .6 })), .17, 1.42, -.12);
+  a(box(.14, .06, .1, std('#f3e3b0', { r: .7 })), .15, .94, -.17); a(box(.07, .2, .07, std('#e88c1a', { r: .4 })), -.18, 1.41, -.16);
+  // egg holder on the middle shelf, front: 2 x 5 cups, brown and white eggs upright (blunt end up)
+  const hold = new THREE.Group(); hold.position.set(0, .9 + .003, .08); g.add(hold); const hm = std('#f7f8f8', { r: .35 }); hold.add(box(.32, .012, .13, hm));
+  const wM = eggMat(EGW), bM = eggMat(EGB), eggs = [];
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) { const x = (i - 2) * .06, z = (j - .5) * .062; const cup = new THREE.Mesh(new THREE.CylinderGeometry(.021, .016, .018, 16, 1, true), hm); cup.position.set(x, .015, z); hold.add(cup);
+    const e = new THREE.Mesh(eggGeo(), (i + j) % 2 ? bM : wM); e.position.set(x, .012 + EGG_L / 2, z); e.castShadow = true; hold.add(e); eggs.push(e); }
+  if (p.heroOut != null) eggs[p.heroOut].userData.hero = true;
+  const lt = new THREE.PointLight('#e8f4ff', 0, 1.6, 1.6); lt.position.set(0, 1.55, .05); g.add(lt);
+  // door
+  const door = new THREE.Group(); door.position.set(-W / 2, 0, D / 2); g.add(door);
+  const slab = box(W, H - .04, .05, body); slab.position.set(W / 2, H / 2 + .04, .025); door.add(slab);
+  const liner = box(W - .06, H - .14, .01, inner); liner.position.set(W / 2, H / 2 + .04, -.006); door.add(liner);
+  const gas = box(W - .02, H - .06, .012, std('#d9dcde', { r: .7 })); gas.position.set(W / 2, H / 2 + .04, -.002); door.add(gas);
+  for (const y of [.45, .95, 1.4]) { const bin = box(W - .1, .07, .07, new THREE.MeshPhysicalMaterial({ color: col('#eaf6ff'), roughness: .1, transparent: true, opacity: .55, depthWrite: false })); bin.position.set(W / 2, y, -.05); door.add(bin); }
+  for (let i = 0; i < 3; i++) { const b = cyl(.03, .03, .22, std(['#2f8f3a', '#f3f3ef', '#e0b02a'][i], { r: .3 }), 12); b.position.set(.15 + i * .14, .56, -.05); door.add(b); }
+  const handle = box(.025, .5, .03, std('#c9cdd0', { r: .25, m: .8 })); handle.position.set(W - .05, 1.15, .07); door.add(handle);
+  // cold mist that spills out and sinks while the door is open
+  const mist = []; for (let i = 0; i < 22; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: col('#eef7ff'), transparent: true, opacity: 0, depthWrite: false })); g.add(s); mist.push({ s, ph: hr(i, 3), x: (hr(i, 5) - .5) * .5, y0: .3 + hr(i, 7) * 1.2 }); }
+  g.userData.tick = t => { const o = sEase(kv(p.openK, t, 0)); door.rotation.y = -o * 1.85; lt.intensity = .6 * o; inner.emissiveIntensity = .2 * o;
+    mist.forEach(({ s, ph, x, y0 }) => { const f = fr01(t * .25 + ph); s.position.set(x, Math.max(.08, y0 - f * .7), D / 2 + .05 + f * .45); s.scale.setScalar(.18 + f * .35); s.material.opacity = o * .12 * Math.sin(Math.PI * f) * kv(p.mistK, t, 1); });
+    const hy = kv(p.heroLiftK, t, 0); eggs.forEach(e => { if (e.userData.hero) e.visible = hy < .5; }); };
+  return shadowed(g); }
+// ---------- hens: rooster / ghost silhouette / x-ray body with the oviduct
+const EG_TRACT = [[.09, .8, .16], [.13, .74, .08], [.16, .64, .1], [.13, .55, .02], [.07, .6, -.08], [.12, .52, -.18], [.1, .44, -.28], [.06, .47, -.38], [0, .52, -.5]];
+const EG_SEC = [[0, '#f0b4b0'], [.14, '#f3c9b8'], [.45, '#e7a3a3'], [.58, '#d8746e'], [.88, '#e59a9a'], [1, '#e59a9a']];
+function egHen(p = {}) { const g = henWalker(p), c = g.children[0].children[0], U = c.userData, S = c.scale.x;
+  if (p.rooster) { U.head.children.forEach(m => { if (m.isMesh && m.material === U.red) { m.scale.multiplyScalar(1.75); m.position.y += m.position.y > 0 ? .05 : -.03; } });
+    const sick = new THREE.MeshPhysicalMaterial({ color: col('#0f1d18'), roughness: .3, metalness: .25, clearcoat: .8, sheen: .6, sheenColor: col('#3fae7a') });
+    const tg = U.tail; for (let k = 0; k < 6; k++) { const s = (k % 2 ? 1 : -1) * (.03 + .05 * Math.floor(k / 2)), L = 1 - .18 * Math.floor(k / 2), pts = [];
+      for (let i = 0; i <= 12; i++) { const u = i / 12; pts.push(V3(s * (1 + u), .05 + u * .7 * L - u * u * .55 * L, -u * .55 * L)); }
+      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .022, 6), sick); m.scale.set(1, 1, 1); tg.add(m); }
+    const gold = std('#e39a35', { r: .7 }); for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(.12, 10, 8), gold); f.scale.set(.25, .9, .35); f.position.set((i % 3 - 1) * .13, .82 + (i % 2) * .03, -.3 - Math.floor(i / 3) * .07); f.rotation.x = .9; c.add(f); } }
+  if (p.ghost) c.traverse(m => { if (m.isMesh) { m.material = new THREE.MeshBasicMaterial({ color: col('#262a30'), transparent: true, opacity: p.ghostOp ?? .42, depthWrite: false }); m.castShadow = false; } });
+  if (!p.xrayK) return g;
+  const mats = []; c.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); mats.push(m.material); } }); const mc0 = mats.map(m => m.color.clone()), XC = col('#d6e6ff'), XE = col('#1c3050');
+  const tr = new THREE.Group(); tr.position.set(0, -.07, .03); tr.scale.setScalar(.88); c.add(tr); const curve = new THREE.CatmullRomCurve3(EG_TRACT.map(q => V3(...q)));
+  const tg = new THREE.TubeGeometry(curve, 96, .05, 12), cols = [], cA = new THREE.Color(), cB = new THREE.Color(), seg = 97, rad = 13;
+  for (let i = 0; i < tg.attributes.position.count; i++) { const u = Math.floor(i / rad) / (seg - 1); let k = 0; while (k < EG_SEC.length - 2 && u > EG_SEC[k + 1][0]) k++;
+    cA.set(EG_SEC[k][1]).lerp(cB.set(EG_SEC[k + 1][1]), clamp((u - EG_SEC[k][0]) / (EG_SEC[k + 1][0] - EG_SEC[k][0]))); cols.push(cA.r, cA.g, cA.b); }
+  tg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const tm = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .3, transparent: true, opacity: 0, depthWrite: false, emissive: col('#5a1010'), emissiveIntensity: .25, side: THREE.DoubleSide }), tube = new THREE.Mesh(tg, tm); tube.renderOrder = 6; tr.add(tube);
+  const funnel = new THREE.Mesh(new THREE.CylinderGeometry(.09, .03, .08, 16, 1, true), tm); funnel.position.set(.09, .82, .17); funnel.rotation.x = -.6; funnel.renderOrder = 6; tr.add(funnel);
+  const ov = new THREE.Group(); ov.position.set(.06, .86, .2); tr.add(ov); const ovM = []; const r = rng(731);
+  for (let i = 0; i < 16; i++) { const rr = .015 + (i / 16) ** 2 * .05, m = new THREE.MeshPhysicalMaterial({ color: col('#ffd34d').lerp(col('#f08a12'), i / 16), roughness: .3, transparent: true, opacity: 0, emissive: col('#8a4a00'), emissiveIntensity: .25 });
+    const s = new THREE.Mesh(new THREE.SphereGeometry(rr, 14, 10), m); s.position.set((r() - .5) * .1, (r() - .5) * .08, (r() - .5) * .1); s.renderOrder = 7; ov.add(s); ovM.push(m); }
+  // the travelling egg (chicken units = metres / S)
+  const eg = new THREE.Group(); tr.add(eg); const k1 = 1 / S;
+  const yolk = new THREE.Mesh(new THREE.SphereGeometry(.0155 * k1, 20, 16), egYolkMat()); yolk.material.transparent = true; yolk.renderOrder = 8; eg.add(yolk);
+  const alb = new THREE.Mesh(eggGeo(), egWhiteMat(.0)); alb.scale.setScalar(k1 * .97); alb.renderOrder = 9; eg.add(alb);
+  const memb = new THREE.Mesh(eggGeo(), new THREE.MeshPhysicalMaterial({ color: col('#fbf8ef'), roughness: .5, transparent: true, opacity: 0, depthWrite: false })); memb.scale.setScalar(k1 * .985); memb.renderOrder = 10; eg.add(memb);
+  const shM = eggMat(p.eggColor || EGB); shM.transparent = true; const shell = new THREE.Mesh(eggGeo(), shM); shell.scale.setScalar(k1); shell.renderOrder = 11; eg.add(shell);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTex(), color: col('#fff0c0'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); glow.scale.setScalar(.35); eg.add(glow);
+  tr.traverse(o => { if (o.material) { o.material.depthTest = false; } }); glow.material.depthTest = false;
+  const q = new THREE.Quaternion(), Y = V3(0, 1, 0), base = g.userData.tick;
+  g.userData.tick = t => { base && base(t); const x = clamp(kv(p.xrayK, t, 0)), u = clamp(kv(p.eggK, t, 0));
+    mats.forEach((m, i) => { m.transparent = x > 0; m.opacity = 1 - .42 * x; m.depthWrite = true; m.color.copy(mc0[i]).lerp(XC, .5 * x); if (m.emissive) { m.emissive.copy(XE); m.emissiveIntensity = .6 * x; } });
+    tr.visible = x > .02; tm.opacity = .5 * x; ovM.forEach(m => m.opacity = .95 * x);
+    const P = curve.getPointAt(clamp(u, .001, .999)), T = curve.getTangentAt(clamp(u, .001, .999)); eg.position.copy(P); q.setFromUnitVectors(Y, T.negate()); eg.quaternion.copy(q);
+    eg.visible = x > .02 && u > .001 && u < .995; const wh = sEase((u - .12) / .32), mb = sEase((u - .45) / .12), sh = sEase((u - .58) / .3), hard = sEase((u - .78) / .17);
+    alb.material.opacity = .45 * wh * x; alb.scale.setScalar(k1 * (.45 + .52 * wh)); memb.material.opacity = .5 * mb * (1 - sh) * x; memb.scale.setScalar(k1 * (.45 + .54 * wh));
+    shM.opacity = sh * x * (.35 + .65 * hard); shM.roughness = lerp(.2, .62, hard); shM.color.set(p.eggColor || EGB).lerp(cA.set('#f6efe6'), (1 - hard) * .7);
+    const jig = (1 - hard) * sh * .06 * Math.sin(t * 9); shell.scale.set(k1 * (1 + jig), k1 * (1 - jig), k1 * (1 + jig));
+    glow.material.opacity = .35 * x * (u > .001 && u < .995 ? 1 : 0); };
+  return g; }
+// ---------- egg cut in half (real size), cut face toward +z, long axis along x
+function egInside(p = {}) { const g = new THREE.Group(), egg = new THREE.Group(); g.add(egg); const k = p.scale || 1; egg.scale.setScalar(k);
+  const lay = new THREE.Group(); lay.rotation.z = Math.PI / 2; egg.add(lay);    // lathe axis y -> x (blunt end to -x)
+  const shell = new THREE.Mesh(egHalfLathe(1), eggMat(p.color || EGW)); shell.material.side = THREE.DoubleSide; lay.add(shell);
+  const memIn = new THREE.Mesh(egHalfLathe(.955), std('#f7f4ec', { r: .7 })); memIn.material.side = THREE.BackSide; lay.add(memIn);
+  const ring = (sOut, sIn, m, z) => { const sh = new THREE.Shape(egOutline(sOut)); sh.holes.push(new THREE.Path(egOutline(sIn).reverse())); const me = new THREE.Mesh(new THREE.ShapeGeometry(sh), m); me.position.z = z; lay.add(me); return me; };
+  ring(1, .955, std('#efe6d6', { r: .8 }), .0004);            // shell cut rim (calcite, ~0.35 mm scaled up a little to read)
+  ring(.955, .94, std('#ffffff', { r: .6 }), .0006);          // shell membranes
+  // air cell at the blunt end (+y in lathe frame): a gap between the membranes
+  const ac = new THREE.Shape(); ac.absellipse(0, EGG_L / 2 * .86, EGG_W * .3, EGG_L * .06, 0, Math.PI * 2); const air = new THREE.Mesh(new THREE.ShapeGeometry(ac), new THREE.MeshPhysicalMaterial({ color: col('#e9edf0'), roughness: .2, transparent: true, opacity: .8 })); air.position.z = .0008; lay.add(air);
+  const thin = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(egOutline(.94))), egWhiteMat(.32, '#f4f1dc')); thin.position.z = .0002; lay.add(thin);
+  const thickSh = new THREE.Shape(); thickSh.absellipse(0, -EGG_L * .02, EGG_W * .36, EGG_L * .36, 0, Math.PI * 2); const thick = new THREE.Mesh(new THREE.ShapeGeometry(thickSh), egWhiteMat(.42, '#efe9c0')); thick.position.z = .001; lay.add(thick);
+  const back = new THREE.Mesh(egHalfLathe(.93), egWhiteMat(.18, '#f3edcc')); lay.add(back);
+  // yolk (3.1 cm), germinal disc on top, latebra hint; stays upright while the egg rocks
+  const yk = new THREE.Group(); egg.add(yk); const yolk = new THREE.Mesh(new THREE.SphereGeometry(.0155, 32, 24), egYolkMat()); yk.add(yolk);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(.0022, 24), new THREE.MeshBasicMaterial({ map: egDiscTex(p.kind || 'plain'), transparent: true, depthWrite: false })); disc.position.y = .01555; disc.rotation.x = -Math.PI / 2; yk.add(disc);
+  // chalazae: from the yolk's two poles toward the egg ends (twisted in opposite senses)
+  const chM = new THREE.MeshPhysicalMaterial({ color: col('#fbfaf2'), roughness: .25, clearcoat: 1, emissive: col('#ffffff'), emissiveIntensity: .12 });
+  const ropeL = egRope(V3(-.0145, 0, .0015), V3(-.0245, .0005, .0015), .0021, chM, 2.5), ropeR = egRope(V3(.0145, 0, .0015), V3(.025, -.0005, .0015), .0021, chM, -2.5); egg.add(ropeL, ropeR);
+  const halo = (a, b) => { const sh = new THREE.Mesh(new THREE.CylinderGeometry(.0042, .003, Math.abs(b - a), 12, 1, true), egWhiteMat(.3, '#ffffff')); sh.rotation.z = Math.PI / 2; sh.position.x = (a + b) / 2; egg.add(sh); };
+  halo(-.0145, -.0245); halo(.0145, .025);
+  let last = 1e9; g.userData.tick = t => { const a = kv(p.rockK, t, 0) + Math.sin(t * 1.1) * .03; egg.rotation.z = a; yk.rotation.z = -a; yk.position.set(0, Math.sin(t * 2) * .0002, 0);
+    const ph = a * 2.2; if (Math.abs(ph - last) > .01) { ropeL.userData.setTwist(ph); ropeR.userData.setTwist(-ph); last = ph; } egg.rotation.y = kv(p.turnK, t, 0); };
+  return g; }
+// ---------- yolk with its germinal disc on a glass dish (macro)
+function egDisc(p = {}) { const g = new THREE.Group(); const dish = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.045, 0], [.052, .006], [.055, .012], [.053, .012], [.048, .005], [0, .003]].map(([x, y]) => V2(x, y)), 40),
+    new THREE.MeshPhysicalMaterial({ color: col('#eef6f6'), roughness: .03, transparent: true, opacity: .35, depthWrite: false, clearcoat: 1 })); g.add(dish);
+  const pool = new THREE.Mesh(new THREE.SphereGeometry(.04, 32, 12, 0, 6.283, 0, Math.PI / 2), egWhiteMat(.38, '#f2eccb')); pool.scale.y = .12; pool.position.y = .003; g.add(pool);
+  const thick = new THREE.Mesh(new THREE.SphereGeometry(.026, 32, 12, 0, 6.283, 0, Math.PI / 2), egWhiteMat(.42, '#ece4b5')); thick.scale.y = .3; thick.position.y = .003; g.add(thick);
+  const yolk = new THREE.Mesh(new THREE.SphereGeometry(.016, 40, 24, 0, 6.283, 0, Math.PI * .62), egYolkMat()); yolk.scale.y = .78; yolk.position.y = .0035; g.add(yolk);
+  const dm = new THREE.MeshBasicMaterial({ map: egDiscTex(p.kind || 'fert'), transparent: true, depthWrite: false }), disc = new THREE.Mesh(new THREE.CircleGeometry(p.kind === 'fert' ? .006 : .0036, 32), dm);
+  disc.rotation.x = -Math.PI / 2; disc.position.y = .0035 + .016 * .78 + .0002; disc.renderOrder = 9; g.add(disc);
+  g.userData.tick = t => { const s = 1 + .012 * Math.sin(t * 1.7 + (p.kind === 'fert' ? 0 : 1)); yolk.scale.set(s, .78 / s, s); disc.position.y = .0035 + .016 * .78 / s + .0002; dm.opacity = clamp(kv(p.showK, t, 1)); };
+  return g; }
+// ---------- candled egg with the embryo sequence and the hatch
+function egChick(p = {}) { const g = new THREE.Group(), wet = new THREE.MeshPhysicalMaterial({ color: col('#e9c35a'), roughness: .5, clearcoat: 0, sheen: 1, sheenColor: col('#fff2b0') });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.021, 20, 16), wet); body.scale.set(1, .95, 1.15); body.position.y = .024; g.add(body);
+  const head = new THREE.Group(); head.position.set(0, .05, .016); g.add(head); const hd = new THREE.Mesh(new THREE.SphereGeometry(.0135, 18, 14), wet); head.add(hd);
+  const bk = new THREE.Mesh(new THREE.ConeGeometry(.0035, .009, 8), std('#e8a24a', { r: .5 })); bk.rotation.x = Math.PI / 2; bk.position.set(0, -.002, .0145); head.add(bk);
+  for (const s of [-1, 1]) { const e = sph(.0028, std('#070707', { r: .1 })); e.position.set(s * .0085, .003, .009); head.add(e);
+    const w = new THREE.Mesh(new THREE.SphereGeometry(.011, 12, 10), wet); w.scale.set(.35, .8, 1.1); w.position.set(s * .019, .027, -.002); g.add(w);
+    const lg = cyl(.0018, .0016, .016, std('#e7a64c', { r: .5 }), 6); lg.position.set(s * .007, .006, .002); g.add(lg); }
+  g.userData.set = f => { wet.color.set('#b38f3a').lerp(_cfA.set('#f6d968'), f); wet.roughness = lerp(.18, 1, f); wet.clearcoat = 1 - f; body.scale.set(1 + .12 * f, .95 + .1 * f, 1.15 + .08 * f); hd.scale.setScalar(.92 + .14 * f); };
+  g.userData.head = head; return g; }
+function egVeinTex() { return SPR.egVein ||= canvasT(512, 256, (c, w, h) => { c.clearRect(0, 0, w, h); const r = rng(741);
+  const br = (x, y, a, l, wd, d) => { if (d > 6 || wd < .4) return; const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; c.strokeStyle = `rgba(${150 + d * 10},${20 + d * 6},${20 + d * 4},${.95 - d * .08})`; c.lineWidth = wd;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + x2) / 2 + (r() - .5) * l * .4, (y + y2) / 2 + (r() - .5) * l * .4, x2, y2); c.stroke(); br(x2, y2, a + (r() - .5) * 1.1, l * .78, wd * .72, d + 1); if (r() > .25) br(x2, y2, a + (r() > .5 ? 1 : -1) * (.5 + r() * .5), l * .66, wd * .6, d + 1); };
+  for (let k = 0; k < 9; k++) br(w / 2, 34, .35 + k / 9 * 2.4 + (r() - .5) * .2, 46, 7, 0); c.strokeStyle = 'rgba(170,25,25,.8)'; c.lineWidth = 3; c.beginPath(); c.ellipse(w / 2, 40, 180, 120, 0, .1, 3.0); c.stroke(); }); }
+function egEmbryo(p = {}) { const g = new THREE.Group(), egg = new THREE.Group(); g.add(egg); const L = EGG_L, Wd = EGG_W;
+  const shM = eggMat(p.color || EGW); shM.transparent = true; shM.depthWrite = false; shM.side = THREE.DoubleSide;
+  const lpart = (u0, u1, sx = 1) => { const pts = []; for (let i = 0; i <= 22; i++) { const u = u0 + (u1 - u0) * i / 22, rr = Wd / 2 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 + .1 * u) / 1.02; pts.push(V2(Math.max(1e-4, rr * sx), u * L / 2)); } return new THREE.LatheGeometry(pts, 36); };
+  const shell = new THREE.Mesh(lpart(-1, .55), shM); shell.position.y = L / 2; shell.renderOrder = 12; egg.add(shell);
+  const capM = shM.clone(); const cap = new THREE.Mesh(lpart(.55, 1, 1.002), capM); cap.geometry.translate(0, -L / 2 * .55, 0); cap.renderOrder = 12; egg.add(cap);
+  const crackM = new THREE.LineBasicMaterial({ color: col('#4a3a2a'), transparent: true, opacity: 0 }), cpts = [];
+  for (let i = 0; i <= 40; i++) { const a = i / 40 * 6.283, u = .55 + Math.sin(a * 7) * .03 * (i % 2 ? 1 : -1), rr = Wd / 2 * Math.sqrt(1 - u * u) * (1 + .1 * u) / 1.02 * 1.01; cpts.push(V3(Math.cos(a) * rr, L / 2 + u * L / 2, Math.sin(a) * rr)); }
+  const crack = new THREE.Line(new THREE.BufferGeometry().setFromPoints(cpts), crackM); egg.add(crack);
+  const pip = new THREE.Mesh(new THREE.CircleGeometry(.004, 7), std('#3a2a1a')); pip.position.set(0, L * .86, Wd * .37); pip.rotation.x = -.5; egg.add(pip);
+  const inner = new THREE.Group(); inner.position.y = L * .45; egg.add(inner);
+  const yolk = new THREE.Mesh(new THREE.SphereGeometry(.0155, 28, 20), egYolkMat()); inner.add(yolk);
+  const vm = new THREE.MeshBasicMaterial({ map: egVeinTex(), transparent: true, opacity: 0, depthWrite: false }), veins = new THREE.Mesh(new THREE.SphereGeometry(.0158, 32, 20, 0, 6.283, 0, Math.PI * .7), vm); veins.rotation.x = -.5; inner.add(veins);
+  const heart = sph(.0016, new THREE.MeshBasicMaterial({ color: col('#c01818') })); heart.position.set(0, .0118, .0105); inner.add(heart);
+  const emb = new THREE.Group(); emb.position.set(0, .0125, .0095); emb.rotation.x = -.7; inner.add(emb); const embM = new THREE.MeshPhysicalMaterial({ color: col('#e9a99a'), roughness: .35, transparent: true, opacity: .9, sheen: .5 });
+  { const pts = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * 4.2; pts.push(V3(Math.cos(a) * .006, Math.sin(a) * .006, 0)); } const b = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .0028, 8), embM); emb.add(b);
+    const hd = sph(.0045, embM); hd.position.set(.006, 0, 0); emb.add(hd); const eye = sph(.0022, std('#0a0a0a', { r: .2 })); eye.position.set(.0072, .0012, .0025); emb.add(eye); }
+  const chick = egChick(); egg.add(chick);
+  const glow = new THREE.PointLight('#ffb060', 0, .2, 2); glow.position.set(0, L * .4, 0); egg.add(glow);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTex(), color: col('#ffb060'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.y = L * .5; halo.scale.setScalar(.12); egg.add(halo);
+  const frost = []; for (let i = 0; i < 140; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTex(), color: col('#e6f6ff'), transparent: true, opacity: 0, depthWrite: false })); const u = hr(i, 11) * 2 - 1, a = hr(i, 13) * 6.283, rr = Wd / 2 * Math.sqrt(1 - u * u) * 1.03;
+    s.position.set(Math.cos(a) * rr, L / 2 + u * L / 2 * 1.01, Math.sin(a) * rr); s.scale.setScalar(.004 + hr(i, 17) * .006); egg.add(s); frost.push(s); }
+  const cold = []; for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: col('#dff1ff'), transparent: true, opacity: 0, depthWrite: false })); egg.add(s); cold.push({ s, ph: hr(i, 21), x: (hr(i, 23) - .5) * .08 }); }
+  const cBlue = new THREE.Color('#9fd0ff'), rimeM = new THREE.MeshPhysicalMaterial({ color: col('#e8f6ff'), roughness: .9, transparent: true, opacity: 0, depthWrite: false, map: cabFrostTex() }), rime = new THREE.Mesh(eggGeo(), rimeM); rime.scale.setScalar(1.02); rime.position.y = L / 2; rime.renderOrder = 13; egg.add(rime);
+  g.userData.tick = t => { const ves = clamp(kv(p.vesK, t, 0)), em = clamp(kv(p.embK, t, 0)), ck = clamp(kv(p.chickK, t, 0)), ht = clamp(kv(p.hatchK, t, 0)), fl = clamp(kv(p.fluffK, t, 0)), gl = clamp(kv(p.glowK, t, 0)), so = kv(p.shellK, t, .25), fr = clamp(kv(p.frostK, t, 0));
+    shM.opacity = so; shM.color.set(p.color || EGW).lerp(cBlue, fr * .85); yolk.material.color.setScalar(1).lerp(cBlue, fr * .5); capM.opacity = so; capM.color.copy(shM.color);
+    vm.opacity = ves * (1 - ck * .8) * (1 - fr * .75); heart.visible = ves > .2 && ck < .5; heart.scale.setScalar(fr > .5 ? .7 : 1 + .45 * Math.max(0, Math.sin(t * 15))); heart.material.color.set(fr > .5 ? '#6a4a55' : '#c01818');
+    emb.visible = em > .02 && ck < .6; emb.scale.setScalar(.4 + 1.1 * em); yolk.scale.setScalar(1 - .45 * ck);
+    const out = sEase((ht - .5) / .5); chick.visible = ck > .02; chick.scale.setScalar(lerp(.35, .78, sEase(ck)) * lerp(1, 1.28, out));
+    chick.position.set(lerp(0, .045, out), lerp(L * .18, 0, out), 0); chick.rotation.set(lerp(-.9, 0, out), lerp(.3, -.4, out), lerp(.6, 0, out)); chick.userData.set(fl); chick.userData.head.rotation.x = lerp(.9, -.15, sEase(ht * 1.5)) + Math.sin(t * 3) * .05 * out;
+    crackM.opacity = clamp((ht - .15) * 4) * (ht < .62 ? 1 : 0); pip.visible = ht > .2 && ht < .62;
+    const off = sEase((ht - .45) / .25); cap.position.set(-off * .035, L / 2 + L / 2 * .55 - off * .028 + Math.sin(Math.PI * off) * .02, off * .01); cap.rotation.z = off * 2.0;
+    glow.intensity = .25 * gl; halo.material.opacity = .18 * gl;
+    frost.forEach((s, i) => { s.material.opacity = fr * (.5 + .5 * hr(i, 31)); }); rimeM.opacity = .6 * fr; cold.forEach(({ s, ph, x }) => { const f = fr01(t * .3 + ph); s.position.set(x, L * .2 - f * .03, .02 + f * .03); s.scale.setScalar(.02 + f * .04); s.material.opacity = fr * .2 * Math.sin(Math.PI * f); });
+    egg.rotation.y = (p.spin || 0) * t; };
+  return g; }
+// straw nest with a clutch of eggs and a warm glow
+function egClutch(p = {}) { const g = new THREE.Group(), n = p.n || 5; const ring = new THREE.Mesh(new THREE.TorusGeometry(.13, .045, 10, 28), new THREE.MeshStandardMaterial({ map: strawTex(), roughness: 1 })); ring.rotation.x = Math.PI / 2; ring.scale.z = .7; ring.position.y = .03; g.add(ring);
+  const bed = new THREE.Mesh(new THREE.CircleGeometry(.14, 24), new THREE.MeshStandardMaterial({ map: strawTex(), roughness: 1 })); bed.rotation.x = -Math.PI / 2; bed.position.y = .006; g.add(bed);
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .3, rr = i ? .055 : 0, e = new THREE.Mesh(eggGeo(), eggMat(i % 2 ? EGB : '#d9a878')); e.position.set(Math.cos(a) * rr, EGG_W / 2 + .004, Math.sin(a) * rr); e.rotation.set(0, a, Math.PI / 2); e.castShadow = true; g.add(e); }
+  const lt = new THREE.PointLight('#ff9a48', 0, .9, 2); lt.position.y = .12; g.add(lt);
+  const halos = [0, 1].map(i => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTex(), color: col(i ? '#ffcf7a' : '#ff8a3a'), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.y = .06; s.scale.setScalar(i ? .25 : .55); g.add(s); return s; });
+  g.userData.tick = t => { const w = clamp(kv(p.warmK, t, 0)), pu = 1 + .08 * Math.sin(t * 2.2); lt.intensity = .7 * w * pu; halos[0].material.opacity = .16 * w * pu; halos[1].material.opacity = .22 * w * pu; };
+  return shadowed(g); }
+// pulp trays stacking up
+function egStack(p = {}) { const g = new THREE.Group(), N = p.n || 12, H = .058, trays = []; for (let i = 0; i < N; i++) { const tr = eggTray({ n: 5, eggsK: [[0, 25]] }); tr.userData.tick(0); g.add(tr); trays.push(tr); tr.rotation.y = (hr(i, 3) - .5) * .06; }
+  g.userData.tick = t => { const cnt = stepKey(p.stackK, t, 0); trays.forEach((tr, i) => { let ta = -1; for (const [tk, v] of p.stackK || []) { if (tk > t) break; if (v > i && ta < 0) ta = tk; if (v <= i) ta = -1; }
+    tr.visible = i < cnt; const u = ta >= 0 ? clamp((t - ta) / .35) : 1, fall = u < .6 ? 1 - (u / .6) ** 2 : 0, sq = u >= .6 ? 1 - .1 * Math.sin((u - .6) / .4 * Math.PI) : 1;
+    tr.position.y = i * H + fall * .25; tr.scale.set(1, sq, 1); }); };
+  return g; }
+// moon on the night half of the day clock
+function egMoon(p = {}) { const g = new THREE.Group(), Z = p.z ?? -40, disc = new THREE.Mesh(new THREE.CircleGeometry(p.r || .8, 40), new THREE.MeshBasicMaterial({ color: col('#eef2ff').multiplyScalar(1.6), fog: false, toneMapped: false, transparent: true })); g.add(disc);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTex(), color: col('#cfdcff'), transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); halo.scale.setScalar((p.r || .8) * 5); g.add(halo);
+  g.userData.tick = t => { const d = fr01(kv(p.dayK, t, .5) + .5), u = (d - .25) / .5, vis = clamp(Math.min(u + .03, 1.03 - u) * 12); const P = V3(-(p.span || 12) * Math.cos(Math.PI * clamp(u)), .5 + (p.peak || 12) * Math.sin(Math.PI * clamp(u)), Z);
+    disc.position.copy(P); halo.position.copy(P); disc.lookAt(0, P.y, 0); disc.visible = vis > .01; disc.material.opacity = vis; halo.material.opacity = .5 * vis; };
+  return g; }
+// glass bowl + cracked egg
+function egBowl(p = {}) { const g = new THREE.Group(); const prof = [[0, 0], [.04, 0], [.06, .005], [.078, .03], [.085, .06], [.082, .06], [.075, .032], [.057, .009], [.038, .004], [0, .004]].map(([x, y]) => V2(x, y));
+  const bowl = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), new THREE.MeshPhysicalMaterial({ color: col('#f2f8f8'), roughness: .02, transparent: true, opacity: .1, depthWrite: false, clearcoat: 1, side: THREE.DoubleSide })); bowl.renderOrder = 8; g.add(bowl);
+  const cont = new THREE.Group(); g.add(cont);
+  const thin = new THREE.Mesh(new THREE.SphereGeometry(.05, 32, 10, 0, 6.283, 0, Math.PI / 2), egWhiteMat(.35, '#f3edd0')); thin.scale.y = .14; cont.add(thin);
+  const thick = new THREE.Mesh(new THREE.SphereGeometry(.03, 32, 10, 0, 6.283, 0, Math.PI / 2), egWhiteMat(.45, '#ece4b8')); thick.scale.y = .38; cont.add(thick);
+  const yolk = new THREE.Mesh(new THREE.SphereGeometry(.0155, 32, 20), egYolkMat()); yolk.scale.y = .8; cont.add(yolk);
+  const chM = new THREE.MeshPhysicalMaterial({ color: col('#ffffff'), roughness: .3, clearcoat: 1, emissive: col('#ffffff'), emissiveIntensity: .18, transparent: true, opacity: .95 });
+  const ropes = [egRope(V3(-.0145, .006, 0), V3(-.03, .004, .006), .0014, chM, 2.2), egRope(V3(.0145, .006, 0), V3(.029, .004, -.007), .0014, chM, -2.2)]; ropes.forEach(r => cont.add(r));
+  const halves = [0, 1].map(i => { const m = new THREE.Mesh(egHalfLathe(1, 0, 6.283, 28), eggMat(p.color || EGB)); m.material.side = THREE.DoubleSide; const h = new THREE.Group(); h.add(m); g.add(h);
+    const pts = []; for (let k = 0; k <= 14; k++) { const u = (i ? -1 : 0) + k / 14, rr = EGG_W / 2 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 + .1 * u) / 1.02; pts.push(V2(Math.max(1e-4, rr), u * EGG_L / 2)); }
+    m.geometry.dispose(); m.geometry = new THREE.LatheGeometry(i ? pts : pts, 28); return h; });
+  const base = V3(0, .006, 0);
+  g.userData.tick = t => { const c = clamp(kv(p.crackK, t, 1)); const part = sEase(c / .3), drop = sEase((c - .2) / .35), land = sEase((c - .35) / .45);
+    halves.forEach((h, i) => { const s = i ? 1 : -1; const air = V3(s * (.01 + part * .03), .16, 0), rest = V3(s * (.13 + i * .02), EGG_W / 2 * .6, .05 + i * .03);
+      h.position.copy(air.lerp(rest, land)); h.rotation.set(0, 0, s * (-1.57 + part * 1.0) + land * s * (1.2)); h.rotation.x = land * .3; });
+    cont.position.set(0, lerp(.15, .006, drop) + Math.sin(Math.PI * clamp((c - .55) / .2)) * .004, 0); const sp = lerp(.3, 1, sEase((c - .45) / .4)); thin.scale.set(sp, .14, sp); thick.scale.set(.6 + .4 * sp, .38, .6 + .4 * sp);
+    yolk.position.y = .006 + .012 * sp; ropes.forEach(r => { r.position.y = .006 * sp; r.visible = c > .5; r.scale.setScalar(sp); }); cont.visible = c > .18;
+    yolk.scale.set(1 + .02 * Math.sin(t * 2), .8 - .02 * Math.sin(t * 2), 1 + .02 * Math.sin(t * 2)); };
+  return g; }
+// two fried eggs, same pan, same cook
+function egFriedTex() { return SPR.egFried ||= canvasT(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); const r = rng(751); c.fillStyle = 'rgba(255,255,255,1)'; c.beginPath();
+  for (let k = 0; k < 28; k++) { const a = k / 28 * 6.283, rr = 96 + r() * 24 + Math.sin(a * 3) * 8; c.lineTo(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr); } c.closePath(); c.fill(); }); }
+function egEdgeTex() { return SPR.egEdge ||= canvasT(256, 256, (c, w, h) => { c.clearRect(0, 0, w, h); const r = rng(753); for (let i = 0; i < 900; i++) { const a = r() * 6.283, rr = 92 + r() * 30;
+  c.fillStyle = `rgba(${150 + r() * 60 | 0},${90 + r() * 40 | 0},${30 + r() * 20 | 0},${.25 + r() * .5})`; c.beginPath(); c.arc(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr, 1 + r() * 4, 0, 6.3); c.fill(); } }); }
+function egFried(p = {}) { const g = new THREE.Group(), cook = [];
+  if (p.pan) { const MT = new THREE.MeshPhysicalMaterial({ color: col('#26272a'), roughness: .35, metalness: .7, clearcoat: .4 }), pts = [[0, -.012], [.17, -.012], [.2, 0], [.215, .045], [.205, .048], [.19, .004], [0, -.004]].map(([x, y]) => V2(x, y));
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 48), MT)); const hd = cyl(.013, .011, .26, std('#141414', { r: .7 }), 10); hd.rotation.z = Math.PI / 2 - .15; hd.position.set(-.33, .03, 0); g.add(hd);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .012, 8, 28), std('#3a3c3f', { r: .5, m: .6 })); ring.rotation.x = Math.PI / 2; ring.position.y = -.03; g.add(ring);
+    const base = cyl(.16, .17, .03, std('#c5c9cc', { r: .3, m: .8 }), 32); base.position.y = -.06; g.add(base);
+    for (let k = 0; k < 16; k++) { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintTex(), color: col('#4f8cff'), transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending })); const a = k / 16 * 6.283; f.position.set(Math.cos(a) * .1, -.02, Math.sin(a) * .1); f.scale.setScalar(.03); g.add(f); } }
+  for (const x of p.xs || [-.065, .065]) { const e = new THREE.Group(); e.position.x = x; g.add(e);
+    const wm = new THREE.MeshPhysicalMaterial({ color: col('#ffffff'), alphaMap: egFriedTex(), transparent: true, roughness: .35, clearcoat: .6 }), wh = new THREE.Mesh(new THREE.CircleGeometry(.06, 40), wm); wh.rotation.x = -Math.PI / 2; wh.position.y = .002; e.add(wh);
+    const em = new THREE.MeshBasicMaterial({ map: egEdgeTex(), transparent: true, opacity: 0, depthWrite: false }), ed = new THREE.Mesh(new THREE.CircleGeometry(.06, 40), em); ed.rotation.x = -Math.PI / 2; ed.position.y = .0028; e.add(ed);
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(.028, 24, 8, 0, 6.283, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: col('#ffffff'), roughness: .3, transparent: true, opacity: .9, clearcoat: .7 })); puff.scale.y = .16; e.add(puff);
+    const yolk = new THREE.Mesh(new THREE.SphereGeometry(.0155, 28, 16, 0, 6.283, 0, Math.PI / 2), egYolkMat()); yolk.scale.y = .72; yolk.position.y = .003; e.add(yolk);
+    const bub = []; for (let i = 0; i < 12; i++) { const b = sph(.0018 + hr(i, x * 9) * .002, new THREE.MeshPhysicalMaterial({ color: col('#ffffff'), roughness: .05, transparent: true, opacity: 0, clearcoat: 1 })); const a = hr(i, 3 + x) * 6.283, rr = .032 + hr(i, 5) * .022; b.position.set(Math.cos(a) * rr, .004, Math.sin(a) * rr); e.add(b); bub.push(b); }
+    cook.push({ wm, em, puff, bub }); }
+  const steam = []; for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: col('#f4f4f4'), transparent: true, opacity: 0, depthWrite: false })); g.add(s); steam.push({ s, ph: hr(i, 41), x: (hr(i, 43) - .5) * .2 }); }
+  g.userData.tick = t => { const k = clamp(kv(p.cookK, t, 1)); cook.forEach(({ wm, em, puff, bub }) => { wm.opacity = .35 + .65 * k; wm.color.set('#e9ecd8').lerp(_cfA.set('#ffffff'), k); wm.transmission = 0; em.opacity = .9 * sEase((k - .5) / .5); puff.material.opacity = .4 + .55 * k;
+      bub.forEach((b, i) => { const f = fr01(t * 1.6 + i * .37); b.material.opacity = k > .1 ? .7 * Math.sin(Math.PI * f) : 0; b.scale.setScalar(.5 + f); }); });
+    steam.forEach(({ s, ph, x }) => { const f = fr01(t * .35 + ph); s.position.set(x + Math.sin(t + ph * 6) * .01, .02 + f * .25, (ph - .5) * .1); s.scale.setScalar(.05 + f * .12); s.material.opacity = .14 * k * Math.sin(Math.PI * f); }); };
+  return g; }
+// layer shed: 2-tier cage row, brown hens, trough, egg collection belt
+function egGridTex() { return SPR.egGrid ||= (() => { const t = canvasT(64, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(205,210,212,1)'; c.lineWidth = 3; c.strokeRect(0, 0, w, h); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })(); }
+function egLayers(p = {}) { const g = new THREE.Group(), Lx = p.len || 6, nC = p.cages || 6, cw = Lx / nC, TY = [.45, 1.05], CH = .48, CD = .5, metal = std('#a9b0b4', { r: .35, m: .7 });
+  const floor = box(Lx + 3, .04, 6, std('#8d8a82', { r: .95 })); floor.position.set(0, .02, -1.2); g.add(floor);
+  for (const x of [-Lx / 2 - 1.2, 0, Lx / 2 + 1.2]) for (const z of [1.2, -3.6]) { const po = box(.1, 3, .1, metal); po.position.set(x, 1.5, z); g.add(po); }
+  const roof = box(Lx + 3.2, .05, 5.6, std('#b7bcbd', { r: .45, m: .6 })); roof.position.set(0, 3.0, -1.2); roof.rotation.x = .05; g.add(roof);
+  const gt = egGridTex().clone(); gt.needsUpdate = true; gt.repeat.set(Lx / .05, CH / .05); const gridM = new THREE.MeshStandardMaterial({ color: col('#d4d8da'), alphaMap: gt, transparent: true, alphaTest: .4, side: THREE.DoubleSide, metalness: .5, roughness: .4 });
+  const belts = [], hens = [], eggsOnBelt = [];
+  for (const ty of TY) { for (const z of [CD, 0]) { const fr = new THREE.Mesh(new THREE.PlaneGeometry(Lx, CH), gridM); fr.position.set(0, ty + CH / 2, z); g.add(fr); }
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(Lx, CD), gridM); top.rotation.x = -Math.PI / 2; top.position.set(0, ty + CH, CD / 2); g.add(top);
+    const fl = box(Lx, .01, CD + .12, std('#c4c9cb', { r: .5, m: .5 })); fl.position.set(0, ty, CD / 2 + .06); fl.rotation.x = .12; g.add(fl);
+    for (let i = 0; i <= nC; i++) { const d = new THREE.Mesh(new THREE.PlaneGeometry(CD, CH), gridM); d.rotation.y = Math.PI / 2; d.position.set(-Lx / 2 + i * cw, ty + CH / 2, CD / 2); g.add(d); }
+    const trough = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, Lx, 10, 1, true, 0, Math.PI), std('#9aa2a6', { r: .4, m: .6 })); trough.rotation.z = Math.PI / 2; trough.rotation.x = Math.PI; trough.position.set(0, ty + .2, CD + .1);
+    trough.material.side = THREE.DoubleSide; g.add(trough); const feed = box(Lx, .02, .1, std('#c8a466', { r: 1 })); feed.position.set(0, ty + .16, CD + .1); g.add(feed);
+    const bm = new THREE.MeshStandardMaterial({ map: pulpTex().clone(), color: col('#efe9d8'), roughness: .9 }); bm.map.needsUpdate = true; bm.map.repeat.set(Lx * 4, 1); const belt = box(Lx + 2, .008, .1, bm); belt.position.set(1, ty + .01, CD + .12); g.add(belt); belts.push(bm.map);
+    for (let i = 0; i < 9; i++) { const e = new THREE.Mesh(eggGeo(), eggMat(EGB)); e.rotation.z = Math.PI / 2; g.add(e); eggsOnBelt.push({ e, y: ty + .014 + EGG_W / 2, z: CD + .12, ph: i / 9 + hr(i, ty) * .05 }); }
+    for (let i = 0; i < nC; i++) for (let k = 0; k < 2; k++) { const h = chicken({ seed: 40 + i * 3 + k + ty * 10, scale: .38 / 1.43, pal: [['#8c4a22', '#e0a15e', '#3b1d0c'], ['#a3562b', '#f0b878', '#4a2410']][k], legC: '#d6a93c' });
+      h.position.set(-Lx / 2 + (i + .3 + k * .42) * cw, ty + .005, CD * .45); h.rotation.y = (hr(i, k) - .5) * .5; g.add(h); hens.push({ h, ph: hr(i * 2 + k, ty) * 6, hd: h.userData.head, y0: h.userData.head.position.clone() }); } }
+  g.userData.tick = t => { const sp = p.speed ?? .12; belts.forEach(m => m.offset.x = -t * sp * 4 / 1);
+    eggsOnBelt.forEach(({ e, y, z, ph }) => { const f = fr01(ph + t * sp / (Lx + 2)); e.position.set(-Lx / 2 - 1 + f * (Lx + 2) + 1 - 1, y, z); e.rotation.x = -t * sp / (EGG_W / 2) + ph * 9; e.visible = true; });
+    hens.forEach(({ hd, y0, ph }) => { const c = fr01(t * .7 + ph / 6), pk = c < .25 ? Math.sin(c / .25 * Math.PI) : 0; hd.position.set(y0.x, y0.y - pk * .25, y0.z + pk * .25); hd.rotation.x = pk * .9; hd.rotation.y = c > .4 ? Math.sin(t * 2 + ph) * .4 : 0; }); };
+  return shadowed(g); }
+Object.assign(ASSETS, { eg_fridge: egFridge, eg_hen: egHen, eg_inside: egInside, eg_disc: egDisc, eg_embryo: egEmbryo, eg_clutch: egClutch, eg_stack: egStack, eg_moon: egMoon, eg_bowl: egBowl, eg_fried: egFried, eg_layers: egLayers });
+// eg_wall: lime-washed mud-brick wall along x (w, h, t); glass_block: small clear acrylic display stand (4 x 3 x 2.6 cm) for macro props
+function egWall(p = {}) { const g = new THREE.Group(), W = p.w || 3, H = p.h || 2.3, T = p.t || .25, t = limeTex().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(W / 2.2, H / 2.2);
+  const w = box(W, H, T, new THREE.MeshStandardMaterial({ map: t, roughness: .95 })); w.position.y = H / 2; g.add(w); const cap = box(W + .04, .05, T + .04, std('#d9d0bd', { r: .9 })); cap.position.y = H + .025; g.add(cap); return shadowed(g); }
+function glassBlock(p = {}) { const g = new THREE.Group(), m = new THREE.MeshPhysicalMaterial({ color: col('#eef8fa'), roughness: .02, transparent: true, opacity: .12, depthWrite: false, clearcoat: 1 });
+  const b = box(p.w || .045, p.h || .02, p.d || .03, m); b.position.y = (p.h || .02) / 2; g.add(b); return g; }
+Object.assign(ASSETS, { eg_wall: egWall, glass_block: glassBlock });
