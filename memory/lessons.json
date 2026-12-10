@@ -30,9 +30,9 @@
  {
   "code": "beat_too_short",
   "rule": "Merge very short sentences; a beat should last at least ~1.5 s.",
-  "count": 134,
-  "last_seen": "2026-12-09",
-  "example": "beat 10 lasts 1.0s"
+  "count": 135,
+  "last_seen": "2026-12-10",
+  "example": "beat 10 lasts 1.1s"
  },
  {
   "code": "too_bright",
@@ -100,9 +100,9 @@
  {
   "code": "dead_beat",
   "rule": "Each beat must add an object, change a character mode, add an effect or change the camera.",
-  "count": 257,
-  "last_seen": "2026-12-09",
-  "example": "beat 13 adds nothing new visually"
+  "count": 262,
+  "last_seen": "2026-12-10",
+  "example": "beat 16 adds nothing new visually"
  },
  {
   "code": "flat_primitive_water",
