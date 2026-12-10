@@ -535,3 +535,12 @@ Rule: when a preview or final video shows a mistake, add one entry here (what wa
 - Mistake: "very dark green" water reads teal from above; the surface tint needs a darker, more opaque colour than the side layers.
 - Works: diorama cut face with 9 tinted depth layers (fish visible below), stateless falling particles through slats, eat events (pellet + ring + fish dart/gulp), gasp mode with mouths at the surface.
 - Source: runs/chicken_fish/review/sheet_01.jpg; refs FAO AC526E / Y1187E (poultry house on slatted platform over the pond, 30-50 birds per 1000 m2).
+
+## 2026-12-10 egg_no_rooster (eg_* egg pack, review sheet_00 checked by eye)
+- Mistake: x-ray body at opacity .24 with depthWrite off vanished completely in the render. Fix: keep the ghost body at ~.58 opacity with depthWrite on, tint it cool blue, and draw the organs on top with depthTest false.
+- Mistake: a fridge interior light plus white liner blew the hook and frost beats out (luma ~210). Fix: grey-blue liner, weak light, lower exposure for fridge beats.
+- Mistake: sky_sun arcs (span 12, peak 16) were out of a portrait frame, and the coop blocked the sky. Fix: span ~4.5, peak ~5.5, turn the arc (rotY) toward open sky behind the prop.
+- Mistake: fs_pan carries falafel balls and yellow oil. Fix: own clean pan (eg_fried pan:true).
+- Mistake: a germinal disc at real size (3-5 mm) is invisible at .3 m. Fix: scale the disc about 1.4x and place the two dishes along z (vertical in a portrait frame).
+- Works: egg cut in half with twisted chalazae ropes (egRope), candled egg vessels -> embryo -> chick -> hatch, bowl with shells falling, two fried eggs, layer shed with belt.
+- Source: runs/egg_no_rooster/review/sheet_00.jpg; refs Univ. Illinois Incubation & Embryology, Penn State candling, Merck Vet Manual (oviduct).
